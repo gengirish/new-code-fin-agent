@@ -1,0 +1,128 @@
+from datetime import date, datetime
+
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from quorum.domain.models import NewsArticle, PriceSeries, SecFiling, SocialPost
+
+
+class MarketDataRepository:
+    async def bulk_insert_price_series(
+        self,
+        session: AsyncSession,
+        rows: list[dict],
+    ) -> int:
+        if not rows:
+            return 0
+        objects = [self._price_series_from_dict(row) for row in rows]
+        session.add_all(objects)
+        await session.flush()
+        return len(objects)
+
+    async def bulk_insert_sec_filings(
+        self,
+        session: AsyncSession,
+        rows: list[dict],
+    ) -> int:
+        if not rows:
+            return 0
+        stmt = insert(SecFiling).values([self._sec_filing_values(row) for row in rows])
+        stmt = stmt.on_conflict_do_nothing(index_elements=["accession_no"])
+        result = await session.execute(stmt)
+        await session.flush()
+        return result.rowcount or 0
+
+    async def bulk_insert_news(
+        self,
+        session: AsyncSession,
+        rows: list[dict],
+    ) -> int:
+        if not rows:
+            return 0
+        stmt = insert(NewsArticle).values([self._news_values(row) for row in rows])
+        stmt = stmt.on_conflict_do_nothing(index_elements=["url"])
+        result = await session.execute(stmt)
+        await session.flush()
+        return result.rowcount or 0
+
+    async def bulk_insert_social(
+        self,
+        session: AsyncSession,
+        rows: list[dict],
+    ) -> int:
+        if not rows:
+            return 0
+        stmt = insert(SocialPost).values([self._social_values(row) for row in rows])
+        stmt = stmt.on_conflict_do_nothing(constraint="uq_social_posts_platform_post_id")
+        result = await session.execute(stmt)
+        await session.flush()
+        return result.rowcount or 0
+
+    def _price_series_from_dict(self, row: dict) -> PriceSeries:
+        return PriceSeries(
+            org_id=row["org_id"],
+            ticker_id=row["ticker_id"],
+            date=self._coerce_date(row["date"]),
+            open=row.get("open"),
+            high=row.get("high"),
+            low=row.get("low"),
+            close=row.get("close"),
+            volume=row.get("volume"),
+        )
+
+    def _sec_filing_values(self, row: dict) -> dict:
+        return {
+            "org_id": row["org_id"],
+            "ticker_symbol": str(row["ticker_symbol"]).upper(),
+            "form_type": row["form_type"],
+            "filed_at": self._coerce_datetime(row.get("filed_at")),
+            "accession_no": row["accession_no"],
+            "url": row.get("url"),
+            "raw_metadata": row.get("raw_metadata") or row.get("metadata") or {},
+        }
+
+    def _news_values(self, row: dict) -> dict:
+        return {
+            "org_id": row["org_id"],
+            "ticker_symbol": self._optional_symbol(row.get("ticker_symbol")),
+            "title": row["title"],
+            "url": row["url"],
+            "published_at": self._coerce_datetime(row.get("published_at")),
+            "source_name": row.get("source_name") or row.get("source"),
+            "summary": row.get("summary") or row.get("content"),
+        }
+
+    def _social_values(self, row: dict) -> dict:
+        return {
+            "org_id": row["org_id"],
+            "ticker_symbol": str(row["ticker_symbol"]).upper(),
+            "platform": row["platform"],
+            "post_id": row["post_id"],
+            "content": row.get("content"),
+            "posted_at": self._coerce_datetime(row.get("posted_at")),
+            "metadata": row.get("metadata") or {},
+        }
+
+    @staticmethod
+    def _coerce_date(value: date | datetime | str) -> date:
+        if isinstance(value, date) and not isinstance(value, datetime):
+            return value
+        if isinstance(value, datetime):
+            return value.date()
+        return datetime.fromisoformat(str(value)).date()
+
+    @staticmethod
+    def _coerce_datetime(value: date | datetime | str | None) -> datetime | None:
+        if value is None:
+            return None
+        if isinstance(value, datetime):
+            return value
+        if isinstance(value, date):
+            return datetime.combine(value, datetime.min.time())
+        return datetime.fromisoformat(str(value))
+
+    @staticmethod
+    def _optional_symbol(value: str | None) -> str | None:
+        if value is None:
+            return None
+        return str(value).upper()

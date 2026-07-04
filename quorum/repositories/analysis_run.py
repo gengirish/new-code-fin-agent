@@ -1,0 +1,82 @@
+from datetime import UTC, datetime
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from quorum.domain.models import AnalysisRun
+
+
+class AnalysisRunRepository:
+    async def create(
+        self,
+        session: AsyncSession,
+        *,
+        org_id: UUID,
+        ticker_symbol: str,
+        config: dict,
+        prompt_version: str = "v1",
+        mode: str = "live",
+        run_id: UUID | None = None,
+    ) -> AnalysisRun:
+        run = AnalysisRun(
+            id=run_id,
+            org_id=org_id,
+            ticker_symbol=ticker_symbol.upper(),
+            status="pending",
+            mode=mode,
+            prompt_version=prompt_version,
+            config=config,
+        )
+        session.add(run)
+        await session.flush()
+        return run
+
+    async def get_by_id(self, session: AsyncSession, run_id: UUID) -> AnalysisRun | None:
+        result = await session.execute(select(AnalysisRun).where(AnalysisRun.id == run_id))
+        return result.scalar_one_or_none()
+
+    async def update_status(
+        self,
+        session: AsyncSession,
+        run_id: UUID,
+        *,
+        status: str,
+        error_message: str | None = None,
+        conviction: float | None = None,
+        cost_usd: float | None = None,
+        mode: str | None = None,
+    ) -> AnalysisRun | None:
+        run = await self.get_by_id(session, run_id)
+        if run is None:
+            return None
+        run.status = status
+        if error_message is not None:
+            run.error_message = error_message
+        if conviction is not None:
+            run.conviction = conviction
+        if cost_usd is not None:
+            run.cost_usd = cost_usd
+        if mode is not None:
+            run.mode = mode
+        if status in ("completed", "failed", "cancelled"):
+            run.completed_at = datetime.now(UTC)
+        await session.flush()
+        return run
+
+    async def list_for_org(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[AnalysisRun]:
+        result = await session.execute(
+            select(AnalysisRun)
+            .where(AnalysisRun.org_id == org_id)
+            .order_by(AnalysisRun.started_at.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        return list(result.scalars().all())

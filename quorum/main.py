@@ -1,0 +1,55 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+import uvicorn
+from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
+
+from quorum.agents.graph_runtime import init_analysis_graph_runtime, shutdown_analysis_graph_runtime
+from quorum.api.v1.router import router as v1_router
+from quorum.config import get_settings
+from quorum.infra.db import dispose_engine, get_engine
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    get_engine(settings)
+    await init_analysis_graph_runtime()
+    try:
+        yield
+    finally:
+        await shutdown_analysis_graph_runtime()
+        await dispose_engine()
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="Quorum API",
+        description="Defensible, auditable investment theses",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url="/api/docs",
+        redoc_url="/api/redoc",
+    )
+
+    app.include_router(v1_router, prefix="/api/v1")
+
+    @app.get("/health", include_in_schema=False)
+    async def root_health() -> RedirectResponse:
+        return RedirectResponse(url="/api/v1/health", status_code=307)
+
+    return app
+
+
+def run() -> None:
+    settings = get_settings()
+    uvicorn.run(
+        "quorum.main:app",
+        host=settings.api_host,
+        port=settings.api_port,
+        reload=settings.debug,
+    )
+
+
+app = create_app()

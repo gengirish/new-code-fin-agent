@@ -1,0 +1,53 @@
+---
+description: LangGraph agent graph, typed claims, checkpointing, and worker execution
+globs: quorum/agents/**/*,quorum/workers/**/*
+alwaysApply: false
+---
+
+# LangGraph Agent Rules
+
+## Topology (fixed)
+
+```
+analysts (fundamentals, sentiment, news, technical)
+  → bull_researcher ⇄ bear_researcher (bounded rounds)
+  → trader
+  → risk (aggressive ⇄ conservative ⇄ neutral)
+  → portfolio_manager → END
+```
+
+## Every node MUST emit
+
+```python
+class Claim(BaseModel):
+    text: str
+    stance: Literal["bullish", "bearish", "neutral"]
+    confidence: float  # 0-1
+    evidence_ids: list[UUID]  # required, min 1
+```
+
+## Checkpointing
+
+- Use `langgraph-checkpoint-postgres` — not SQLite
+- Checkpoint after every node
+- Human-in-the-loop via LangGraph `interrupt()` — not custom polling
+
+## Execution
+
+```python
+# workers/analysis_tasks.py — Arq task, NOT request handler
+async def run_analysis(ctx, run_id: str, org_id: str):
+    graph = build_graph(checkpointer=postgres_checkpointer)
+    async for event in graph.astream(...):
+        await redis.xadd(f"run:{run_id}:events", event)
+```
+
+## PM node extras
+
+- Write `decisions` row with conviction + dissent summary
+- Retrieve top-k `lessons` via pgvector before final prompt
+- LangSmith trace per run; log token cost to `analysis_runs.cost_usd`
+
+## Stub mode
+
+When `LLM_GATEWAY_KEY` absent: deterministic outputs, `run.mode = "stub"`, UI must show banner.

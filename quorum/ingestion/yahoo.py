@@ -1,0 +1,170 @@
+"""Yahoo Finance quote ingestion via async HTTP."""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime
+from typing import Any
+
+import httpx
+
+from quorum.ingestion.base import (
+    Source,
+    SourceError,
+    SourceItem,
+    SourceResult,
+    deterministic_seed,
+    ingestion_stub_enabled,
+    normalize_ticker,
+    utc_now,
+)
+
+logger = logging.getLogger(__name__)
+
+_YAHOO_QUOTE_URL = "https://query1.finance.yahoo.com/v7/finance/quote"
+_USER_AGENT = "Quorum/0.1 (research ingestion; contact@quorum.local)"
+_TIMEOUT_SECONDS = 15.0
+
+
+class YahooFinanceSource(Source):
+    """Fetch market quote and key statistics from Yahoo Finance."""
+
+    source_type = "yahoo_finance"
+
+    def __init__(self, *, client: httpx.AsyncClient | None = None) -> None:
+        self._client = client
+        self._owns_client = client is None
+
+    async def fetch(
+        self,
+        ticker: str,
+        *,
+        since: datetime | None = None,
+    ) -> SourceResult:
+        symbol = normalize_ticker(ticker)
+        if ingestion_stub_enabled():
+            return self._stub_result(symbol)
+
+        client = self._client or httpx.AsyncClient(
+            timeout=_TIMEOUT_SECONDS,
+            headers={"User-Agent": _USER_AGENT},
+        )
+        try:
+            quote = await self._fetch_quote(client, symbol)
+            items = self._normalize_quote(symbol, quote)
+            return SourceResult(
+                items=items,
+                fetched_at=utc_now(),
+                source_type=self.source_type,
+                stub=False,
+            )
+        except (httpx.HTTPError, httpx.TimeoutException) as exc:
+            logger.warning("Yahoo fetch failed for %s, using stub: %s", symbol, exc)
+            return self._stub_result(symbol, reason="network_unavailable")
+        finally:
+            if self._owns_client and self._client is None:
+                await client.aclose()
+
+    async def _fetch_quote(self, client: httpx.AsyncClient, ticker: str) -> dict[str, Any]:
+        response = await client.get(_YAHOO_QUOTE_URL, params={"symbols": ticker})
+        response.raise_for_status()
+        payload = response.json()
+        results = payload.get("quoteResponse", {}).get("result") or []
+        if not results:
+            msg = f"No Yahoo quote data for {ticker}"
+            raise SourceError(msg)
+        quote = results[0]
+        has_price = quote.get("regularMarketPrice") is not None
+        has_prev = quote.get("regularMarketPreviousClose") is not None
+        if not has_price and not has_prev:
+            msg = f"Incomplete Yahoo quote for {ticker}"
+            raise SourceError(msg)
+        return quote
+
+    def _normalize_quote(self, ticker: str, quote: dict[str, Any]) -> list[SourceItem]:
+        price = quote.get("regularMarketPrice") or quote.get("regularMarketPreviousClose")
+        pe = quote.get("trailingPE")
+        market_cap = quote.get("marketCap")
+        eps = quote.get("epsTrailingTwelveMonths")
+        dividend_yield = quote.get("trailingAnnualDividendYield")
+        beta = quote.get("beta")
+        fifty_two_week_high = quote.get("fiftyTwoWeekHigh")
+        fifty_two_week_low = quote.get("fiftyTwoWeekLow")
+        volume = quote.get("regularMarketVolume")
+        currency = quote.get("currency") or "USD"
+        exchange = quote.get("fullExchangeName") or quote.get("exchange")
+
+        summary_parts = [f"{ticker} last price {price} {currency}"]
+        if pe is not None:
+            summary_parts.append(f"trailing P/E {pe:.2f}" if isinstance(pe, float) else f"P/E {pe}")
+        if market_cap is not None:
+            summary_parts.append(f"market cap {market_cap:,}")
+        content = "; ".join(summary_parts) + "."
+
+        metadata: dict[str, Any] = {
+            "ticker": ticker,
+            "price": price,
+            "previous_close": quote.get("regularMarketPreviousClose"),
+            "open": quote.get("regularMarketOpen"),
+            "day_high": quote.get("regularMarketDayHigh"),
+            "day_low": quote.get("regularMarketDayLow"),
+            "volume": volume,
+            "pe_ratio": pe,
+            "eps": eps,
+            "market_cap": market_cap,
+            "dividend_yield": dividend_yield,
+            "beta": beta,
+            "fifty_two_week_high": fifty_two_week_high,
+            "fifty_two_week_low": fifty_two_week_low,
+            "currency": currency,
+            "exchange": exchange,
+            "short_name": quote.get("shortName"),
+            "sector": quote.get("sector"),
+            "industry": quote.get("industry"),
+        }
+
+        return [
+            SourceItem(
+                source_ref=f"yahoo:quote:{ticker}",
+                span=f"Yahoo Finance quote · {exchange or 'market'} · {currency}",
+                content=content,
+                metadata=metadata,
+            )
+        ]
+
+    def _stub_result(self, ticker: str, *, reason: str = "QUORUM_INGESTION_STUB") -> SourceResult:
+        seed = deterministic_seed(ticker)
+        price = round(50.0 + (seed % 450), 2)
+        pe = round(12.0 + (seed % 28), 2)
+        market_cap = (seed % 900 + 100) * 1_000_000_000
+        eps = round(price / pe, 2)
+        content = (
+            f"[STUB] {ticker} synthetic quote: price {price} USD; "
+            f"trailing P/E {pe}; market cap {market_cap:,}. "
+            "Not live market data."
+        )
+        item = SourceItem(
+            source_ref=f"yahoo:quote:{ticker}",
+            span="Yahoo Finance quote · STUB",
+            content=content,
+            metadata={
+                "ticker": ticker,
+                "price": price,
+                "pe_ratio": pe,
+                "eps": eps,
+                "market_cap": market_cap,
+                "dividend_yield": round((seed % 40) / 1000, 4),
+                "beta": round(0.8 + (seed % 120) / 100, 2),
+                "fifty_two_week_high": round(price * 1.25, 2),
+                "fifty_two_week_low": round(price * 0.75, 2),
+                "volume": (seed % 50 + 1) * 1_000_000,
+                "stub": True,
+                "stub_reason": reason,
+            },
+        )
+        return SourceResult(
+            items=[item],
+            fetched_at=utc_now(),
+            source_type=self.source_type,
+            stub=True,
+        )

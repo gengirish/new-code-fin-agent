@@ -1,0 +1,161 @@
+from datetime import datetime
+from typing import Annotated, Literal
+from uuid import UUID, uuid4
+
+from arq import create_pool
+from arq.connections import RedisSettings
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, ConfigDict, Field
+
+from quorum.api.deps import CurrentOrg, DbSession, SettingsDep, require_role
+from quorum.domain.auth import OrgContext
+from quorum.domain.enums import Role
+from quorum.repositories.ingestion_run import IngestionRunRepository
+from quorum.services.evidence_service import EvidenceService
+
+router = APIRouter(prefix="/ingestion", tags=["ingestion"])
+
+AnalystOrAbove = Annotated[
+    OrgContext,
+    Depends(require_role(Role.ANALYST, Role.MANAGER, Role.ADMIN)),
+]
+
+DEFAULT_SOURCES = ["yahoo_finance", "sec_edgar", "news"]
+IngestionSourceName = Literal["yahoo_finance", "sec_edgar", "news"]
+
+
+class CreateIngestionRunRequest(BaseModel):
+    ticker: str = Field(min_length=1, max_length=32)
+    sources: list[IngestionSourceName] = Field(default_factory=lambda: list(DEFAULT_SOURCES))
+
+
+class CreateIngestionRunResponse(BaseModel):
+    run_id: UUID
+
+
+class IngestionRunResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    ticker_symbol: str
+    status: str
+    sources: list[str]
+    stats: dict
+    error_message: str | None
+    started_at: datetime
+    completed_at: datetime | None
+
+
+class EvidenceItemResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    source_type: str
+    source_ref: str
+    span: str | None
+    content: str
+    retrieved_at: datetime
+
+
+def _get_run_repo() -> IngestionRunRepository:
+    return IngestionRunRepository()
+
+
+def _get_evidence_service() -> EvidenceService:
+    return EvidenceService()
+
+
+async def enqueue_ingestion_job(
+    settings: SettingsDep,
+    *,
+    run_id: UUID,
+    org_id: UUID,
+    ticker: str,
+    sources: list[str],
+) -> None:
+    pool = await create_pool(RedisSettings.from_dsn(settings.redis_url))
+    try:
+        await pool.enqueue_job(
+            "ingest_ticker_task",
+            str(run_id),
+            str(org_id),
+            ticker.upper().strip(),
+            sources,
+        )
+    finally:
+        await pool.aclose()
+
+
+@router.post(
+    "/runs",
+    response_model=CreateIngestionRunResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def create_ingestion_run(
+    body: CreateIngestionRunRequest,
+    org: AnalystOrAbove,
+    db: DbSession,
+    settings: SettingsDep,
+) -> CreateIngestionRunResponse:
+    run_id = uuid4()
+    run_repo = _get_run_repo()
+    run = await run_repo.create(
+        db,
+        org_id=org.org_id,
+        ticker_symbol=body.ticker,
+        sources=list(body.sources),
+        run_id=run_id,
+    )
+    run.status = "pending"
+    await db.flush()
+
+    try:
+        await enqueue_ingestion_job(
+            settings,
+            run_id=run.id,
+            org_id=org.org_id,
+            ticker=body.ticker,
+            sources=list(body.sources),
+        )
+    except Exception as exc:
+        await run_repo.update_status(
+            db,
+            run.id,
+            status="failed",
+            error_message=f"Failed to enqueue ingestion job: {exc}",
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Ingestion queue unavailable",
+        ) from exc
+
+    return CreateIngestionRunResponse(run_id=run.id)
+
+
+@router.get("/runs/{run_id}", response_model=IngestionRunResponse)
+async def get_ingestion_run(
+    run_id: UUID,
+    org: CurrentOrg,
+    db: DbSession,
+) -> IngestionRunResponse:
+    run_repo = _get_run_repo()
+    run = await run_repo.get_by_id(db, run_id)
+    if run is None or run.org_id != org.org_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ingestion run not found")
+    return IngestionRunResponse.model_validate(run)
+
+
+@router.get("/runs/{run_id}/evidence", response_model=list[EvidenceItemResponse])
+async def list_ingestion_run_evidence(
+    run_id: UUID,
+    org: CurrentOrg,
+    db: DbSession,
+) -> list[EvidenceItemResponse]:
+    run_repo = _get_run_repo()
+    run = await run_repo.get_by_id(db, run_id)
+    if run is None or run.org_id != org.org_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ingestion run not found")
+
+    evidence_service = _get_evidence_service()
+    rows = await evidence_service.list_by_run(db, run_id)
+    return [EvidenceItemResponse.model_validate(row) for row in rows]

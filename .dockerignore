@@ -1,0 +1,49 @@
+# Git and editor
+.git
+.gitignore
+.cursor
+.vscode
+.idea
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python artifacts
+__pycache__
+*.py[cod]
+*$py.class
+*.egg-info
+.eggs
+dist
+build
+.venv
+venv
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.coverage
+htmlcov
+.hypothesis
+
+# Frontend (built and deployed separately on Vercel)
+frontend
+node_modules
+
+# Docs and specs (not needed in runtime image)
+docs
+*.md
+!quorum/**/*.md
+
+# CI and local tooling
+.github
+.pre-commit-config.yaml
+
+# Docker (avoid recursive context)
+Dockerfile*
+docker-compose*.yml
+
+# OS
+.DS_Store
+Thumbs.db

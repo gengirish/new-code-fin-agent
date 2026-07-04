@@ -1,0 +1,72 @@
+"""Row-level security integration tests for tenant isolation."""
+
+from __future__ import annotations
+
+import hashlib
+
+import pytest
+from quorum.domain.models import ApiKey, Organization
+from quorum.infra.db import set_org_context
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+pytestmark = pytest.mark.integration
+
+
+async def _insert_api_key(
+    session_factory: async_sessionmaker[AsyncSession],
+    org: Organization,
+    *,
+    label: str,
+) -> ApiKey:
+    async with session_factory() as session:
+        await set_org_context(session, org.id)
+        key = ApiKey(
+            org_id=org.id,
+            name=f"{label} key",
+            key_prefix=f"qrm_{label[:8]}",
+            key_hash=hashlib.sha256(f"{label}-secret".encode()).hexdigest(),
+            scopes=["read"],
+        )
+        session.add(key)
+        await session.commit()
+        await session.refresh(key)
+        return key
+
+
+@pytest.mark.asyncio
+async def test_org_a_context_sees_only_org_a_api_keys(
+    session_factory: async_sessionmaker[AsyncSession],
+    org_a: Organization,
+    org_b: Organization,
+) -> None:
+    key_a = await _insert_api_key(session_factory, org_a, label="org-a")
+    await _insert_api_key(session_factory, org_b, label="org-b")
+
+    async with session_factory() as session:
+        await set_org_context(session, org_a.id)
+        result = await session.execute(select(ApiKey))
+        keys = list(result.scalars().all())
+
+    assert len(keys) == 1
+    assert keys[0].id == key_a.id
+    assert keys[0].org_id == org_a.id
+
+
+@pytest.mark.asyncio
+async def test_org_b_cannot_see_org_a_api_keys(
+    session_factory: async_sessionmaker[AsyncSession],
+    org_a: Organization,
+    org_b: Organization,
+) -> None:
+    key_a = await _insert_api_key(session_factory, org_a, label="org-a-hidden")
+    await _insert_api_key(session_factory, org_b, label="org-b-visible")
+
+    async with session_factory() as session:
+        await set_org_context(session, org_b.id)
+        result = await session.execute(select(ApiKey))
+        keys = list(result.scalars().all())
+
+    key_ids = {key.id for key in keys}
+    assert key_a.id not in key_ids
+    assert all(key.org_id == org_b.id for key in keys)

@@ -1,0 +1,40 @@
+# Quorum
+
+AI research team for boutique investment firms — defensible, auditable investment theses.
+
+## Status
+
+**Phase 3 complete** — LangGraph agents, Postgres checkpointer, Redis→SSE streaming.
+
+```bash
+docker compose up -d postgres redis
+$env:DATABASE_URL="postgresql+asyncpg://quorum:quorum@localhost:5432/quorum"
+$env:APP_ENV="development"
+$env:QUORUM_INGESTION_STUB="1"
+$env:QUORUM_LLM_STUB="1"
+alembic upgrade head
+pytest tests/ -v
+```
+
+## Quick links
+
+| Doc | Purpose |
+|-----|---------|
+| [MASTER_PROMPT.md](MASTER_PROMPT.md) | Product spec + build prompt |
+| [AGENTS.md](AGENTS.md) | Agent onboarding guide |
+| [docs/STACK.md](docs/STACK.md) | Technology choices |
+| [docs/REFERENCE_PROJECTS.md](docs/REFERENCE_PROJECTS.md) | Local repos to salvage from |
+| [.cursor/skills/README.md](.cursor/skills/README.md) | Project agent skills |
+
+## Start building
+
+```
+@.cursor/skills/quorum-build/SKILL.md
+Begin Phase 0 — show proposed file tree and docker-compose before bulk code.
+```
+
+## Reference projects (local)
+
+- `../financial-data-ingestion` — primary domain logic
+- `../TradingAgents` — upstream agent framework
+- `../social-media-agency` — FastAPI SaaS patterns

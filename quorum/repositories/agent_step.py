@@ -1,0 +1,34 @@
+from datetime import UTC, datetime
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from quorum.domain.models import AgentStep
+
+
+class AgentStepRepository:
+    async def append_step(
+        self,
+        session: AsyncSession,
+        *,
+        org_id: UUID,
+        analysis_run_id: UUID,
+        agent_name: str,
+        step_order: int,
+        output: dict,
+        status: str = "completed",
+    ) -> AgentStep:
+        now = datetime.now(UTC)
+        step = AgentStep(
+            org_id=org_id,
+            analysis_run_id=analysis_run_id,
+            agent_name=agent_name,
+            step_order=step_order,
+            status=status,
+            output=output,
+            started_at=now,
+            completed_at=now,
+        )
+        session.add(step)
+        await session.flush()
+        return step

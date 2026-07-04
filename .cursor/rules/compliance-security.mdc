@@ -1,0 +1,52 @@
+---
+description: Finance compliance, disclaimers, audit logging, and security defaults for Quorum
+globs: quorum/**/*,frontend/**/*
+alwaysApply: false
+---
+
+# Compliance & Security
+
+## Disclaimers
+
+Display on: War Room, Decision Journal, shared reports, PDF footer, marketing site footer.
+
+> This is research tooling, not investment advice. Past performance does not guarantee future results.
+
+## Audit log
+
+Append-only `audit_logs`: decision finalized, report shared, member invited, API key created, data export.
+
+Never UPDATE/DELETE audit rows.
+
+## Auth
+
+- Clerk orgs or WorkOS SSO — one provider, not JWT+Clerk+API key sprawl
+- API keys: scoped (read runs / create runs / admin), hashed at rest
+- Short-lived session tokens
+
+## Tenant isolation
+
+RLS mandatory. Test cross-org access in integration tests.
+
+## Data lifecycle
+
+- Export endpoint (GDPR-style)
+- Deletion endpoint with cascade policy documented
+- Reports: expiring signed URLs only
+
+## Secrets
+
+Env/secret manager only. `.env.example` has placeholders — no real values in repo.
+
+## SOC2 readiness (document, don't over-build)
+
+- Access control via RBAC
+- Encryption at rest (Neon, R2)
+- Immutable audit trail
+- Incident response contact in docs
+
+## Explicitly out of scope
+
+- Trade execution for retail
+- Robo-advisor recommendations without human review option
+- Silent stub mode — always label degraded runs

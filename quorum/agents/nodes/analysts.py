@@ -1,0 +1,107 @@
+"""Analyst nodes — fundamentals, sentiment, news, technical."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from quorum.agents.llm_gateway import LLMGateway, build_messages, load_prompt_template
+from quorum.agents.schemas import AnalystNodeOutput, ClaimDraft
+from quorum.agents.state import (
+    AgentState,
+    ClaimOutput,
+    evidence_snippet,
+    merge_cost,
+    state_evidence_ids,
+)
+
+_ANALYST_TEMPLATE = load_prompt_template("prompts/v1/analysts.md")
+
+_ROLES = {
+    "fundamentals_analyst": (
+        "Fundamentals Analyst",
+        "fundamentals",
+        ("sec_edgar", "yahoo_finance"),
+    ),
+    "sentiment_analyst": ("Sentiment Analyst", "sentiment", ("social",)),
+    "news_analyst": ("News Analyst", "news", ("news",)),
+    "technical_analyst": ("Technical Analyst", "technical", ("yahoo_finance",)),
+}
+
+_SUMMARY_KEYS = {
+    "fundamentals_analyst": "fundamentals_summary",
+    "sentiment_analyst": "sentiment_summary",
+    "news_analyst": "news_summary",
+    "technical_analyst": "technical_summary",
+}
+
+
+def _drafts_to_claims(drafts: list[ClaimDraft], agent: str, stub: bool) -> list[ClaimOutput]:
+    return [
+        ClaimOutput(
+            text=d.text,
+            stance=d.stance,
+            confidence=d.confidence,
+            evidence_ids=d.evidence_ids,
+            agent=agent,
+            stub=stub,
+        )
+        for d in drafts
+    ]
+
+
+def _run_analyst(state: AgentState, node_name: str) -> dict[str, Any]:
+    role, role_lower, source_types = _ROLES[node_name]
+    ticker = state.get("ticker") or "UNKNOWN"
+    trade_date = state.get("trade_date") or ""
+    lessons = "; ".join(state.get("lessons_context") or []) or "(none)"
+
+    evidence_ids = state_evidence_ids(state, *source_types)
+    if not evidence_ids:
+        evidence_ids = [
+            str(item.id if hasattr(item, "id") else item.get("id"))
+            for item in (state.get("evidence") or [])[:1]
+        ]
+
+    gateway = LLMGateway()
+    prompt = _ANALYST_TEMPLATE.format(
+        role=role,
+        role_lower=role_lower,
+        ticker=ticker,
+        trade_date=trade_date,
+        lessons=lessons,
+        evidence=evidence_snippet(state, evidence_ids),
+    )
+    messages = build_messages(
+        f"You are the {role}. Respond with structured analyst output only.",
+        prompt,
+    )
+    output = gateway.structured(
+        AnalystNodeOutput,
+        messages,
+        context={"ticker": ticker, "agent": node_name, "evidence_ids": evidence_ids},
+    )
+    claims = _drafts_to_claims(output.claims, node_name, gateway.is_stub)
+    summary_key = _SUMMARY_KEYS[node_name]
+    return {
+        summary_key: output.summary,
+        "claims": claims,
+        "current_agent": node_name,
+        "stub_mode": gateway.is_stub,
+        **merge_cost(state, gateway.usage.cost_usd),
+    }
+
+
+def fundamentals_analyst_node(state: AgentState) -> dict[str, Any]:
+    return _run_analyst(state, "fundamentals_analyst")
+
+
+def sentiment_analyst_node(state: AgentState) -> dict[str, Any]:
+    return _run_analyst(state, "sentiment_analyst")
+
+
+def news_analyst_node(state: AgentState) -> dict[str, Any]:
+    return _run_analyst(state, "news_analyst")
+
+
+def technical_analyst_node(state: AgentState) -> dict[str, Any]:
+    return _run_analyst(state, "technical_analyst")
