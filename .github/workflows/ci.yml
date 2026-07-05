@@ -74,3 +74,8 @@ jobs:
 
       - name: Run tests
         run: pytest tests/ -v
+
+      - name: Run eval harness
+        env:
+          QUORUM_LLM_STUB: "1"
+        run: python -m quorum.evals.run_evals

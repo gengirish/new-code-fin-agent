@@ -19,11 +19,13 @@ from quorum.config import Settings, get_settings
 from quorum.domain.models import AnalysisRun, Claim, Evidence
 from quorum.infra.db import set_org_context
 from quorum.infra.redis_client import get_redis
+from quorum.infra.telemetry import log_run_cost, trace_analysis_run
 from quorum.repositories.agent_step import AgentStepRepository
 from quorum.repositories.analysis_run import AnalysisRunRepository
 from quorum.repositories.claim import ClaimRepository
 from quorum.repositories.debate import DebateRepository
 from quorum.repositories.evidence import EvidenceRepository
+from quorum.services.memory_service import MemoryService
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +42,7 @@ class AnalysisService:
         step_repo: AgentStepRepository | None = None,
         debate_repo: DebateRepository | None = None,
         evidence_repo: EvidenceRepository | None = None,
+        memory_service: MemoryService | None = None,
         redis_client: redis.Redis | None = None,
         settings: Settings | None = None,
     ) -> None:
@@ -48,6 +51,7 @@ class AnalysisService:
         self._step_repo = step_repo or AgentStepRepository()
         self._debate_repo = debate_repo or DebateRepository()
         self._evidence_repo = evidence_repo or EvidenceRepository()
+        self._memory_service = memory_service or MemoryService()
         self._settings = settings or get_settings()
         self._redis = redis_client
 
@@ -65,6 +69,8 @@ class AnalysisService:
         org_id: UUID,
         ticker: str,
         config: dict | None = None,
+        *,
+        run_id: UUID | None = None,
     ) -> tuple[UUID, str]:
         await set_org_context(session, org_id)
         run_config = dict(config or {})
@@ -77,7 +83,7 @@ class AnalysisService:
             config=run_config,
             prompt_version=prompt_version,
             mode=mode,
-            run_id=uuid4(),
+            run_id=run_id or uuid4(),
         )
         return run.id, run.status
 
@@ -100,44 +106,63 @@ class AnalysisService:
         step_order = 0
 
         try:
-            graph = await self._get_graph()
-            evidence_rows = await self._evidence_repo.list_for_ticker(
-                session,
-                org_id,
-                run.ticker_symbol,
-            )
-            initial_state = self._build_initial_state(run, evidence_rows)
-            graph_config = {"configurable": {"thread_id": str(run_id)}}
-
-            final_values = await self._stream_graph(
-                session=session,
-                graph=graph,
-                graph_config=graph_config,
-                org_id=org_id,
-                run_id=run_id,
-                initial_state=initial_state,
-                redis_client=redis_client,
-                step_order=step_order,
-            )
-            step_order = final_values.get("_step_order", step_order)
-
-            conviction, cost_usd = self._extract_run_metrics(final_values)
-            updated = await self._run_repo.update_status(
-                session,
-                run_id,
-                status="completed",
-                conviction=conviction,
-                cost_usd=cost_usd,
-                mode="stub" if final_values.get("stub_mode") else run.mode,
-            )
-            if redis_client is not None:
-                await publish_run_event(
-                    redis_client,
-                    str(run_id),
-                    {"type": "run_complete", "status": "completed", "conviction": conviction},
+            with trace_analysis_run(run_id):
+                graph = await self._get_graph()
+                evidence_rows = await self._evidence_repo.list_for_ticker(
+                    session,
+                    org_id,
+                    run.ticker_symbol,
                 )
-            assert updated is not None
-            return updated
+                lessons_context = await self._memory_service.retrieve_relevant_lessons(
+                    session,
+                    org_id,
+                    run.ticker_symbol,
+                )
+                initial_state = self._build_initial_state(
+                    run, evidence_rows, lessons_context=lessons_context
+                )
+                graph_config = {"configurable": {"thread_id": str(run_id)}}
+
+                final_values = await self._stream_graph(
+                    session=session,
+                    graph=graph,
+                    graph_config=graph_config,
+                    org_id=org_id,
+                    run_id=run_id,
+                    initial_state=initial_state,
+                    redis_client=redis_client,
+                    step_order=step_order,
+                )
+                step_order = final_values.get("_step_order", step_order)
+
+                conviction, cost_usd = self._extract_run_metrics(final_values)
+                tokens = self._extract_token_usage(final_values)
+                updated = await self._run_repo.update_status(
+                    session,
+                    run_id,
+                    status="completed",
+                    conviction=conviction,
+                    cost_usd=cost_usd,
+                    mode="stub" if final_values.get("stub_mode") else run.mode,
+                )
+                final_decision = final_values.get("final_decision")
+                if final_decision is not None:
+                    await self._memory_service.create_decision_from_run(
+                        session,
+                        org_id,
+                        run_id,
+                        final_decision,
+                        ticker=run.ticker_symbol,
+                    )
+                log_run_cost(run_id, cost_usd, tokens)
+                if redis_client is not None:
+                    await publish_run_event(
+                        redis_client,
+                        str(run_id),
+                        {"type": "run_complete", "status": "completed", "conviction": conviction},
+                    )
+                assert updated is not None
+                return updated
         except Exception as exc:
             logger.exception("execute_run failed run_id=%s", run_id)
             await self._run_repo.update_status(
@@ -309,7 +334,12 @@ class AnalysisService:
         )
 
     @staticmethod
-    def _build_initial_state(run: AnalysisRun, evidence_rows: list[Evidence]) -> AgentState:
+    def _build_initial_state(
+        run: AnalysisRun,
+        evidence_rows: list[Evidence],
+        *,
+        lessons_context: list[str] | None = None,
+    ) -> AgentState:
         config = run.config or {}
         evidence_items = [
             EvidenceItem(
@@ -321,6 +351,7 @@ class AnalysisService:
             )
             for row in evidence_rows
         ]
+        merged_lessons = list(lessons_context or []) + list(config.get("lessons_context") or [])
         return {
             "run_id": str(run.id),
             "org_id": str(run.org_id),
@@ -333,7 +364,7 @@ class AnalysisService:
             "max_debate_rounds": int(config.get("max_debate_rounds", 2)),
             "risk_rounds": 0,
             "max_risk_rounds": int(config.get("max_risk_rounds", 1)),
-            "lessons_context": list(config.get("lessons_context") or []),
+            "lessons_context": merged_lessons,
             "llm_cost_usd": 0.0,
             "stub_mode": stub_mode_enabled(),
             "messages": [],
@@ -352,6 +383,16 @@ class AnalysisService:
         cost_raw = final_values.get("llm_cost_usd")
         cost_usd = float(cost_raw) if cost_raw is not None else None
         return conviction, cost_usd
+
+    @staticmethod
+    def _extract_token_usage(final_values: dict[str, Any]) -> int | None:
+        raw = final_values.get("llm_total_tokens")
+        if raw is None:
+            return None
+        try:
+            return int(raw)
+        except (TypeError, ValueError):
+            return None
 
 
 def _debate_type_for_node(node_name: str, speaker: str) -> str:

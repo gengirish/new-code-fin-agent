@@ -22,7 +22,10 @@ def _normalize_psycopg_conninfo(url: str) -> str:
     """Strip SQLAlchemy async driver prefix so psycopg can connect."""
     u = url.strip()
     if u.startswith("postgresql+asyncpg://"):
-        return "postgresql://" + u.removeprefix("postgresql+asyncpg://")
+        u = "postgresql://" + u.removeprefix("postgresql+asyncpg://")
+    if "neon.tech" in u and "sslmode=" not in u:
+        sep = "&" if "?" in u else "?"
+        u = f"{u}{sep}sslmode=require"
     return u
 
 

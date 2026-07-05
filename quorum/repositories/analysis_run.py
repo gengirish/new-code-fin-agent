@@ -80,3 +80,26 @@ class AnalysisRunRepository:
             .offset(offset)
         )
         return list(result.scalars().all())
+
+    async def get_latest_completed_for_ticker(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        ticker_symbol: str,
+        *,
+        exclude_run_id: UUID | None = None,
+    ) -> AnalysisRun | None:
+        query = (
+            select(AnalysisRun)
+            .where(
+                AnalysisRun.org_id == org_id,
+                AnalysisRun.ticker_symbol == ticker_symbol.upper(),
+                AnalysisRun.status == "completed",
+            )
+            .order_by(AnalysisRun.completed_at.desc())
+            .limit(1)
+        )
+        if exclude_run_id is not None:
+            query = query.where(AnalysisRun.id != exclude_run_id)
+        result = await session.execute(query)
+        return result.scalar_one_or_none()

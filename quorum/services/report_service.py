@@ -1,0 +1,253 @@
+"""Generate cited HTML investment thesis reports and upload to R2."""
+
+from __future__ import annotations
+
+import html
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from quorum.domain.models import AnalysisRun, Claim, ClaimEvidence, Evidence, Report
+from quorum.infra.db import set_org_context
+from quorum.infra.storage import DISCLAIMER_WATERMARK, StorageClient, get_storage_client
+from quorum.repositories.analysis_run import AnalysisRunRepository
+from quorum.repositories.claim import ClaimRepository
+from quorum.repositories.debate import DebateRepository
+from quorum.repositories.evidence import EvidenceRepository
+from quorum.repositories.report import ReportRepository
+
+REPORT_TTL_DAYS = 7
+SIGNED_URL_TTL_SECONDS = 3600
+
+
+@dataclass
+class ClaimWithEvidence:
+    claim: Claim
+    evidence: list[Evidence]
+
+
+class ReportService:
+    def __init__(
+        self,
+        report_repo: ReportRepository | None = None,
+        run_repo: AnalysisRunRepository | None = None,
+        claim_repo: ClaimRepository | None = None,
+        evidence_repo: EvidenceRepository | None = None,
+        debate_repo: DebateRepository | None = None,
+        storage: StorageClient | None = None,
+    ) -> None:
+        self._report_repo = report_repo or ReportRepository()
+        self._run_repo = run_repo or AnalysisRunRepository()
+        self._claim_repo = claim_repo or ClaimRepository()
+        self._evidence_repo = evidence_repo or EvidenceRepository()
+        self._debate_repo = debate_repo or DebateRepository()
+        self._storage = storage or get_storage_client()
+
+    async def generate_report(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        run_id: UUID,
+    ) -> Report:
+        await set_org_context(session, org_id)
+        run = await self._run_repo.get_by_id(session, run_id)
+        if run is None or run.org_id != org_id:
+            msg = f"Analysis run {run_id} not found"
+            raise ValueError(msg)
+        if run.status != "completed":
+            msg = f"Analysis run {run_id} is not completed"
+            raise ValueError(msg)
+
+        claims_with_evidence = await self._load_claims_with_evidence(session, run_id)
+        debates = await self._debate_repo.list_by_run(session, run_id)
+        report_html = _render_html(run, claims_with_evidence, debates)
+
+        key = f"{org_id}/{run_id}/report.html"
+        storage_url = await self._storage.upload(
+            key,
+            report_html.encode("utf-8"),
+            content_type="text/html; charset=utf-8",
+        )
+        expires_at = datetime.now(UTC) + timedelta(days=REPORT_TTL_DAYS)
+
+        return await self._report_repo.create(
+            session,
+            org_id=org_id,
+            analysis_run_id=run_id,
+            storage_url=storage_url,
+            format="html",
+            expires_at=expires_at,
+            watermark=DISCLAIMER_WATERMARK,
+        )
+
+    async def get_report(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        report_id: UUID,
+    ) -> tuple[Report, str] | None:
+        """Return report row and a signed download URL."""
+        await set_org_context(session, org_id)
+        report = await self._report_repo.get_by_id(session, report_id)
+        if report is None or report.org_id != org_id:
+            return None
+
+        key = StorageClient.key_from_storage_url(report.storage_url)
+        if key is None:
+            signed_url = report.storage_url
+        else:
+            signed_url = self._storage.signed_url(key, expires_in=SIGNED_URL_TTL_SECONDS)
+        return report, signed_url
+
+    async def _load_claims_with_evidence(
+        self,
+        session: AsyncSession,
+        run_id: UUID,
+    ) -> list[ClaimWithEvidence]:
+        claims = await self._claim_repo.list_by_run(session, run_id)
+        if not claims:
+            return []
+
+        claim_ids = [c.id for c in claims]
+        result = await session.execute(
+            select(ClaimEvidence.claim_id, ClaimEvidence.evidence_id).where(
+                ClaimEvidence.claim_id.in_(claim_ids)
+            )
+        )
+        evidence_ids_by_claim: dict[UUID, list[UUID]] = {cid: [] for cid in claim_ids}
+        all_evidence_ids: set[UUID] = set()
+        for claim_id, evidence_id in result.all():
+            evidence_ids_by_claim[claim_id].append(evidence_id)
+            all_evidence_ids.add(evidence_id)
+
+        evidence_by_id: dict[UUID, Evidence] = {}
+        for evidence_id in all_evidence_ids:
+            row = await self._evidence_repo.get_by_id(session, evidence_id)
+            if row is not None:
+                evidence_by_id[evidence_id] = row
+
+        return [
+            ClaimWithEvidence(
+                claim=claim,
+                evidence=[
+                    evidence_by_id[eid]
+                    for eid in evidence_ids_by_claim.get(claim.id, [])
+                    if eid in evidence_by_id
+                ],
+            )
+            for claim in claims
+        ]
+
+
+def _render_html(
+    run: AnalysisRun,
+    claims: list[ClaimWithEvidence],
+    debates: list,
+) -> str:
+    bull_claims = [c for c in claims if c.claim.stance == "bullish"]
+    bear_claims = [c for c in claims if c.claim.stance == "bearish"]
+    risk_debates = [d for d in debates if d.debate_type == "risk"]
+    pm_claims = [c for c in claims if c.claim.agent.lower() in {"portfolio_manager", "pm"}]
+
+    sections = [
+        _section("Executive Summary", _executive_summary(run, pm_claims)),
+        _section("Bull Case", _claims_block(bull_claims)),
+        _section("Bear Case", _claims_block(bear_claims)),
+        _section("Risk Committee Dissent", _debate_block(risk_debates)),
+        _section("Final Recommendation", _claims_block(pm_claims or claims[:3])),
+        _section(
+            "Methodology",
+            f"<p>Ticker: {html.escape(run.ticker_symbol)}</p>"
+            f"<p>Run ID: {html.escape(str(run.id))}</p>"
+            f"<p>Prompt version: {html.escape(run.prompt_version)}</p>"
+            f"<p>Generated: "
+            f"{html.escape(run.completed_at.isoformat() if run.completed_at else '')}</p>",
+        ),
+        _section(
+            "Disclaimer",
+            f'<p class="watermark"><strong>{html.escape(DISCLAIMER_WATERMARK)}</strong></p>'
+            "<p>This is research tooling, not investment advice. "
+            "Past performance does not guarantee future results.</p>",
+        ),
+    ]
+
+    body = "\n".join(sections)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Quorum Report — {html.escape(run.ticker_symbol)}</title>
+  <style>
+    body {{ font-family: Georgia, serif; max-width: 800px; margin: 2rem auto; line-height: 1.5; }}
+    h1, h2 {{ color: #1a1a2e; }}
+    .claim {{ margin-bottom: 1rem; padding-left: 1rem; border-left: 3px solid #ccc; }}
+    .evidence {{ font-size: 0.85rem; color: #444; margin-left: 1rem; }}
+    .watermark {{ color: #888; font-size: 0.9rem; }}
+    footer {{ margin-top: 2rem; font-size: 0.75rem; color: #666; }}
+  </style>
+</head>
+<body>
+  <h1>Investment Thesis — {html.escape(run.ticker_symbol)}</h1>
+  {body}
+  <footer>Run {html.escape(str(run.id))} · Prompt {html.escape(run.prompt_version)}</footer>
+</body>
+</html>"""
+
+
+def _section(title: str, content: str) -> str:
+    return f"<section><h2>{html.escape(title)}</h2>{content}</section>"
+
+
+def _executive_summary(run: AnalysisRun, pm_claims: list[ClaimWithEvidence]) -> str:
+    conviction = f"{run.conviction:.0%}" if run.conviction is not None else "N/A"
+    summary = pm_claims[0].claim.text if pm_claims else "See detailed claims below."
+    return (
+        f"<p><strong>Conviction:</strong> {html.escape(conviction)}</p>"
+        f"<p>{html.escape(summary)}</p>"
+    )
+
+
+def _claims_block(claims: list[ClaimWithEvidence]) -> str:
+    if not claims:
+        return "<p><em>No claims recorded.</em></p>"
+    parts: list[str] = []
+    for item in claims:
+        parts.append(
+            f'<div class="claim">'
+            f"<p><strong>{html.escape(item.claim.agent)}</strong> "
+            f"({html.escape(item.claim.stance)}, "
+            f"{item.claim.confidence:.0%}): "
+            f"{html.escape(item.claim.text)}</p>"
+            f"{_evidence_list(item.evidence)}"
+            f"</div>"
+        )
+    return "\n".join(parts)
+
+
+def _evidence_list(evidence_rows: list[Evidence]) -> str:
+    if not evidence_rows:
+        return ""
+    items = []
+    for row in evidence_rows:
+        span = f" [{html.escape(row.span)}]" if row.span else ""
+        items.append(
+            f'<div class="evidence">'
+            f"↳ {html.escape(row.source_type)}: {html.escape(row.source_ref)}{span}"
+            f"</div>"
+        )
+    return "\n".join(items)
+
+
+def _debate_block(debates: list) -> str:
+    if not debates:
+        return "<p><em>No risk debate transcripts.</em></p>"
+    parts = []
+    for row in debates:
+        parts.append(
+            f"<p><strong>{html.escape(row.speaker)}</strong> "
+            f"(round {row.round}): {html.escape(row.content)}</p>"
+        )
+    return "\n".join(parts)

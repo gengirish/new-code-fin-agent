@@ -15,6 +15,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml ./
+COPY alembic.ini ./
+COPY alembic/ ./alembic/
 COPY quorum/ ./quorum/
 
 RUN pip install .
@@ -35,9 +37,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=base /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
 COPY --from=base /usr/local/bin /usr/local/bin
 COPY --from=base /app/quorum /app/quorum
+COPY --from=base /app/alembic /app/alembic
+COPY --from=base /app/alembic.ini /app/alembic.ini
 
 USER appuser
 
-EXPOSE 8000
+EXPOSE 8080
 
-CMD ["uvicorn", "quorum.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "uvicorn quorum.main:app --host 0.0.0.0 --port ${PORT:-8080}"]

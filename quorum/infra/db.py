@@ -22,6 +22,7 @@ def get_engine(settings: Settings) -> AsyncEngine:
             settings.database_url,
             echo=settings.debug,
             pool_pre_ping=True,
+            connect_args=settings.database_connect_args,
         )
     return _engine
 

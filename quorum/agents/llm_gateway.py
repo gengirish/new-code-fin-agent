@@ -36,10 +36,25 @@ def stub_mode_enabled() -> bool:
 
 
 def _has_api_keys() -> bool:
-    for key in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY"):
+    for key in (
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "GOOGLE_API_KEY",
+        "GEMINI_API_KEY",
+        "GROQ_API_KEY",
+        "NIM_API_KEY",
+    ):
         if (os.environ.get(key) or "").strip():
             return True
     return False
+
+
+def _llm_provider() -> str:
+    return (os.environ.get("LLM_PROVIDER") or "groq").strip().lower()
+
+
+def _llm_model(default: str) -> str:
+    return (os.environ.get("LLM_DEFAULT_MODEL") or default).strip()
 
 
 @dataclass
@@ -161,13 +176,37 @@ class DeterministicStubChatModel(BaseChatModel):
 
 
 def _build_chat_model(model: str, temperature: float) -> BaseChatModel:
+    provider = _llm_provider()
     try:
+        if provider == "groq":
+            from langchain_groq import ChatGroq
+
+            return ChatGroq(
+                model=_llm_model(model or "llama-3.3-70b-versatile"),
+                temperature=temperature,
+            )
+        if provider in ("google", "gemini"):
+            from langchain_google_genai import ChatGoogleGenerativeAI
+
+            return ChatGoogleGenerativeAI(
+                model=_llm_model(model or "gemini-2.0-flash"),
+                temperature=temperature,
+            )
+        if provider == "nim":
+            from langchain_openai import ChatOpenAI
+
+            return ChatOpenAI(
+                model=_llm_model(model or "meta/llama-3.1-8b-instruct"),
+                temperature=temperature,
+                api_key=os.environ.get("NIM_API_KEY"),
+                base_url="https://integrate.api.nvidia.com/v1",
+            )
         from langchain_openai import ChatOpenAI
 
-        return ChatOpenAI(model=model, temperature=temperature)
-    except ImportError:
-        logger.warning("langchain_openai not installed — using stub model")
-        return DeterministicStubChatModel(model_name="stub-no-openai")
+        return ChatOpenAI(model=_llm_model(model), temperature=temperature)
+    except ImportError as exc:
+        logger.warning("LLM provider package missing (%s) — using stub model", exc)
+        return DeterministicStubChatModel(model_name="stub-no-provider")
     except Exception as exc:
         logger.warning("Failed to build chat model: %s — using stub", exc)
         return DeterministicStubChatModel(model_name="stub-error")

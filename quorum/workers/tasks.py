@@ -1,17 +1,27 @@
 import logging
-from uuid import UUID
+from uuid import UUID, uuid4
+
+from arq import create_pool
+from arq.connections import RedisSettings
+from sqlalchemy import select
 
 from quorum.config import get_settings
+from quorum.domain.models import Organization
 from quorum.infra.db import get_session_factory, set_org_context
 from quorum.ingestion.news import NewsSource
 from quorum.ingestion.orchestrator import ResilientIngestionOrchestrator
 from quorum.ingestion.sec import SECEdgarSource
 from quorum.ingestion.yahoo import YahooFinanceSource
 from quorum.repositories.ingestion_run import IngestionRunRepository
+from quorum.services.alert_service import AlertService
 from quorum.services.analysis_service import AnalysisService
 from quorum.services.ingestion_service import IngestionService
+from quorum.services.memory_service import MemoryService
+from quorum.services.watchlist_service import WatchlistService
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_SOURCES = ["yahoo_finance", "sec_edgar", "news"]
 
 
 def _build_orchestrator() -> ResilientIngestionOrchestrator:
@@ -96,6 +106,95 @@ async def ingest_ticker_task(
     return {"status": "ok", "run_id": run_id}
 
 
+async def watchlist_item_reanalyze_task(
+    ctx: dict,
+    org_id: str,
+    item_id: str,
+    ticker: str,
+) -> dict[str, str]:
+    """Re-ingest and re-analyze a single watchlist ticker; emit thesis_changed alerts."""
+    settings = get_settings()
+    factory = get_session_factory(settings)
+    org_uuid = UUID(org_id)
+    item_uuid = UUID(item_id)
+    symbol = ticker.upper().strip()
+
+    ingestion_run_id = uuid4()
+    analysis_run_id = uuid4()
+
+    ingestion_service = IngestionService(orchestrator=_build_orchestrator())
+    analysis_service = AnalysisService(settings=settings)
+    alert_service = AlertService()
+
+    async with factory() as session:
+        await set_org_context(session, org_uuid)
+        await ingestion_service.ingest_ticker(
+            session,
+            org_uuid,
+            symbol,
+            DEFAULT_SOURCES,
+            run_id=ingestion_run_id,
+        )
+        await analysis_service.create_run(session, org_uuid, symbol, run_id=analysis_run_id)
+        await session.commit()
+
+    await run_analysis_task(ctx, str(analysis_run_id), org_id, symbol)
+
+    async with factory() as session:
+        await set_org_context(session, org_uuid)
+        alert = await alert_service.check_thesis_changed(
+            session,
+            org_uuid,
+            watchlist_item_id=item_uuid,
+            new_run_id=analysis_run_id,
+        )
+        await session.commit()
+        if alert is not None:
+            logger.info(
+                "thesis_changed alert created",
+                extra={"org_id": org_id, "item_id": item_id, "alert_id": str(alert.id)},
+            )
+
+    return {
+        "status": "ok",
+        "ingestion_run_id": str(ingestion_run_id),
+        "analysis_run_id": str(analysis_run_id),
+    }
+
+
+async def watchlist_autopilot_task(ctx: dict) -> dict[str, int]:
+    """Nightly: enqueue re-analysis for every watchlist ticker across active orgs."""
+    settings = get_settings()
+    factory = get_session_factory(settings)
+    watchlist_service = WatchlistService()
+    enqueued = 0
+
+    async with factory() as session:
+        result = await session.execute(
+            select(Organization.id).where(Organization.is_active.is_(True))
+        )
+        org_ids = list(result.scalars().all())
+
+    pool = await create_pool(RedisSettings.from_dsn(settings.redis_url))
+    try:
+        for org_uuid in org_ids:
+            async with factory() as session:
+                items = await watchlist_service.list_all_items_for_org(session, org_uuid)
+                for item in items:
+                    await pool.enqueue_job(
+                        "watchlist_item_reanalyze_task",
+                        str(org_uuid),
+                        str(item.id),
+                        item.ticker_symbol,
+                    )
+                    enqueued += 1
+    finally:
+        await pool.aclose()
+
+    logger.info("watchlist_autopilot_task enqueued %d jobs", enqueued)
+    return {"enqueued": enqueued}
+
+
 async def run_analysis_task(
     ctx: dict,
     run_id: str,
@@ -121,3 +220,59 @@ async def run_analysis_task(
         extra={"run_id": run_id, "org_id": org_id, "ticker": symbol},
     )
     return {"status": "ok", "run_id": run_id}
+
+
+async def measure_outcomes_task(
+    ctx: dict,
+    decision_id: str,
+    org_id: str,
+) -> dict[str, str | list[str]]:
+    """Measure due outcomes for a decision and generate a lesson when outcomes exist."""
+    settings = get_settings()
+    factory = get_session_factory(settings)
+    decision_uuid = UUID(decision_id)
+    org_uuid = UUID(org_id)
+
+    service = MemoryService()
+    outcome_ids: list[str] = []
+
+    async with factory() as session:
+        await set_org_context(session, org_uuid)
+        created = await service.measure_outcomes(session, org_uuid, decision_uuid)
+        outcome_ids = [str(oid) for oid in created]
+        if created:
+            await service.generate_lesson(session, org_uuid, decision_uuid)
+        await session.commit()
+
+    logger.info(
+        "measure_outcomes_task completed",
+        extra={"decision_id": decision_id, "org_id": org_id, "outcomes": outcome_ids},
+    )
+    return {"status": "ok", "decision_id": decision_id, "outcome_ids": outcome_ids}
+
+
+async def generate_lesson_task(
+    ctx: dict,
+    decision_id: str,
+    org_id: str,
+) -> dict[str, str]:
+    """Generate reflection lesson for a decision after outcomes are measured."""
+    settings = get_settings()
+    factory = get_session_factory(settings)
+    decision_uuid = UUID(decision_id)
+    org_uuid = UUID(org_id)
+
+    service = MemoryService()
+    lesson_id: str | None = None
+
+    async with factory() as session:
+        await set_org_context(session, org_uuid)
+        created = await service.generate_lesson(session, org_uuid, decision_uuid)
+        lesson_id = str(created) if created else None
+        await session.commit()
+
+    logger.info(
+        "generate_lesson_task completed",
+        extra={"decision_id": decision_id, "org_id": org_id, "lesson_id": lesson_id},
+    )
+    return {"status": "ok", "decision_id": decision_id, "lesson_id": lesson_id or ""}

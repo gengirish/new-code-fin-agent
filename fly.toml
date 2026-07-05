@@ -1,0 +1,35 @@
+# Quorum API — Fly.io
+# Deploy: fly deploy -c fly.toml
+
+app = "new-code-fin-api"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  APP_ENV = "production"
+  PORT = "8080"
+  PYTHONUNBUFFERED = "1"
+  QUORUM_INGESTION_STUB = "1"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/api/v1/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
+
+# Run after setting secrets: fly ssh console -a quorum-api -C "alembic upgrade head"

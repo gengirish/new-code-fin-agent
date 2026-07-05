@@ -6,7 +6,10 @@ from quorum.api.deps import SettingsDep
 from quorum.api.v1 import analysis as analysis_router
 from quorum.api.v1 import auth as auth_router
 from quorum.api.v1 import ingestion as ingestion_router
+from quorum.api.v1 import journal as journal_router
 from quorum.api.v1 import keys as keys_router
+from quorum.api.v1 import reports as reports_router
+from quorum.api.v1 import watchlists as watchlists_router
 from quorum.infra.db import get_engine
 from quorum.infra.redis_client import ping_redis
 
@@ -15,6 +18,9 @@ router.include_router(auth_router.router)
 router.include_router(keys_router.router)
 router.include_router(ingestion_router.router)
 router.include_router(analysis_router.router)
+router.include_router(journal_router.router)
+router.include_router(watchlists_router.router)
+router.include_router(reports_router.router)
 
 
 class HealthResponse(BaseModel):

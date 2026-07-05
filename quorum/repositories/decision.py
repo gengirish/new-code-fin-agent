@@ -1,0 +1,83 @@
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from quorum.domain.models import Decision
+
+
+class DecisionRepository:
+    async def create(
+        self,
+        session: AsyncSession,
+        *,
+        org_id: UUID,
+        analysis_run_id: UUID,
+        ticker: str,
+        action: str,
+        conviction: float,
+        thesis_summary: str,
+        dissent_summary: str = "",
+        decided_at: datetime | None = None,
+        decision_id: UUID | None = None,
+    ) -> Decision:
+        from datetime import UTC
+
+        row = Decision(
+            id=decision_id,
+            org_id=org_id,
+            analysis_run_id=analysis_run_id,
+            ticker=ticker.upper(),
+            action=action,
+            conviction=conviction,
+            thesis_summary=thesis_summary,
+            dissent_summary=dissent_summary,
+            decided_at=decided_at or datetime.now(UTC),
+        )
+        session.add(row)
+        await session.flush()
+        return row
+
+    async def get_by_id(self, session: AsyncSession, decision_id: UUID) -> Decision | None:
+        result = await session.execute(select(Decision).where(Decision.id == decision_id))
+        return result.scalar_one_or_none()
+
+    async def get_by_run_id(
+        self, session: AsyncSession, analysis_run_id: UUID
+    ) -> Decision | None:
+        result = await session.execute(
+            select(Decision).where(Decision.analysis_run_id == analysis_run_id)
+        )
+        return result.scalar_one_or_none()
+
+    async def list_for_org(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        *,
+        ticker: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[Decision]:
+        stmt = select(Decision).where(Decision.org_id == org_id)
+        if ticker is not None:
+            stmt = stmt.where(Decision.ticker == ticker.upper())
+        stmt = stmt.order_by(Decision.decided_at.desc()).limit(limit).offset(offset)
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def count_for_org(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        *,
+        ticker: str | None = None,
+    ) -> int:
+        from sqlalchemy import func
+
+        stmt = select(func.count()).select_from(Decision).where(Decision.org_id == org_id)
+        if ticker is not None:
+            stmt = stmt.where(Decision.ticker == ticker.upper())
+        result = await session.execute(stmt)
+        return int(result.scalar_one())

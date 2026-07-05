@@ -36,13 +36,19 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 def _database_url() -> str | None:
-    return os.environ.get("DATABASE_URL")
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        return None
+    if url.startswith("postgresql://") and "+asyncpg" not in url:
+        url = "postgresql+asyncpg://" + url.removeprefix("postgresql://")
+    return url
 
 
 async def _can_connect(url: str) -> bool:
     from sqlalchemy.ext.asyncio import create_async_engine
 
-    engine = create_async_engine(url, pool_pre_ping=True)
+    connect_args = {"ssl": True} if "neon.tech" in url else {}
+    engine = create_async_engine(url, pool_pre_ping=True, connect_args=connect_args)
     try:
         async with engine.connect() as conn:
             await conn.execute(text("SELECT 1"))

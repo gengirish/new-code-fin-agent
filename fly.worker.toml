@@ -1,0 +1,20 @@
+# Quorum Arq worker — Fly.io (no public HTTP)
+# Deploy: fly deploy -c fly.worker.toml
+
+app = "quorum-worker"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  APP_ENV = "production"
+  PYTHONUNBUFFERED = "1"
+  QUORUM_INGESTION_STUB = "1"
+
+[processes]
+  worker = "arq quorum.workers.settings.WorkerSettings"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

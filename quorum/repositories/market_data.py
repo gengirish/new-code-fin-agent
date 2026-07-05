@@ -1,9 +1,11 @@
 from datetime import date, datetime
+from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from quorum.domain.models import NewsArticle, PriceSeries, SecFiling, SocialPost
+from quorum.domain.models import NewsArticle, PriceSeries, SecFiling, SocialPost, Ticker
 
 
 class MarketDataRepository:
@@ -57,6 +59,64 @@ class MarketDataRepository:
         result = await session.execute(stmt)
         await session.flush()
         return result.rowcount or 0
+
+    async def get_close_on_or_after(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        ticker_symbol: str,
+        as_of: date,
+    ) -> float | None:
+        """Return close price on or after ``as_of`` for the ticker."""
+        result = await session.execute(
+            select(PriceSeries.close)
+            .join(Ticker, PriceSeries.ticker_id == Ticker.id)
+            .where(
+                PriceSeries.org_id == org_id,
+                Ticker.symbol == ticker_symbol.upper(),
+                PriceSeries.date >= as_of,
+                PriceSeries.close.isnot(None),
+            )
+            .order_by(PriceSeries.date.asc())
+            .limit(1)
+        )
+        return result.scalar_one_or_none()
+
+    async def get_close_on_or_before(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        ticker_symbol: str,
+        as_of: date,
+    ) -> float | None:
+        """Return close price on or before ``as_of`` for the ticker."""
+        result = await session.execute(
+            select(PriceSeries.close)
+            .join(Ticker, PriceSeries.ticker_id == Ticker.id)
+            .where(
+                PriceSeries.org_id == org_id,
+                Ticker.symbol == ticker_symbol.upper(),
+                PriceSeries.date <= as_of,
+                PriceSeries.close.isnot(None),
+            )
+            .order_by(PriceSeries.date.desc())
+            .limit(1)
+        )
+        return result.scalar_one_or_none()
+
+    async def compute_return(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        ticker_symbol: str,
+        start_date: date,
+        end_date: date,
+    ) -> float | None:
+        start_close = await self.get_close_on_or_after(session, org_id, ticker_symbol, start_date)
+        end_close = await self.get_close_on_or_before(session, org_id, ticker_symbol, end_date)
+        if start_close is None or end_close is None or start_close == 0:
+            return None
+        return (end_close - start_close) / start_close
 
     def _price_series_from_dict(self, row: dict) -> PriceSeries:
         return PriceSeries(

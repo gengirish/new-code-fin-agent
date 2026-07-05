@@ -3,17 +3,20 @@ from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
 from quorum.agents.graph_runtime import init_analysis_graph_runtime, shutdown_analysis_graph_runtime
 from quorum.api.v1.router import router as v1_router
 from quorum.config import get_settings
 from quorum.infra.db import dispose_engine, get_engine
+from quorum.infra.telemetry import init_telemetry
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    init_telemetry(settings)
     get_engine(settings)
     await init_analysis_graph_runtime()
     try:
@@ -24,6 +27,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app() -> FastAPI:
+    settings = get_settings()
     app = FastAPI(
         title="Quorum API",
         description="Defensible, auditable investment theses",
@@ -31,6 +35,14 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
         docs_url="/api/docs",
         redoc_url="/api/redoc",
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
 
     app.include_router(v1_router, prefix="/api/v1")
