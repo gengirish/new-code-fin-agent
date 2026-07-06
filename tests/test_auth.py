@@ -136,3 +136,14 @@ async def test_production_rejects_dev_bypass_token(monkeypatch: pytest.MonkeyPat
         await auth_service.authenticate_bearer(None, settings, dev_token)  # type: ignore[arg-type]
 
     assert exc_info.value.status_code == 401
+
+
+def test_extract_org_claims_compact_clerk_session() -> None:
+    claims = {
+        "sub": "user_1",
+        "o": {"id": "org_abc123", "rol": "admin", "slg": "acme-capital"},
+    }
+    org_claims = AuthService._extract_org_claims(claims)
+    assert org_claims.clerk_org_id == "org_abc123"
+    assert org_claims.role == "admin"
+    assert org_claims.slug == "acme-capital"

@@ -97,17 +97,12 @@ class AuthService:
         name = org_name or org_claims.name or f"Organization {org_claims.clerk_org_id[-8:]}"
         slug = org_slug or org_claims.slug or self._slugify(name, org_claims.clerk_org_id)
 
-        org = await self._org_repo.get_by_clerk_org_id(session, org_claims.clerk_org_id)
-        if org is None:
-            existing_slug = await self._org_repo.get_by_slug(session, slug)
-            if existing_slug is not None:
-                slug = f"{slug}-{org_claims.clerk_org_id[-8:].lower()}"
-            org = await self._org_repo.create(
-                session,
-                name=name,
-                slug=slug[:100],
-                settings={"clerk_org_id": org_claims.clerk_org_id},
-            )
+        org = await self._get_or_create_clerk_org(
+            session,
+            org_claims,
+            name=name,
+            slug=slug,
+        )
 
         role = self._map_clerk_role(org_claims.role) or Role.ADMIN
         return await self._ensure_user_membership(
@@ -206,15 +201,7 @@ class AuthService:
                 detail="Active organization required — select an org in Clerk",
             )
 
-        org = await self._org_repo.get_by_clerk_org_id(session, org_claims.clerk_org_id)
-        if org is None:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=(
-                    "Organization not provisioned — call POST /api/v1/auth/sync "
-                    "after creating a Clerk org"
-                ),
-            )
+        org = await self._get_or_create_clerk_org(session, org_claims)
 
         default_role = self._map_clerk_role(org_claims.role) or Role.VIEWER
         return await self._ensure_user_membership(
@@ -223,6 +210,33 @@ class AuthService:
             org=org,
             default_role=default_role,
             sync_role_from_token=bool(org_claims.role),
+        )
+
+    async def _get_or_create_clerk_org(
+        self,
+        session: AsyncSession,
+        org_claims: ClerkOrgClaims,
+        *,
+        name: str | None = None,
+        slug: str | None = None,
+    ) -> Organization:
+        org = await self._org_repo.get_by_clerk_org_id(session, org_claims.clerk_org_id)
+        if org is not None:
+            return org
+
+        resolved_name = name or org_claims.name or f"Organization {org_claims.clerk_org_id[-8:]}"
+        resolved_slug = slug or org_claims.slug or self._slugify(
+            resolved_name, org_claims.clerk_org_id
+        )
+        existing_slug = await self._org_repo.get_by_slug(session, resolved_slug)
+        if existing_slug is not None:
+            resolved_slug = f"{resolved_slug}-{org_claims.clerk_org_id[-8:].lower()}"
+
+        return await self._org_repo.create(
+            session,
+            name=resolved_name,
+            slug=resolved_slug[:100],
+            settings={"clerk_org_id": org_claims.clerk_org_id},
         )
 
     async def _ensure_user_membership(
