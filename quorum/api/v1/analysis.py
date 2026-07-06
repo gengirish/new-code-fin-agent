@@ -6,7 +6,7 @@ from arq import create_pool
 from arq.connections import RedisSettings
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -187,3 +187,95 @@ async def stream_analysis_run(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+class ClaimPreviewResponse(BaseModel):
+    agent: str
+    text: str
+    stance: str
+    confidence: float
+    evidence_ids: list[str]
+
+
+class InterruptStateResponse(BaseModel):
+    run_id: UUID
+    status: str
+    pending_nodes: list[str]
+    awaiting_review: bool
+    ticker: str
+    trade_date: str | None = None
+    draft_decision: dict | None = None
+    risk_assessment: str | None = None
+    bull_thesis: str | None = None
+    bear_thesis: str | None = None
+    claims_preview: list[ClaimPreviewResponse] = Field(default_factory=list)
+    claim_count: int = 0
+
+
+class ResumeRunRequest(BaseModel):
+    action: str = Field(min_length=1)
+    conviction: float = Field(ge=0.0, le=1.0)
+    thesis_override: str | None = None
+    notes: str | None = None
+
+
+@router.get("/runs/{run_id}/interrupt", response_model=InterruptStateResponse)
+async def get_analysis_run_interrupt(
+    run_id: UUID,
+    org: CurrentOrg,
+    db: DbSession,
+    service: Annotated[AnalysisService, Depends(_get_analysis_service)],
+) -> InterruptStateResponse:
+    run = await service.get_run(db, org.org_id, run_id)
+    if run is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis run not found")
+
+    interrupt_state = await service.get_interrupt_state(db, org.org_id, run_id)
+    if interrupt_state is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis run not found")
+
+    return InterruptStateResponse(
+        run_id=run_id,
+        status=interrupt_state.status,
+        pending_nodes=interrupt_state.pending_nodes,
+        awaiting_review=interrupt_state.status == "awaiting_review",
+        ticker=interrupt_state.ticker,
+        trade_date=interrupt_state.trade_date,
+        draft_decision=interrupt_state.draft_decision,
+        risk_assessment=interrupt_state.risk_assessment,
+        bull_thesis=interrupt_state.bull_thesis,
+        bear_thesis=interrupt_state.bear_thesis,
+        claims_preview=[
+            ClaimPreviewResponse.model_validate(claim) for claim in interrupt_state.claims_preview
+        ],
+        claim_count=interrupt_state.claim_count,
+    )
+
+
+@router.post("/runs/{run_id}/resume", response_model=AnalysisRunResponse)
+async def resume_analysis_run(
+    run_id: UUID,
+    body: ResumeRunRequest,
+    org: AnalystOrAbove,
+    db: DbSession,
+    service: Annotated[AnalysisService, Depends(_get_analysis_service)],
+) -> AnalysisRunResponse:
+    try:
+        run = await service.resume_run(
+            db,
+            org.org_id,
+            run_id,
+            action=body.action,
+            conviction=body.conviction,
+            thesis_override=body.thesis_override,
+            notes=body.notes,
+        )
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=exc.errors(),
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+    return AnalysisRunResponse.model_validate(run)

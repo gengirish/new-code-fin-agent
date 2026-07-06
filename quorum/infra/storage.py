@@ -24,10 +24,7 @@ class StorageClient:
     def is_configured(self) -> bool:
         s = self._settings
         return bool(
-            s.r2_bucket
-            and s.r2_access_key_id
-            and s.r2_secret_access_key
-            and s.r2_endpoint_url
+            s.r2_bucket and s.r2_access_key_id and s.r2_secret_access_key and s.r2_endpoint_url
         )
 
     def _get_client(self):

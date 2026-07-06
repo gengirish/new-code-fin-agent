@@ -1,0 +1,282 @@
+"""Unit tests for HITL interrupt detection and resume validation."""
+
+from __future__ import annotations
+
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import uuid4
+
+import pytest
+from quorum.agents.nodes.portfolio_manager import portfolio_manager_node
+from quorum.agents.state import ClaimOutput, FinalDecision
+from quorum.domain.models import AnalysisRun
+from quorum.services.analysis_hitl import (
+    HumanResumeInput,
+    build_human_feedback,
+    build_human_final_decision,
+    summarize_interrupt_state,
+)
+from quorum.services.analysis_service import AnalysisService
+
+pytestmark = pytest.mark.unit
+
+
+def test_human_resume_input_rejects_invalid_action() -> None:
+    with pytest.raises(ValueError, match="action must be one of"):
+        HumanResumeInput(action="moon", conviction=0.5)
+
+
+def test_human_resume_input_normalizes_action() -> None:
+    resume = HumanResumeInput(action="BUY", conviction=0.8)
+    assert resume.action == "buy"
+
+
+def test_build_human_final_decision_uses_override() -> None:
+    resume = HumanResumeInput(
+        action="hold",
+        conviction=0.6,
+        thesis_override="Custom thesis",
+        notes="Approved after risk review",
+    )
+    state = {"bull_thesis": "bull", "bear_thesis": "bear", "stub_mode": True}
+    decision = build_human_final_decision(resume, state)
+    assert decision.rating == "hold"
+    assert decision.conviction == 0.6
+    assert decision.investment_thesis == "Custom thesis"
+    assert "Human-in-the-loop" in decision.dissent_summary
+    assert decision.stub is True
+
+
+def test_summarize_interrupt_state_includes_claim_preview() -> None:
+    claim = ClaimOutput(
+        text="Revenue growth intact",
+        stance="bullish",
+        confidence=0.7,
+        evidence_ids=["ev-1"],
+        agent="bull_researcher",
+    )
+    summary = summarize_interrupt_state(
+        run_id="run-1",
+        run_status="awaiting_review",
+        pending_nodes=["portfolio_manager"],
+        state_values={
+            "ticker": "AAPL",
+            "trade_date": "2026-07-06",
+            "claims": [claim],
+            "risk_assessment": "Moderate tail risk",
+        },
+    )
+    assert summary.pending_nodes == ["portfolio_manager"]
+    assert summary.claim_count == 1
+    assert summary.claims_preview[0]["agent"] == "bull_researcher"
+    assert summary.risk_assessment == "Moderate tail risk"
+
+
+@pytest.mark.asyncio
+async def test_stream_graph_marks_interrupt_when_next_pending() -> None:
+    service = AnalysisService()
+    org_id = uuid4()
+    run_id = uuid4()
+
+    mock_graph = MagicMock()
+
+    async def fake_astream(*_args: Any, **_kwargs: Any):
+        yield {"trader": {"current_agent": "trader"}}
+
+    mock_graph.astream = fake_astream
+    snapshot = MagicMock()
+    snapshot.next = ("portfolio_manager",)
+    snapshot.values = {"ticker": "MSFT", "current_agent": "trader"}
+    mock_graph.aget_state = AsyncMock(return_value=snapshot)
+
+    session = AsyncMock()
+    service._persistence.persist_node_update = AsyncMock()
+
+    result = await service._stream_graph(
+        session=session,
+        graph=mock_graph,
+        graph_config={"configurable": {"thread_id": str(run_id)}},
+        org_id=org_id,
+        run_id=run_id,
+        initial_state={"ticker": "MSFT"},
+        redis_client=None,
+        step_order=0,
+        stop_at_interrupt=True,
+    )
+
+    assert result["_interrupted"] is True
+    assert result["_pending_nodes"] == ["portfolio_manager"]
+
+
+@pytest.mark.asyncio
+async def test_resume_run_rejects_non_awaiting_status() -> None:
+    service = AnalysisService()
+    org_id = uuid4()
+    run_id = uuid4()
+    run = AnalysisRun(
+        id=run_id,
+        org_id=org_id,
+        ticker_symbol="AAPL",
+        status="running",
+        mode="stub",
+        prompt_version="v1",
+        config={},
+    )
+    service._run_repo.get_by_id = AsyncMock(return_value=run)
+    session = AsyncMock()
+
+    with pytest.raises(ValueError, match="not awaiting review"):
+        await service.resume_run(
+            session,
+            org_id,
+            run_id,
+            action="buy",
+            conviction=0.75,
+        )
+
+
+@pytest.mark.asyncio
+async def test_resume_run_injects_human_override_and_finalizes() -> None:
+    service = AnalysisService()
+    org_id = uuid4()
+    run_id = uuid4()
+    run = AnalysisRun(
+        id=run_id,
+        org_id=org_id,
+        ticker_symbol="AAPL",
+        status="awaiting_review",
+        mode="stub",
+        prompt_version="v1",
+        config={},
+    )
+    service._run_repo.get_by_id = AsyncMock(return_value=run)
+    service._run_repo.update_status = AsyncMock(return_value=run)
+
+    mock_graph = MagicMock()
+    pending_snapshot = MagicMock()
+    pending_snapshot.next = ("portfolio_manager",)
+    pending_snapshot.values = {
+        "ticker": "AAPL",
+        "bull_thesis": "Strong moat",
+        "bear_thesis": "Valuation stretched",
+        "stub_mode": True,
+    }
+    completed_snapshot = MagicMock()
+    completed_snapshot.values = {
+        "final_decision": FinalDecision(
+            rating="buy",
+            executive_summary="Human approved",
+            investment_thesis="Human approved",
+            conviction=0.9,
+            stub=True,
+        ),
+        "stub_mode": True,
+        "llm_cost_usd": 0.0,
+    }
+    mock_graph.aupdate_state = AsyncMock()
+    mock_graph.ainvoke = AsyncMock(
+        return_value={
+            "final_decision": FinalDecision(
+                rating="buy",
+                executive_summary="Human approved",
+                investment_thesis="Human approved",
+                conviction=0.9,
+                stub=True,
+            ),
+            "stub_mode": True,
+        }
+    )
+    mock_graph.aget_state = AsyncMock(side_effect=[pending_snapshot, completed_snapshot])
+    service._finalize_run = AsyncMock(return_value=run)
+    service._get_redis = MagicMock(return_value=None)
+    session = AsyncMock()
+
+    with (
+        patch("quorum.services.analysis_service.set_org_context", new=AsyncMock()),
+        patch(
+            "quorum.services.analysis_service.get_or_init_compiled_graph",
+            new=AsyncMock(return_value=mock_graph),
+        ),
+    ):
+        await service.resume_run(
+            session,
+            org_id,
+            run_id,
+            action="buy",
+            conviction=0.9,
+            thesis_override="Human approved",
+            notes="PM sign-off",
+        )
+
+    mock_graph.aupdate_state.assert_awaited_once()
+    update_call = mock_graph.aupdate_state.await_args
+    assert update_call.kwargs["as_node"] == "portfolio_manager"
+    injected = update_call.args[1]
+    assert injected["human_feedback"] == build_human_feedback(
+        HumanResumeInput(
+            action="buy",
+            conviction=0.9,
+            thesis_override="Human approved",
+            notes="PM sign-off",
+        )
+    )
+    assert isinstance(injected["final_decision"], FinalDecision)
+    mock_graph.ainvoke.assert_awaited_once()
+    service._finalize_run.assert_awaited_once()
+    service._run_repo.update_status.assert_awaited_once()
+
+
+def test_trace_analysis_run_noop_without_langsmith(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LANGCHAIN_TRACING_V2", raising=False)
+    from quorum.infra.telemetry import trace_analysis_run
+
+    with trace_analysis_run("run-1"):
+        pass
+
+
+def test_log_run_cost_noop_without_langsmith(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LANGCHAIN_TRACING_V2", raising=False)
+    from quorum.infra.telemetry import log_run_cost
+
+    log_run_cost("run-1", 0.05, tokens=120)
+
+
+def test_trace_analysis_run_posts_run_tree_when_langsmith_enabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LANGCHAIN_TRACING_V2", "true")
+    monkeypatch.setenv("LANGCHAIN_PROJECT", "quorum-test")
+
+    mock_tree = MagicMock()
+    with patch("langsmith.run_trees.RunTree", return_value=mock_tree):
+        from quorum.infra.telemetry import log_run_cost, trace_analysis_run
+
+        with trace_analysis_run("run-42"):
+            log_run_cost("run-42", 0.12, tokens=340)
+
+    mock_tree.post.assert_called_once()
+    mock_tree.end.assert_called_once()
+    mock_tree.patch.assert_called_once()
+    mock_tree.add_metadata.assert_called_once_with(
+        {"run_id": "run-42", "cost_usd": 0.12, "tokens": 340},
+    )
+
+
+def test_portfolio_manager_skips_llm_when_hitl_override_present() -> None:
+    decision = FinalDecision(
+        rating="buy",
+        executive_summary="Human approved",
+        investment_thesis="Human approved",
+        conviction=0.9,
+        stub=True,
+    )
+    result = portfolio_manager_node(
+        {
+            "human_feedback": {"action": "buy", "conviction": 0.9},
+            "final_decision": decision,
+            "stub_mode": True,
+        }
+    )
+    assert result["final_decision"] == decision
+    assert result["current_agent"] == "portfolio_manager"
+    assert result["stub_mode"] is True

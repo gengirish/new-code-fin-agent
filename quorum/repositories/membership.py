@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.enums import Role
-from quorum.domain.models import Membership
+from quorum.domain.models import Membership, User
 
 
 class MembershipRepository:
@@ -28,6 +28,19 @@ class MembershipRepository:
             select(Membership).where(Membership.org_id == org_id).order_by(Membership.created_at)
         )
         return list(result.scalars().all())
+
+    async def list_org_members_with_users(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+    ) -> list[tuple[Membership, User]]:
+        result = await session.execute(
+            select(Membership, User)
+            .join(User, Membership.user_id == User.id)
+            .where(Membership.org_id == org_id)
+            .order_by(Membership.created_at)
+        )
+        return list(result.all())
 
     async def create(
         self,

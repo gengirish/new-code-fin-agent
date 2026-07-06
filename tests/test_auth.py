@@ -5,20 +5,22 @@ from __future__ import annotations
 from uuid import UUID, uuid4
 
 import pytest
+from fastapi import HTTPException
 from httpx import AsyncClient
+from quorum.config import Settings
 from quorum.domain.enums import Role
 from quorum.domain.models import Membership, Organization, User
 from quorum.infra.db import set_org_context
+from quorum.services.auth_service import AuthService
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from tests.conftest import dev_auth_header
-
-pytestmark = pytest.mark.integration
+from tests.conftest import dev_auth_header, make_dev_token
 
 ME_PATH = "/api/v1/auth/me"
 KEYS_PATH = "/api/v1/keys"
 
 
+@pytest.mark.integration
 @pytest.mark.asyncio
 async def test_me_with_dev_token_returns_200(
     async_client: AsyncClient,
@@ -43,6 +45,7 @@ async def test_me_with_dev_token_returns_200(
     assert body["email"] == user_a.email
 
 
+@pytest.mark.integration
 @pytest.mark.asyncio
 async def test_viewer_cannot_post_api_keys(
     async_client: AsyncClient,
@@ -71,6 +74,7 @@ async def test_viewer_cannot_post_api_keys(
     assert response.status_code == 403
 
 
+@pytest.mark.integration
 @pytest.mark.asyncio
 async def test_admin_can_post_api_keys(
     async_client: AsyncClient,
@@ -96,3 +100,39 @@ async def test_admin_can_post_api_keys(
     assert body["name"] == "integration-test-key"
     assert body["key"].startswith("quorum_")
     assert body["key_prefix"]
+
+
+def test_production_disables_dev_auth_bypass() -> None:
+    settings = Settings(
+        app_env="production",
+        clerk_secret_key="sk_test_example",
+        dev_auth_bypass=True,
+    )
+    assert settings.dev_auth_bypass is False
+    assert settings.clerk_configured is True
+
+
+@pytest.mark.asyncio
+async def test_production_rejects_dev_bypass_token(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings(
+        app_env="production",
+        clerk_secret_key="sk_test_example",
+        clerk_jwt_issuer="https://clerk.example.com",
+    )
+    assert settings.dev_auth_bypass is False
+
+    auth_service = AuthService()
+    dev_token = make_dev_token(uuid4(), Role.ADMIN, "prod@test.quorum")
+
+    def reject_jwt(_settings: Settings, _token: str) -> dict:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token",
+        )
+
+    monkeypatch.setattr(auth_service, "_verify_clerk_jwt", reject_jwt)
+
+    with pytest.raises(HTTPException) as exc_info:
+        await auth_service.authenticate_bearer(None, settings, dev_token)  # type: ignore[arg-type]
+
+    assert exc_info.value.status_code == 401

@@ -15,14 +15,23 @@ class OrganizationRepository:
         result = await session.execute(select(Organization).where(Organization.slug == slug))
         return result.scalar_one_or_none()
 
+    async def get_by_clerk_org_id(
+        self, session: AsyncSession, clerk_org_id: str
+    ) -> Organization | None:
+        result = await session.execute(
+            select(Organization).where(Organization.settings["clerk_org_id"].astext == clerk_org_id)
+        )
+        return result.scalar_one_or_none()
+
     async def create(
         self,
         session: AsyncSession,
         *,
         name: str,
         slug: str,
+        settings: dict | None = None,
     ) -> Organization:
-        org = Organization(name=name, slug=slug)
+        org = Organization(name=name, slug=slug, settings=settings or {})
         session.add(org)
         await session.flush()
         return org

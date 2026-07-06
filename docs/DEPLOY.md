@@ -1,0 +1,117 @@
+# Quorum — Production Deploy Runbook
+
+One-page checklist for Fly.io API + worker, Neon Postgres, Upstash Redis, Vercel frontend.
+
+## Topology
+
+```
+Vercel (Next.js)  →  Fly API (new-code-fin-api)  →  Neon Postgres
+                              ↓ enqueue
+                     Fly Worker (quorum-worker)  →  Upstash Redis (Arq)
+```
+
+## 1. Secrets (Fly + Vercel)
+
+Set on **both** `new-code-fin-api` and `quorum-worker` unless noted.
+
+| Variable | Required | Notes |
+|----------|----------|-------|
+| `DATABASE_URL` | yes | `postgresql+asyncpg://…@…neon.tech/…?sslmode=require` |
+| `REDIS_URL` | yes | **Write token** — see format below |
+| `CLERK_SECRET_KEY` | yes | API auth |
+| `CLERK_JWKS_URL` | yes | JWT verification |
+| `CORS_ORIGINS` | API only | e.g. `https://app.example.com` |
+| `CRON_SECRET` | API only | Protects `/api/v1/internal/cron/*` |
+| `ALERT_WEBHOOK_URL` | optional | Slack/Discord webhook for thesis_changed alerts |
+| `R2_*` | optional | Report artifact storage |
+| `LANGSMITH_API_KEY` | optional | Agent tracing |
+| `SENTRY_DSN` | optional | Error tracking |
+| `GROQ_API_KEY` / LLM keys | optional | Omit or set `QUORUM_LLM_STUB=1` for labeled stub mode |
+
+### Upstash Redis URL (write token)
+
+Arq enqueue (API) and job consume (worker) need **read/write** access:
+
+```
+rediss://default:YOUR_WRITE_TOKEN@YOUR_HOST.upstash.io:6379
+```
+
+Do not use the read-only token — job enqueue will fail silently or error.
+
+```bash
+fly secrets set REDIS_URL='rediss://default:TOKEN@host.upstash.io:6379' -a new-code-fin-api
+fly secrets set REDIS_URL='rediss://default:TOKEN@host.upstash.io:6379' -a quorum-worker
+```
+
+## 2. Database migrations (Alembic)
+
+Run once per release **before** traffic, or via SSH after deploy:
+
+```bash
+fly ssh console -a new-code-fin-api -C "alembic upgrade head"
+```
+
+Local against Neon:
+
+```bash
+DATABASE_URL='postgresql+asyncpg://…' alembic upgrade head
+```
+
+## 3. Deploy API and worker
+
+```bash
+fly deploy -c fly.toml          # API — min_machines_running=1 (no cold start)
+fly deploy -c fly.worker.toml   # Arq worker — no public HTTP
+```
+
+Health check: `GET https://<api-host>/api/v1/health` → `db: up`, `redis: up`.
+
+## 4. Vercel (frontend)
+
+```bash
+cd frontend
+vercel link
+vercel env pull .env.local
+```
+
+Set in Vercel project settings:
+
+| Variable | Value |
+|----------|-------|
+| `NEXT_PUBLIC_API_URL` | `https://<fly-api-host>` |
+| Clerk publishable + secret keys | from Clerk dashboard |
+
+Deploy: push to main or `vercel --prod`.
+
+## 5. Watchlist autopilot cron
+
+`watchlist_autopilot_task` is **not** auto-scheduled on Fly. Pick one:
+
+**A. Internal API cron** (recommended if API stays warm):
+
+```bash
+curl -X POST "https://<api>/api/v1/internal/cron/watchlist-autopilot" \
+  -H "X-Cron-Secret: $CRON_SECRET"
+```
+
+Schedule via GitHub Actions, cron-job.org, or Fly scheduled machine hitting this URL daily (e.g. 02:00 UTC).
+
+**B. Arq cron** — uncomment `cron_jobs` in `quorum/workers/settings.py` (worker must run 24/7).
+
+**C. Fly scheduled machine** — see comments in `fly.worker.toml`.
+
+## 6. Post-deploy smoke
+
+1. `GET /api/v1/health` → ok
+2. Create analysis run (stub mode ok) → completes
+3. Worker logs show job pickup
+4. Optional: trigger watchlist autopilot cron → jobs enqueued
+
+## 7. Rollback
+
+```bash
+fly releases -a new-code-fin-api
+fly deploy -c fly.toml --image <previous-image-ref>
+```
+
+Alembic downgrade only when migration is reversible — prefer forward-fix migrations.

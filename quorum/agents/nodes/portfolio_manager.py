@@ -11,7 +11,27 @@ from quorum.agents.state import AgentState, DecisionDraft, FinalDecision, merge_
 _PM_TEMPLATE = load_prompt_template("prompts/v1/pm.md")
 
 
+def _hitl_final_decision(state: AgentState) -> FinalDecision | None:
+    """Return analyst override when resume injected human_feedback + final_decision."""
+    if state.get("human_feedback") is None:
+        return None
+    existing = state.get("final_decision")
+    if existing is None:
+        return None
+    if isinstance(existing, FinalDecision):
+        return existing
+    return FinalDecision.model_validate(existing)
+
+
 def portfolio_manager_node(state: AgentState) -> dict[str, Any]:
+    hitl_decision = _hitl_final_decision(state)
+    if hitl_decision is not None:
+        return {
+            "final_decision": hitl_decision,
+            "current_agent": "portfolio_manager",
+            "stub_mode": bool(state.get("stub_mode")),
+        }
+
     ticker = state.get("ticker") or "UNKNOWN"
     trade_date = state.get("trade_date") or ""
     lessons = "; ".join(state.get("lessons_context") or []) or "(none)"

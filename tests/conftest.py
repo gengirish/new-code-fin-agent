@@ -33,6 +33,10 @@ def pytest_configure(config: pytest.Config) -> None:
         "markers",
         "integration: integration tests requiring PostgreSQL (DATABASE_URL)",
     )
+    config.addinivalue_line(
+        "markers",
+        "unit: unit tests with mocked dependencies (no database required)",
+    )
 
 
 def _database_url() -> str | None:

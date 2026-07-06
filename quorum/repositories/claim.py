@@ -16,9 +16,7 @@ class ClaimRepository:
 
     async def list_by_run(self, session: AsyncSession, run_id: UUID) -> list[Claim]:
         result = await session.execute(
-            select(Claim)
-            .where(Claim.analysis_run_id == run_id)
-            .order_by(Claim.agent, Claim.text)
+            select(Claim).where(Claim.analysis_run_id == run_id).order_by(Claim.agent, Claim.text)
         )
         return list(result.scalars().all())
 

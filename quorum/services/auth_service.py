@@ -1,5 +1,7 @@
 import base64
 import json
+import re
+from dataclasses import dataclass
 from uuid import UUID
 
 import jwt
@@ -10,9 +12,33 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from quorum.config import Settings
 from quorum.domain.auth import AuthContext
 from quorum.domain.enums import Role
+from quorum.domain.models import Organization
 from quorum.infra.db import set_org_context
 from quorum.repositories.membership import MembershipRepository
+from quorum.repositories.organization import OrganizationRepository
 from quorum.repositories.user import UserRepository
+
+_CLERK_ROLE_MAP: dict[str, Role] = {
+    "admin": Role.ADMIN,
+    "org:admin": Role.ADMIN,
+    "manager": Role.MANAGER,
+    "org:manager": Role.MANAGER,
+    "analyst": Role.ANALYST,
+    "org:analyst": Role.ANALYST,
+    "member": Role.VIEWER,
+    "basic_member": Role.VIEWER,
+    "org:member": Role.VIEWER,
+    "viewer": Role.VIEWER,
+    "org:viewer": Role.VIEWER,
+}
+
+
+@dataclass(frozen=True, slots=True)
+class ClerkOrgClaims:
+    clerk_org_id: str
+    role: str | None
+    slug: str | None
+    name: str | None
 
 
 class AuthService:
@@ -20,9 +46,11 @@ class AuthService:
         self,
         user_repo: UserRepository | None = None,
         membership_repo: MembershipRepository | None = None,
+        org_repo: OrganizationRepository | None = None,
     ) -> None:
         self._user_repo = user_repo or UserRepository()
         self._membership_repo = membership_repo or MembershipRepository()
+        self._org_repo = org_repo or OrganizationRepository()
         self._jwks_client: PyJWKClient | None = None
 
     async def authenticate_bearer(
@@ -34,7 +62,7 @@ class AuthService:
         if settings.dev_auth_bypass:
             return await self._authenticate_dev_bypass(session, token)
 
-        if settings.clerk_secret_key or settings.clerk_jwt_key or settings.clerk_jwks_url:
+        if settings.clerk_configured:
             claims = self._verify_clerk_jwt(settings, token)
             return await self._context_from_clerk_claims(session, claims)
 
@@ -43,9 +71,54 @@ class AuthService:
             detail="Authentication is not configured",
         )
 
-    async def _authenticate_dev_bypass(
-        self, session: AsyncSession, token: str
+    async def sync_clerk_org(
+        self,
+        session: AsyncSession,
+        settings: Settings,
+        token: str,
+        *,
+        org_name: str | None = None,
+        org_slug: str | None = None,
     ) -> AuthContext:
+        if not settings.clerk_configured:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Clerk authentication is not configured",
+            )
+
+        claims = self._verify_clerk_jwt(settings, token)
+        org_claims = self._extract_org_claims(claims)
+        if not org_claims.clerk_org_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Select an active Clerk organization before syncing",
+            )
+
+        name = org_name or org_claims.name or f"Organization {org_claims.clerk_org_id[-8:]}"
+        slug = org_slug or org_claims.slug or self._slugify(name, org_claims.clerk_org_id)
+
+        org = await self._org_repo.get_by_clerk_org_id(session, org_claims.clerk_org_id)
+        if org is None:
+            existing_slug = await self._org_repo.get_by_slug(session, slug)
+            if existing_slug is not None:
+                slug = f"{slug}-{org_claims.clerk_org_id[-8:].lower()}"
+            org = await self._org_repo.create(
+                session,
+                name=name,
+                slug=slug[:100],
+                settings={"clerk_org_id": org_claims.clerk_org_id},
+            )
+
+        role = self._map_clerk_role(org_claims.role) or Role.ADMIN
+        return await self._ensure_user_membership(
+            session,
+            claims=claims,
+            org=org,
+            default_role=role,
+            sync_role_from_token=True,
+        )
+
+    async def _authenticate_dev_bypass(self, session: AsyncSession, token: str) -> AuthContext:
         try:
             payload = json.loads(base64.urlsafe_b64decode(self._pad_b64(token)).decode())
             user_id = UUID(str(payload["sub"]))
@@ -125,28 +198,52 @@ class AuthService:
                 detail="Invalid or expired token",
             ) from exc
 
-    async def _context_from_clerk_claims(
-        self, session: AsyncSession, claims: dict
-    ) -> AuthContext:
-        clerk_sub = str(claims.get("sub", ""))
-        email = str(claims.get("email") or claims.get("primary_email_address") or "")
-        org_id_raw = claims.get("org_id")
-        role = claims.get("org_role") or claims.get("role")
-
-        org_claim = claims.get("o")
-        if isinstance(org_claim, dict):
-            org_id_raw = org_id_raw or org_claim.get("id")
-            role = role or org_claim.get("rol")
-
-        if not clerk_sub or not org_id_raw or not role:
+    async def _context_from_clerk_claims(self, session: AsyncSession, claims: dict) -> AuthContext:
+        org_claims = self._extract_org_claims(claims)
+        if not org_claims.clerk_org_id:
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Token missing required org membership claims",
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Active organization required — select an org in Clerk",
             )
 
-        org_id = UUID(str(org_id_raw))
-        role_str = str(role)
-        await set_org_context(session, org_id)
+        org = await self._org_repo.get_by_clerk_org_id(session, org_claims.clerk_org_id)
+        if org is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=(
+                    "Organization not provisioned — call POST /api/v1/auth/sync "
+                    "after creating a Clerk org"
+                ),
+            )
+
+        default_role = self._map_clerk_role(org_claims.role) or Role.VIEWER
+        return await self._ensure_user_membership(
+            session,
+            claims=claims,
+            org=org,
+            default_role=default_role,
+            sync_role_from_token=bool(org_claims.role),
+        )
+
+    async def _ensure_user_membership(
+        self,
+        session: AsyncSession,
+        *,
+        claims: dict,
+        org: Organization,
+        default_role: Role,
+        sync_role_from_token: bool,
+    ) -> AuthContext:
+        clerk_sub = str(claims.get("sub", ""))
+        if not clerk_sub:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token missing subject claim",
+            )
+
+        email = str(claims.get("email") or claims.get("primary_email_address") or "")
+        await set_org_context(session, org.id)
+
         user = await self._user_repo.get_by_clerk_id(session, clerk_sub)
         if user is None:
             user = await self._user_repo.create(
@@ -157,24 +254,81 @@ class AuthService:
             )
 
         membership = await self._membership_repo.get_for_user_org(
-            session, user_id=user.id, org_id=org_id
+            session, user_id=user.id, org_id=org.id
         )
         if membership is None:
             await self._membership_repo.create(
                 session,
-                org_id=org_id,
+                org_id=org.id,
                 user_id=user.id,
-                role=Role(role_str),
+                role=default_role,
             )
-        elif str(membership.role) != role_str:
-            membership.role = Role(role_str)
+            role_str = str(default_role)
+        elif sync_role_from_token and str(membership.role) != str(default_role):
+            membership.role = default_role
+            role_str = str(default_role)
+        else:
+            role_str = str(membership.role)
 
         return AuthContext(
             user_id=user.id,
-            org_id=org_id,
+            org_id=org.id,
             role=role_str,
             email=user.email,
         )
+
+    @staticmethod
+    def _extract_org_claims(claims: dict) -> ClerkOrgClaims:
+        org_id_raw = claims.get("org_id") or claims.get("orgId")
+        role = claims.get("org_role") or claims.get("role")
+        slug: str | None = None
+        name: str | None = None
+
+        org_claim = claims.get("o")
+        if isinstance(org_claim, dict):
+            org_id_raw = org_id_raw or org_claim.get("id")
+            role = role or org_claim.get("rol") or org_claim.get("role")
+            slug_val = org_claim.get("slg") or org_claim.get("slug")
+            name_val = org_claim.get("name")
+            if slug_val:
+                slug = str(slug_val)
+            if name_val:
+                name = str(name_val)
+
+        org_membership = claims.get("org_membership")
+        if isinstance(org_membership, dict):
+            org_data = org_membership.get("organization")
+            if isinstance(org_data, dict):
+                org_id_raw = org_id_raw or org_data.get("id")
+            role = role or org_membership.get("role")
+
+        clerk_org_id = str(org_id_raw).strip() if org_id_raw else None
+        role_str = str(role).strip() if role else None
+        return ClerkOrgClaims(
+            clerk_org_id=clerk_org_id or "",
+            role=role_str,
+            slug=slug,
+            name=name,
+        )
+
+    @staticmethod
+    def _map_clerk_role(role: str | None) -> Role | None:
+        if not role:
+            return None
+        normalized = role.strip().lower()
+        if normalized in _CLERK_ROLE_MAP:
+            return _CLERK_ROLE_MAP[normalized]
+        if normalized.startswith("org:"):
+            suffix = normalized.removeprefix("org:")
+            return _CLERK_ROLE_MAP.get(suffix) or _CLERK_ROLE_MAP.get(f"org:{suffix}")
+        return None
+
+    @staticmethod
+    def _slugify(name: str, clerk_org_id: str) -> str:
+        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+        if slug:
+            return slug[:100]
+        return clerk_org_id.replace("_", "-")[:100]
 
     @staticmethod
     def _pad_b64(value: str) -> bytes:

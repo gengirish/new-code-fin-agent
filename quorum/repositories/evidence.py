@@ -7,9 +7,7 @@ from quorum.domain.models import Evidence, IngestionRun
 
 
 class EvidenceRepository:
-    async def create_batch(
-        self, session: AsyncSession, rows: list[Evidence]
-    ) -> list[Evidence]:
+    async def create_batch(self, session: AsyncSession, rows: list[Evidence]) -> list[Evidence]:
         if not rows:
             return []
         session.add_all(rows)
@@ -18,9 +16,7 @@ class EvidenceRepository:
 
     async def list_by_run(self, session: AsyncSession, run_id: UUID) -> list[Evidence]:
         result = await session.execute(
-            select(Evidence)
-            .where(Evidence.run_id == run_id)
-            .order_by(Evidence.retrieved_at.desc())
+            select(Evidence).where(Evidence.run_id == run_id).order_by(Evidence.retrieved_at.desc())
         )
         return list(result.scalars().all())
 

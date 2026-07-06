@@ -90,9 +90,7 @@ class WatchlistRepository:
         await session.flush()
         return True
 
-    async def get_item_by_id(
-        self, session: AsyncSession, item_id: UUID
-    ) -> WatchlistItem | None:
+    async def get_item_by_id(self, session: AsyncSession, item_id: UUID) -> WatchlistItem | None:
         result = await session.execute(select(WatchlistItem).where(WatchlistItem.id == item_id))
         return result.scalar_one_or_none()
 

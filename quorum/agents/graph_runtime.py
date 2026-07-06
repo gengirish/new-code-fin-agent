@@ -40,6 +40,15 @@ def get_runtime_compiled_graph() -> Any:
     return _compiled_graph
 
 
+async def get_or_init_compiled_graph() -> Any:
+    """Return compiled graph, initializing runtime on first use if needed."""
+    try:
+        return get_runtime_compiled_graph()
+    except RuntimeError:
+        await init_analysis_graph_runtime()
+        return get_runtime_compiled_graph()
+
+
 async def init_analysis_graph_runtime() -> None:
     """Open Postgres pool + run checkpoint migrations, or use MemorySaver fallback."""
     global _compiled_graph, _pool

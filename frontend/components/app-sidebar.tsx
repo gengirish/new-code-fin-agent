@@ -1,10 +1,13 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bell,
   BookOpen,
   ChevronRight,
+  Eye,
   LayoutDashboard,
   Radio,
   Settings,
@@ -12,26 +15,51 @@ import {
 } from "lucide-react";
 
 import { AuthControls } from "@/components/auth-controls";
+import { listAlerts } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/war-room", label: "War Room", icon: Radio },
   { href: "/journal", label: "Journal", icon: BookOpen },
+  { href: "/watchlists", label: "Watchlists", icon: Eye },
+  { href: "/alerts", label: "Alerts", icon: Bell },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function AppSidebar() {
+interface AppSidebarProps {
+  className?: string;
+  onNavigate?: () => void;
+}
+
+export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
   const pathname = usePathname();
 
+  const alertsQuery = useQuery({
+    queryKey: ["alerts"],
+    queryFn: listAlerts,
+    staleTime: 60_000,
+  });
+  const unreadAlerts =
+    alertsQuery.data?.items.filter((a) => !a.acknowledged_at).length ?? 0;
+
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col border-r border-border/60 bg-surface/95 backdrop-blur-xl">
+    <aside
+      className={cn(
+        "fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col border-r border-border/60 bg-surface/95 backdrop-blur-xl",
+        className,
+      )}
+    >
       <div className="flex h-16 items-center gap-3 border-b border-border/60 px-5">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/15 ring-1 ring-accent/30">
           <Sparkles className="h-4 w-4 text-accent" strokeWidth={2} />
         </div>
         <div>
-          <Link href="/" className="font-display text-lg font-medium tracking-tight text-foreground">
+          <Link
+            href="/"
+            onClick={onNavigate}
+            className="font-display text-lg font-medium tracking-tight text-foreground"
+          >
             Quorum
           </Link>
           <p className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
@@ -49,6 +77,7 @@ export function AppSidebar() {
             <Link
               key={href}
               href={href}
+              onClick={onNavigate}
               className={cn(
                 "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all active:scale-[0.98]",
                 active
@@ -63,15 +92,23 @@ export function AppSidebar() {
                 )}
               />
               <span className="flex-1 font-medium">{label}</span>
+              {href === "/alerts" && unreadAlerts > 0 && (
+                <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-accent-foreground">
+                  {unreadAlerts > 99 ? "99+" : unreadAlerts}
+                </span>
+              )}
               {active && <ChevronRight className="h-3.5 w-3.5 text-accent/70" />}
             </Link>
           );
         })}
       </nav>
 
-      <div className="border-t border-border/60 p-4 space-y-4">
+      <div className="space-y-4 border-t border-border/60 p-4">
         <AuthControls />
-        <p data-testid="compliance-disclaimer" className="text-[10px] leading-relaxed text-muted-foreground">
+        <p
+          data-testid="compliance-disclaimer"
+          className="text-[10px] leading-relaxed text-muted-foreground"
+        >
           Not investment advice. Research tooling for documented, auditable theses.
         </p>
       </div>

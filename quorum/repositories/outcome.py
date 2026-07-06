@@ -35,13 +35,9 @@ class OutcomeRepository:
         await session.flush()
         return row
 
-    async def list_by_decision(
-        self, session: AsyncSession, decision_id: UUID
-    ) -> list[Outcome]:
+    async def list_by_decision(self, session: AsyncSession, decision_id: UUID) -> list[Outcome]:
         result = await session.execute(
-            select(Outcome)
-            .where(Outcome.decision_id == decision_id)
-            .order_by(Outcome.horizon)
+            select(Outcome).where(Outcome.decision_id == decision_id).order_by(Outcome.horizon)
         )
         return list(result.scalars().all())
 
@@ -85,9 +81,7 @@ class OutcomeRepository:
         correct = func.sum(case((Outcome.was_correct.is_(True), 1), else_=0))
 
         overall = await session.execute(
-            select(total.label("total"), correct.label("correct")).where(
-                Outcome.org_id == org_id
-            )
+            select(total.label("total"), correct.label("correct")).where(Outcome.org_id == org_id)
         )
         overall_row = overall.one()
         total_count = int(overall_row.total or 0)
@@ -106,9 +100,7 @@ class OutcomeRepository:
         for horizon, h_total, h_correct in by_horizon_result.all():
             h_total_int = int(h_total or 0)
             h_correct_int = int(h_correct or 0)
-            by_horizon[str(horizon)] = (
-                round(h_correct_int / h_total_int, 4) if h_total_int else 0.0
-            )
+            by_horizon[str(horizon)] = round(h_correct_int / h_total_int, 4) if h_total_int else 0.0
 
         return {
             "total_outcomes": total_count,

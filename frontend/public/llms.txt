@@ -1,0 +1,38 @@
+# Quorum
+
+> Quorum is an AI research team for boutique investment firms (2–50 people). It produces defensible, auditable investment theses with full evidence provenance, adversarial debate, and a decision memory flywheel.
+
+## Product
+
+- War Room: multi-agent LangGraph research workflow (fundamental, sentiment, news, technical analysts → bull/bear debate → risk committee → portfolio manager decision)
+- Every claim links to source evidence spans (10-K filings, news, price data)
+- Decision Journal: records every thesis, measures outcomes, generates lessons, tracks calibration
+- Watchlists: scheduled re-analysis with thesis-change alerts
+- Reports: cited HTML/PDF exports with watermark and expiring share links
+
+## Audience
+
+Boutique investment firms, family offices, and independent research teams who need IC-ready memos with audit trails — not robo-advisory or trade execution.
+
+## Key URLs
+
+- Home: /
+- War Room: /war-room
+- Decision Journal: /journal
+- Watchlists: /watchlists
+- Alerts: /alerts
+- Settings: /settings
+- Pricing: /pricing
+
+## Compliance
+
+Quorum is research tooling, not investment advice. Past performance does not guarantee future results. All shared reports include disclaimers and expiring links.
+
+## Technology
+
+Next.js 15 frontend, FastAPI backend, Postgres + pgvector, LangGraph agents, Clerk authentication, Stripe billing.
+
+## Contact
+
+Product: https://quorum.research
+Support: support@quorum.research

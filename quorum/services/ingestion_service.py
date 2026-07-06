@@ -1,11 +1,12 @@
-from datetime import datetime
+import logging
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.models import Evidence, IngestionRun
 from quorum.infra.db import set_org_context
-from quorum.ingestion.base import SourceItem
+from quorum.ingestion.base import SourceItem, ingestion_stub_enabled
 from quorum.ingestion.news import NewsSource
 from quorum.ingestion.orchestrator import (
     IngestionOrchestratorResult,
@@ -19,10 +20,14 @@ from quorum.repositories.ingestion_run import IngestionRunRepository
 from quorum.repositories.market_data import MarketDataRepository
 from quorum.repositories.ticker import TickerRepository
 
+logger = logging.getLogger(__name__)
+
 _PRICE_SOURCES = frozenset({"yahoo_finance", "price", "market"})
 _SEC_SOURCES = frozenset({"sec_edgar", "sec_filing", "sec"})
 _NEWS_SOURCES = frozenset({"news", "news_aggregator"})
 _SOCIAL_SOURCES = frozenset({"social", "reddit", "stocktwits"})
+_BENCHMARK_SYMBOL = "SPY"
+_OHLCV_LOOKBACK_DAYS = 400
 
 
 class IngestionService:
@@ -62,6 +67,12 @@ class IngestionService:
 
         try:
             ticker_row = await self._ticker_repo.upsert(session, org_id=org_id, symbol=symbol)
+            price_stats = await self._persist_price_history(
+                session,
+                org_id=org_id,
+                ticker_id=ticker_row.id,
+                ticker_symbol=symbol,
+            )
             result = await self._orchestrator.fetch_ticker(symbol, sources)
             stats = await self._persist_result(
                 session,
@@ -71,6 +82,11 @@ class IngestionService:
                 ticker_symbol=symbol,
                 result=result,
             )
+            stats.setdefault("inserted", {})
+            stats["inserted"]["price_series"] = (
+                stats["inserted"].get("price_series", 0) + price_stats.get("inserted", 0)
+            )
+            stats["price_history"] = price_stats
             status = self._resolve_status(result, stats)
             await self._run_repo.update_status(session, run.id, status=status, stats=stats)
             await session.refresh(run)
@@ -84,6 +100,57 @@ class IngestionService:
             )
             await session.refresh(run)
             raise
+
+    async def _persist_price_history(
+        self,
+        session: AsyncSession,
+        *,
+        org_id: UUID,
+        ticker_id: UUID,
+        ticker_symbol: str,
+    ) -> dict:
+        """Fetch OHLCV for ticker (+ SPY benchmark) and store in price_series."""
+        if ingestion_stub_enabled():
+            rows = _stub_ohlcv_rows(org_id, ticker_id, ticker_symbol)
+            benchmark_rows: list[dict] = []
+            if ticker_symbol != _BENCHMARK_SYMBOL:
+                benchmark_ticker = await self._ticker_repo.upsert(
+                    session, org_id=org_id, symbol=_BENCHMARK_SYMBOL
+                )
+                benchmark_rows = _stub_ohlcv_rows(org_id, benchmark_ticker.id, _BENCHMARK_SYMBOL)
+            inserted = await self._market_repo.upsert_price_series(session, rows + benchmark_rows)
+            logger.info(
+                "price_history source=stub ticker=%s rows=%d inserted=%d",
+                ticker_symbol,
+                len(rows) + len(benchmark_rows),
+                inserted,
+            )
+            return {"source": "stub", "inserted": inserted, "rows": len(rows) + len(benchmark_rows)}
+
+        if not _yfinance_available():
+            logger.warning(
+                "price_history skipped ticker=%s reason=yfinance_unavailable",
+                ticker_symbol,
+            )
+            return {"source": "skipped", "inserted": 0, "rows": 0, "reason": "yfinance_unavailable"}
+
+        rows = await _fetch_yfinance_ohlcv(org_id, ticker_id, ticker_symbol)
+        benchmark_rows: list[dict] = []
+        if ticker_symbol != _BENCHMARK_SYMBOL:
+            benchmark_ticker = await self._ticker_repo.upsert(
+                session, org_id=org_id, symbol=_BENCHMARK_SYMBOL
+            )
+            benchmark_rows = await _fetch_yfinance_ohlcv(
+                org_id, benchmark_ticker.id, _BENCHMARK_SYMBOL
+            )
+        inserted = await self._market_repo.upsert_price_series(session, rows + benchmark_rows)
+        logger.info(
+            "price_history source=yfinance ticker=%s rows=%d inserted=%d",
+            ticker_symbol,
+            len(rows) + len(benchmark_rows),
+            inserted,
+        )
+        return {"source": "yfinance", "inserted": inserted, "rows": len(rows) + len(benchmark_rows)}
 
     async def _persist_result(
         self,
@@ -201,11 +268,7 @@ class IngestionService:
                 }
             )
         elif source_type in _SEC_SOURCES:
-            accession = (
-                meta.get("accession_no")
-                or meta.get("accession_number")
-                or item.source_ref
-            )
+            accession = meta.get("accession_no") or meta.get("accession_number") or item.source_ref
             sec_rows.append(
                 {
                     "org_id": org_id,
@@ -258,6 +321,83 @@ class IngestionService:
         if errors > 0:
             return "partial"
         return "completed"
+
+
+def _yfinance_available() -> bool:
+    try:
+        import yfinance  # noqa: F401
+
+        return True
+    except ImportError:
+        return False
+
+
+def _stub_ohlcv_rows(org_id: UUID, ticker_id: UUID, symbol: str) -> list[dict]:
+    from quorum.ingestion.base import deterministic_seed
+
+    seed = deterministic_seed(symbol)
+    end = datetime.now(UTC).date()
+    start = end - timedelta(days=_OHLCV_LOOKBACK_DAYS)
+    rows: list[dict] = []
+    price = round(50.0 + (seed % 450), 2)
+    current = start
+    day_index = 0
+    while current <= end:
+        if current.weekday() < 5:
+            drift = ((seed + day_index) % 21 - 10) / 1000
+            close = round(price * (1 + drift), 4)
+            open_price = round(close * (1 - drift / 2), 4)
+            high = round(max(open_price, close) * 1.01, 4)
+            low = round(min(open_price, close) * 0.99, 4)
+            rows.append(
+                {
+                    "org_id": org_id,
+                    "ticker_id": ticker_id,
+                    "date": current,
+                    "open": open_price,
+                    "high": high,
+                    "low": low,
+                    "close": close,
+                    "volume": (seed + day_index) % 5_000_000 + 100_000,
+                }
+            )
+            price = close
+            day_index += 1
+        current += timedelta(days=1)
+    return rows
+
+
+async def _fetch_yfinance_ohlcv(org_id: UUID, ticker_id: UUID, symbol: str) -> list[dict]:
+    import asyncio
+
+    return await asyncio.to_thread(_fetch_yfinance_ohlcv_sync, org_id, ticker_id, symbol)
+
+
+def _fetch_yfinance_ohlcv_sync(org_id: UUID, ticker_id: UUID, symbol: str) -> list[dict]:
+    import yfinance as yf
+
+    end = datetime.now(UTC).date() + timedelta(days=1)
+    start = end - timedelta(days=_OHLCV_LOOKBACK_DAYS)
+    history = yf.Ticker(symbol).history(start=start, end=end, auto_adjust=False)
+    rows: list[dict] = []
+    for ts, row in history.iterrows():
+        bar_date = ts.date() if hasattr(ts, "date") else ts.to_pydatetime().date()
+        close = float(row["Close"]) if row.get("Close") is not None else None
+        if close is None:
+            continue
+        rows.append(
+            {
+                "org_id": org_id,
+                "ticker_id": ticker_id,
+                "date": bar_date,
+                "open": float(row["Open"]) if row.get("Open") is not None else None,
+                "high": float(row["High"]) if row.get("High") is not None else None,
+                "low": float(row["Low"]) if row.get("Low") is not None else None,
+                "close": close,
+                "volume": int(row["Volume"]) if row.get("Volume") is not None else None,
+            }
+        )
+    return rows
 
 
 def _default_orchestrator() -> ResilientIngestionOrchestrator:

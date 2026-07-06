@@ -43,9 +43,7 @@ class DecisionRepository:
         result = await session.execute(select(Decision).where(Decision.id == decision_id))
         return result.scalar_one_or_none()
 
-    async def get_by_run_id(
-        self, session: AsyncSession, analysis_run_id: UUID
-    ) -> Decision | None:
+    async def get_by_run_id(self, session: AsyncSession, analysis_run_id: UUID) -> Decision | None:
         result = await session.execute(
             select(Decision).where(Decision.analysis_run_id == analysis_run_id)
         )

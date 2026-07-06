@@ -19,7 +19,10 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, validation_alias=AliasChoices("PORT", "API_PORT"))
     cors_origins: str = "http://localhost:3000"
 
+    # Clerk auth — set CLERK_SECRET_KEY (+ issuer/JWKS) in production.
+    # CLERK_PUBLISHABLE_KEY is optional on the API (frontend uses NEXT_PUBLIC_*).
     clerk_secret_key: str | None = None
+    clerk_publishable_key: str | None = None
     clerk_jwt_issuer: str | None = None
     clerk_jwks_url: str | None = None
     clerk_jwt_key: str | None = None
@@ -35,8 +38,14 @@ class Settings(BaseSettings):
 
     langsmith_api_key: str | None = None
     langsmith_project: str = "quorum"
+    langsmith_tracing: bool = True
     sentry_dsn: str | None = None
     sentry_environment: str = "development"
+
+    stripe_secret_key: str | None = None
+    stripe_webhook_secret: str | None = None
+    stripe_price_id_pro: str | None = None
+    stripe_price_id_team: str | None = None
 
     @field_validator("api_port", mode="before")
     @classmethod
@@ -73,9 +82,15 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
+    @property
+    def clerk_configured(self) -> bool:
+        return bool(self.clerk_secret_key or self.clerk_jwt_key or self.clerk_jwks_url)
+
     @model_validator(mode="after")
-    def enable_dev_auth_bypass(self) -> "Settings":
-        if self.app_env == "development" and not self.clerk_secret_key:
+    def configure_auth(self) -> "Settings":
+        if self.app_env == "production" and self.clerk_configured:
+            self.dev_auth_bypass = False
+        elif self.app_env == "development" and not self.clerk_configured:
             self.dev_auth_bypass = True
         return self
 

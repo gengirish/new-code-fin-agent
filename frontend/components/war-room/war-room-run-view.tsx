@@ -1,17 +1,27 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { ArrowLeft, Radio } from "lucide-react";
+import { ArrowLeft, Download, FileText, Loader2, Radio } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { ConfidenceMeter } from "@/components/confidence-meter";
 import { StubModeBanner } from "@/components/stub-mode-banner";
 import { TrustPanel } from "@/components/trust-panel";
 import { AgentStepFeed } from "@/components/war-room/agent-step-feed";
 import { DebateFeed } from "@/components/war-room/debate-feed";
+import { PmDecisionCard } from "@/components/war-room/pm-decision-card";
+import { ProvenanceDrawer } from "@/components/war-room/provenance-drawer";
+import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
-import { getAnalysisRun, getAnalysisRunClaims } from "@/lib/api";
+import {
+  generateReport,
+  getAnalysisRun,
+  getAnalysisRunClaims,
+  getJournalDecisions,
+} from "@/lib/api";
 import { useRunStream } from "@/hooks/use-run-stream";
+import type { Claim, Report } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface WarRoomRunViewProps {
@@ -40,6 +50,8 @@ function StatusPill({ status }: { status: string }) {
 
 export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
   const { events, connected, error: streamError } = useRunStream(runId);
+  const [drawerClaim, setDrawerClaim] = useState<Claim | null>(null);
+  const [report, setReport] = useState<Report | null>(null);
 
   const runQuery = useQuery({
     queryKey: ["analysis-run", runId],
@@ -57,11 +69,31 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
     enabled: !!runQuery.data,
   });
 
+  const journalQuery = useQuery({
+    queryKey: ["journal-decisions"],
+    queryFn: getJournalDecisions,
+    enabled: runQuery.data?.status === "completed",
+  });
+
+  const reportMutation = useMutation({
+    mutationFn: () => generateReport(runId),
+    onSuccess: (data) => setReport(data),
+  });
+
   const run = runQuery.data;
   const completeEvent = events.find((e) => e.type === "run_complete");
   const conviction = completeEvent?.conviction ?? run?.conviction ?? null;
   const isStub = run?.mode === "stub";
   const isTerminal = run?.status === "completed" || run?.status === "failed";
+
+  const journalDecision = useMemo(
+    () => journalQuery.data?.find((d) => d.analysis_run_id === runId) ?? null,
+    [journalQuery.data, runId],
+  );
+
+  function handleClaimSelect(claim: Claim) {
+    setDrawerClaim(claim);
+  }
 
   return (
     <div className="space-y-6">
@@ -75,7 +107,10 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
             New run
           </Link>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <h1 data-testid="run-ticker" className="font-display text-3xl font-medium tracking-tight">
+            <h1
+              data-testid="run-ticker"
+              className="font-display text-3xl font-medium tracking-tight"
+            >
               {run?.ticker_symbol ?? "…"}
             </h1>
             {run && <StatusPill status={run.status} />}
@@ -107,13 +142,82 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
         </Panel>
       )}
 
+      {isTerminal && run?.status === "completed" && (
+        <PmDecisionCard
+          run={run}
+          claims={claimsQuery.data ?? []}
+          events={events}
+          journalDecision={journalDecision}
+        />
+      )}
+
+      {isTerminal && run?.status === "completed" && (
+        <Panel className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <FileText className="mt-0.5 h-5 w-5 text-accent" />
+            <div>
+              <h2 className="font-display text-base font-medium">Investment report</h2>
+              <p className="text-sm text-muted-foreground">
+                Generate a cited HTML report with watermark for audit trail.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {report && (
+              <a
+                href={report.download_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline"
+              >
+                <Download className="h-4 w-4" />
+                Download report
+              </a>
+            )}
+            <Button
+              variant="secondary"
+              disabled={reportMutation.isPending || !!report}
+              onClick={() => reportMutation.mutate()}
+            >
+              {reportMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Generating…
+                </>
+              ) : report ? (
+                "Report ready"
+              ) : (
+                "Generate report"
+              )}
+            </Button>
+          </div>
+          {reportMutation.isError && (
+            <p className="w-full text-sm text-destructive">
+              {reportMutation.error instanceof Error
+                ? reportMutation.error.message
+                : "Report generation failed"}
+            </p>
+          )}
+        </Panel>
+      )}
+
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           <AgentStepFeed events={events} />
           <DebateFeed events={events} />
         </div>
-        <TrustPanel claims={claimsQuery.data ?? []} />
+        <TrustPanel
+          claims={claimsQuery.data ?? []}
+          selectedId={drawerClaim?.id ?? null}
+          onClaimSelect={handleClaimSelect}
+        />
       </div>
+
+      <ProvenanceDrawer
+        claim={drawerClaim}
+        open={drawerClaim != null}
+        onClose={() => setDrawerClaim(null)}
+      />
     </div>
   );
 }

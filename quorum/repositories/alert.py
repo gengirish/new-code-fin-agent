@@ -44,14 +44,10 @@ class AlertRepository:
         query = select(AlertEvent).where(AlertEvent.org_id == org_id)
         if unacknowledged_only:
             query = query.where(AlertEvent.acknowledged_at.is_(None))
-        result = await session.execute(
-            query.order_by(AlertEvent.created_at.desc()).limit(limit)
-        )
+        result = await session.execute(query.order_by(AlertEvent.created_at.desc()).limit(limit))
         return list(result.scalars().all())
 
-    async def acknowledge(
-        self, session: AsyncSession, alert_id: UUID
-    ) -> AlertEvent | None:
+    async def acknowledge(self, session: AsyncSession, alert_id: UUID) -> AlertEvent | None:
         row = await self.get_by_id(session, alert_id)
         if row is None:
             return None

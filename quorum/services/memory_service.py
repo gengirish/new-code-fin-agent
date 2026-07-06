@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import math
 import struct
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -13,11 +12,13 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.agents.state import FinalDecision
+from quorum.config import Settings, get_settings
 from quorum.infra.db import set_org_context
 from quorum.repositories.decision import DecisionRepository
 from quorum.repositories.lesson import LessonRepository
 from quorum.repositories.market_data import MarketDataRepository
 from quorum.repositories.outcome import OutcomeRepository
+from quorum.services.embedding_service import EMBEDDING_DIM, embed_text
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,6 @@ HORIZON_DELTAS: dict[str, timedelta] = {
 
 BENCHMARK_SYMBOL = "SPY"
 HOLD_ALPHA_THRESHOLD = 0.02
-EMBEDDING_DIM = 1536
 
 
 class MemoryService:
@@ -40,11 +40,13 @@ class MemoryService:
         outcome_repo: OutcomeRepository | None = None,
         lesson_repo: LessonRepository | None = None,
         market_repo: MarketDataRepository | None = None,
+        settings: Settings | None = None,
     ) -> None:
         self._decision_repo = decision_repo or DecisionRepository()
         self._outcome_repo = outcome_repo or OutcomeRepository()
         self._lesson_repo = lesson_repo or LessonRepository()
         self._market_repo = market_repo or MarketDataRepository()
+        self._settings = settings
 
     async def create_decision_from_run(
         self,
@@ -104,16 +106,47 @@ class MemoryService:
             if now.date() < measure_date:
                 continue
 
-            realized = await self._return_for_symbol(
-                session, org_id, decision.ticker, decided_date, measure_date
+            realized_raw, realized_start, realized_end = await self._return_for_horizon(
+                session, org_id, decision.ticker, decided_date, horizon
             )
-            benchmark = await self._return_for_symbol(
-                session, org_id, BENCHMARK_SYMBOL, decided_date, measure_date
+            benchmark_raw, benchmark_start, benchmark_end = await self._return_for_horizon(
+                session, org_id, BENCHMARK_SYMBOL, decided_date, horizon
             )
-            if realized is None:
-                realized = _stub_return(decision.ticker, horizon, kind="realized")
-            if benchmark is None:
-                benchmark = _stub_return(BENCHMARK_SYMBOL, horizon, kind="benchmark")
+            realized, realized_source = _resolve_return(
+                realized_raw, decision.ticker, horizon, kind="realized"
+            )
+            benchmark, benchmark_source = _resolve_return(
+                benchmark_raw, BENCHMARK_SYMBOL, horizon, kind="benchmark"
+            )
+            stub_used = realized_source == "stub" or benchmark_source == "stub"
+
+            if stub_used:
+                logger.warning(
+                    "[STUB OUTCOME] decision=%s horizon=%s ticker=%s "
+                    "realized_source=%s benchmark_source=%s "
+                    "window=%s..%s benchmark_window=%s..%s",
+                    decision_id,
+                    horizon,
+                    decision.ticker,
+                    realized_source,
+                    benchmark_source,
+                    realized_start,
+                    realized_end,
+                    benchmark_start,
+                    benchmark_end,
+                )
+            else:
+                logger.info(
+                    "outcome from price_series decision=%s horizon=%s ticker=%s "
+                    "realized=%.4f benchmark=%.4f window=%s..%s",
+                    decision_id,
+                    horizon,
+                    decision.ticker,
+                    realized,
+                    benchmark,
+                    realized_start,
+                    realized_end,
+                )
 
             was_correct = _evaluate_correctness(decision.action, realized, benchmark)
             outcome = await self._outcome_repo.create(
@@ -146,8 +179,27 @@ class MemoryService:
             raise ValueError(msg)
 
         outcomes = await self._outcome_repo.list_by_decision(session, decision_id)
-        text = _build_lesson_text(decision, outcomes)
-        embedding = stub_embed(text)
+        has_ticker_prices = await self._market_repo.has_price_data(session, org_id, decision.ticker)
+        has_benchmark_prices = await self._market_repo.has_price_data(
+            session, org_id, BENCHMARK_SYMBOL
+        )
+        returns_source = "price_series" if has_ticker_prices and has_benchmark_prices else "stub"
+        text = _build_lesson_text(decision, outcomes, returns_source=returns_source)
+        settings = self._settings or get_settings()
+        embedding, embed_source = await embed_text(text, settings=settings)
+        if embed_source == "stub":
+            logger.info(
+                "generate_lesson stub embedding decision=%s returns_source=%s",
+                decision_id,
+                returns_source,
+            )
+        else:
+            logger.info(
+                "generate_lesson live embedding decision=%s source=%s returns_source=%s",
+                decision_id,
+                embed_source,
+                returns_source,
+            )
 
         lesson = await self._lesson_repo.create(
             session,
@@ -168,17 +220,37 @@ class MemoryService:
     ) -> list[str]:
         await set_org_context(session, org_id)
         query = f"{ticker.upper()} investment thesis lessons"
-        query_embedding = stub_embed(query)
-        rows = await self._lesson_repo.search_similar(
+        settings = self._settings or get_settings()
+        query_embedding, embed_source = await embed_text(query, settings=settings)
+        logger.info(
+            "retrieve_relevant_lessons ticker=%s embed_source=%s",
+            ticker.upper(),
+            embed_source,
+        )
+        scored = await self._lesson_repo.search_similar_with_scores(
             session,
             org_id,
             query_embedding,
             limit=limit,
         )
-        if rows:
-            return [row.text for row in rows]
+        if scored:
+            for rank, (lesson, similarity) in enumerate(scored, start=1):
+                logger.info(
+                    "retrieve_relevant_lessons rank=%d lesson_id=%s ticker=%s similarity=%.4f",
+                    rank,
+                    lesson.id,
+                    ticker.upper(),
+                    similarity,
+                )
+            return [lesson.text for lesson, _similarity in scored]
 
         fallback = await self._lesson_repo.list_for_org(session, org_id, limit=limit)
+        if fallback:
+            logger.info(
+                "retrieve_relevant_lessons fallback ticker=%s count=%d (no embeddings)",
+                ticker.upper(),
+                len(fallback),
+            )
         return [row.text for row in fallback if row.text]
 
     async def get_journal(
@@ -244,6 +316,18 @@ class MemoryService:
             "rolling_30d_accuracy": rolling,
         }
 
+    async def _return_for_horizon(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        symbol: str,
+        decided_date: date,
+        horizon: str,
+    ) -> tuple[float | None, date, date]:
+        return await self._market_repo.compute_horizon_return(
+            session, org_id, symbol, decided_date, horizon
+        )
+
     async def _return_for_symbol(
         self,
         session: AsyncSession,
@@ -296,6 +380,19 @@ def _parse_final_decision(final_decision: FinalDecision | dict[str, Any]) -> dic
     return None
 
 
+def _resolve_return(
+    market_return: float | None,
+    symbol: str,
+    horizon: str,
+    *,
+    kind: str,
+) -> tuple[float, str]:
+    """Return (value, source) using price_series when available else deterministic stub."""
+    if market_return is not None:
+        return market_return, "price_series"
+    return _stub_return(symbol, horizon, kind=kind), "stub"
+
+
 def _evaluate_correctness(action: str, realized: float, benchmark: float) -> bool:
     alpha = realized - benchmark
     normalized = action.lower()
@@ -317,26 +414,19 @@ def _stub_return(symbol: str, horizon: str, *, kind: str) -> float:
     return round(base, 6)
 
 
+# Backward-compatible re-export for tests and callers.
 def stub_embed(text: str, dim: int = EMBEDDING_DIM) -> list[float]:
-    """Deterministic pseudo-embedding when no embed API is configured."""
-    digest = hashlib.sha256(text.encode()).digest()
-    values: list[float] = []
-    while len(values) < dim:
-        for i in range(0, len(digest), 4):
-            chunk = digest[i : i + 4]
-            if len(chunk) < 4:
-                chunk = chunk.ljust(4, b"\0")
-            raw = struct.unpack("!i", chunk)[0]
-            values.append((raw % 10000) / 10000.0)
-            if len(values) >= dim:
-                break
-        digest = hashlib.sha256(digest).digest()
+    from quorum.services.embedding_service import stub_embed as _stub_embed
 
-    norm = math.sqrt(sum(v * v for v in values)) or 1.0
-    return [round(v / norm, 8) for v in values]
+    return _stub_embed(text, dim=dim)
 
 
-def _build_lesson_text(decision: Any, outcomes: list[Any]) -> str:
+def _build_lesson_text(
+    decision: Any,
+    outcomes: list[Any],
+    *,
+    returns_source: str = "price_series",
+) -> str:
     outcome_bits = []
     for outcome in outcomes:
         outcome_bits.append(
@@ -345,9 +435,13 @@ def _build_lesson_text(decision: Any, outcomes: list[Any]) -> str:
             f"({'correct' if outcome.was_correct else 'incorrect'})"
         )
     outcome_summary = "; ".join(outcome_bits) if outcome_bits else "outcomes pending"
-    stub_label = "[STUB] " if not outcomes else ""
+    prefix = ""
+    if not outcomes:
+        prefix = "[STUB] "
+    elif returns_source == "stub":
+        prefix = "[STUB RETURNS] "
     return (
-        f"{stub_label}Lesson for {decision.ticker} ({decision.action}, "
+        f"{prefix}Lesson for {decision.ticker} ({decision.action}, "
         f"conviction={decision.conviction:.2f}): {decision.thesis_summary[:300]}. "
         f"Outcomes: {outcome_summary}."
     )

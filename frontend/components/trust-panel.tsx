@@ -1,13 +1,14 @@
 "use client";
 
 import { FileSearch } from "lucide-react";
-import { useState } from "react";
 
 import type { Claim } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface TrustPanelProps {
   claims: Claim[];
+  selectedId?: string | null;
+  onClaimSelect?: (claim: Claim) => void;
   className?: string;
 }
 
@@ -17,8 +18,12 @@ function stanceColor(stance: string): string {
   return "text-muted-foreground";
 }
 
-export function TrustPanel({ claims, className }: TrustPanelProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+export function TrustPanel({
+  claims,
+  selectedId = null,
+  onClaimSelect,
+  className,
+}: TrustPanelProps) {
   const selected = claims.find((c) => c.id === selectedId);
 
   return (
@@ -46,7 +51,7 @@ export function TrustPanel({ claims, className }: TrustPanelProps) {
               <button
                 type="button"
                 data-testid="trust-claim-item"
-                onClick={() => setSelectedId(claim.id)}
+                onClick={() => onClaimSelect?.(claim)}
                 className={cn(
                   "w-full px-5 py-4 text-left transition-colors hover:bg-surface-raised/80",
                   selectedId === claim.id && "bg-accent/5 ring-1 ring-inset ring-accent/20",
@@ -72,7 +77,7 @@ export function TrustPanel({ claims, className }: TrustPanelProps) {
         )}
       </ul>
 
-      {selected && (
+      {selected && !onClaimSelect && (
         <div className="border-t border-border/60 bg-background/40 px-5 py-4">
           <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
             Evidence preview

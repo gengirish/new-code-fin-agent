@@ -60,6 +60,7 @@ export function useRunStream(runId: string, enabled = true): UseRunStreamResult 
               if (!line.startsWith("data: ")) continue;
               try {
                 const event = JSON.parse(line.slice(6)) as RunEvent;
+                event.receivedAt = new Date().toISOString();
                 eventsRef.current = [...eventsRef.current, event];
                 setEvents(eventsRef.current);
               } catch {

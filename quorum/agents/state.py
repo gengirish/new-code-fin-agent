@@ -106,6 +106,7 @@ class AgentState(TypedDict, total=False):
     max_risk_rounds: int
 
     final_decision: FinalDecision | None
+    human_feedback: dict[str, Any] | None
     lessons_context: list[str]
 
     llm_cost_usd: float

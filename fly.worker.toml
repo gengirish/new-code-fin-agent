@@ -1,5 +1,13 @@
 # Quorum Arq worker — Fly.io (no public HTTP)
 # Deploy: fly deploy -c fly.worker.toml
+#
+# REDIS_URL: same Upstash write URL as API (rediss://default:TOKEN@host:6379).
+#
+# watchlist_autopilot_task scheduling (Fly has no [processes] cron — pick one):
+#   1. Arq cron_jobs in quorum/workers/settings.py (worker must stay running)
+#   2. fly machine run -a quorum-worker --schedule "0 2 * * *" \
+#        --command "python -c \"import asyncio; from quorum.workers.tasks import watchlist_autopilot_task; asyncio.run(watchlist_autopilot_task({}))\""
+#   3. External cron → POST /api/v1/internal/cron/watchlist-autopilot (X-Cron-Secret)
 
 app = "quorum-worker"
 primary_region = "sin"

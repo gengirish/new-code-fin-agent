@@ -1,5 +1,9 @@
 # Quorum API — Fly.io
 # Deploy: fly deploy -c fly.toml
+#
+# REDIS_URL must use Upstash write token (not read-only):
+#   rediss://default:TOKEN@host.upstash.io:6379
+# Arq enqueue from API + worker consume both require write access.
 
 app = "new-code-fin-api"
 primary_region = "sin"
@@ -18,7 +22,7 @@ primary_region = "sin"
   force_https = true
   auto_stop_machines = "stop"
   auto_start_machines = true
-  min_machines_running = 0
+  min_machines_running = 1
   processes = ["app"]
 
   [[http_service.checks]]

@@ -19,6 +19,7 @@
     "next": "^15.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "posthog-js": "^1.234.6",
     "tailwind-merge": "^3.6.0"
   },
   "devDependencies": {

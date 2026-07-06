@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
@@ -6,6 +6,13 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.models import NewsArticle, PriceSeries, SecFiling, SocialPost, Ticker
+
+# Outcome measurement horizons — keep in sync with memory_service.HORIZON_DELTAS.
+OUTCOME_HORIZON_DAYS: dict[str, int] = {
+    "1w": 7,
+    "1m": 30,
+    "3m": 90,
+}
 
 
 class MarketDataRepository:
@@ -104,6 +111,76 @@ class MarketDataRepository:
         )
         return result.scalar_one_or_none()
 
+    async def has_price_data(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        ticker_symbol: str,
+    ) -> bool:
+        """True when at least one close price exists for the ticker."""
+        result = await session.execute(
+            select(PriceSeries.id)
+            .join(Ticker, PriceSeries.ticker_id == Ticker.id)
+            .where(
+                PriceSeries.org_id == org_id,
+                Ticker.symbol == ticker_symbol.upper(),
+                PriceSeries.close.isnot(None),
+            )
+            .limit(1)
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def get_price_series(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        ticker_symbol: str,
+        start_date: date,
+        end_date: date,
+    ) -> list[PriceSeries]:
+        """Return OHLCV rows in ``[start_date, end_date]`` ordered by date ascending."""
+        result = await session.execute(
+            select(PriceSeries)
+            .join(Ticker, PriceSeries.ticker_id == Ticker.id)
+            .where(
+                PriceSeries.org_id == org_id,
+                Ticker.symbol == ticker_symbol.upper(),
+                PriceSeries.date >= start_date,
+                PriceSeries.date <= end_date,
+            )
+            .order_by(PriceSeries.date.asc())
+        )
+        return list(result.scalars().all())
+
+    async def upsert_price_series(
+        self,
+        session: AsyncSession,
+        rows: list[dict],
+    ) -> int:
+        """Insert price rows, skipping dates that already exist for the same ticker."""
+        if not rows:
+            return 0
+
+        org_id = rows[0]["org_id"]
+        ticker_id = rows[0]["ticker_id"]
+        dates = {self._coerce_date(row["date"]) for row in rows}
+        existing = await session.execute(
+            select(PriceSeries.date).where(
+                PriceSeries.org_id == org_id,
+                PriceSeries.ticker_id == ticker_id,
+                PriceSeries.date.in_(dates),
+            )
+        )
+        existing_dates = set(existing.scalars().all())
+        new_rows = [row for row in rows if self._coerce_date(row["date"]) not in existing_dates]
+        if not new_rows:
+            return 0
+
+        objects = [self._price_series_from_dict(row) for row in new_rows]
+        session.add_all(objects)
+        await session.flush()
+        return len(objects)
+
     async def compute_return(
         self,
         session: AsyncSession,
@@ -117,6 +194,25 @@ class MarketDataRepository:
         if start_close is None or end_close is None or start_close == 0:
             return None
         return (end_close - start_close) / start_close
+
+    async def compute_horizon_return(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        ticker_symbol: str,
+        decided_date: date,
+        horizon: str,
+    ) -> tuple[float | None, date, date]:
+        """Compute return for a flywheel horizon window (1w, 1m, 3m)."""
+        days = OUTCOME_HORIZON_DAYS.get(horizon)
+        if days is None:
+            msg = f"Unsupported outcome horizon: {horizon}"
+            raise ValueError(msg)
+        end_date = decided_date + timedelta(days=days)
+        realized = await self.compute_return(
+            session, org_id, ticker_symbol, decided_date, end_date
+        )
+        return realized, decided_date, end_date
 
     def _price_series_from_dict(self, row: dict) -> PriceSeries:
         return PriceSeries(

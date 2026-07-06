@@ -51,9 +51,7 @@ class ApiKeyRepository:
 
     async def list_by_org(self, session: AsyncSession, org_id: UUID) -> list[ApiKey]:
         result = await session.execute(
-            select(ApiKey)
-            .where(ApiKey.org_id == org_id)
-            .order_by(ApiKey.created_at.desc())
+            select(ApiKey).where(ApiKey.org_id == org_id).order_by(ApiKey.created_at.desc())
         )
         return list(result.scalars().all())
 

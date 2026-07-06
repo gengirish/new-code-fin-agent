@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { setClerkTokenGetter } from "@/lib/auth";
+import { initPostHog } from "@/lib/analytics";
 
 function ClerkTokenBridge() {
   const { getToken, isLoaded, isSignedIn } = useAuth();
@@ -32,6 +33,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
         },
       }),
   );
+
+  useEffect(() => {
+    initPostHog();
+  }, []);
 
   return (
     <ClerkProvider>

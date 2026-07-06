@@ -1,0 +1,56 @@
+# Clerk authentication
+
+Quorum uses [Clerk](https://clerk.com) for B2B auth with organizations. The Next.js app handles sign-in; the FastAPI backend verifies Clerk session JWTs and maps Clerk orgs to Quorum tenants.
+
+## Clerk Dashboard setup
+
+1. Create an application at [dashboard.clerk.com](https://dashboard.clerk.com).
+2. Enable **Organizations** (Settings → Organizations).
+3. Copy **Publishable key** and **Secret key** from API Keys.
+4. Note the **Frontend API URL** (e.g. `https://your-app.clerk.accounts.dev`) — this is `CLERK_JWT_ISSUER` on the API.
+
+## Vercel (frontend)
+
+Project → Settings → Environment Variables:
+
+| Variable | Notes |
+|----------|--------|
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | From Clerk API Keys |
+| `CLERK_SECRET_KEY` | Server-side Clerk (middleware, SSR) |
+| `NEXT_PUBLIC_API_URL` | Fly/Railway API base URL, no trailing slash |
+
+Do **not** set `NEXT_PUBLIC_DEV_AUTH_TOKEN` in production.
+
+## Fly.io (API)
+
+```bash
+fly secrets set \
+  APP_ENV=production \
+  CLERK_SECRET_KEY=sk_live_... \
+  CLERK_JWT_ISSUER=https://your-app.clerk.accounts.dev \
+  CLERK_PUBLISHABLE_KEY=pk_live_...
+```
+
+Optional: `CLERK_JWKS_URL` if you use a custom JWT template issuer.
+
+When `APP_ENV=production` and Clerk keys are present, **dev auth bypass is disabled** — base64 dev tokens are rejected.
+
+## Org bootstrap (no webhooks)
+
+Clerk org IDs (`org_…`) are stored in `organizations.settings.clerk_org_id`. After a user creates or joins a Clerk org:
+
+1. Frontend sends the Clerk session token as `Authorization: Bearer …` on API calls.
+2. On first access, call `POST /api/v1/auth/sync` (Settings page does this automatically on 403).
+3. Subsequent requests use `GET /api/v1/auth/me` for org context.
+
+Users without a provisioned org receive **403** with a message to sync first.
+
+## Local development
+
+**With Clerk:** set keys in `frontend/.env.local` and root `.env`. Dev bypass stays off.
+
+**Without Clerk (E2E / offline):** leave `CLERK_SECRET_KEY` unset and `APP_ENV=development`. The API auto-enables dev bypass; use `python scripts/e2e_prepare.py --write-env` for a seeded token.
+
+## Role mapping
+
+Clerk org roles map to Quorum RBAC: `org:admin` → `admin`, `org:member` → `viewer`, etc. New memberships default to **viewer** when the token omits a role.

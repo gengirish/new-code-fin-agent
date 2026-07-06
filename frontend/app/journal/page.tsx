@@ -1,13 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, TrendingUp } from "lucide-react";
+import { BarChart3, ChevronDown, ChevronRight, TrendingUp } from "lucide-react";
+import { useState } from "react";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { StatCard } from "@/components/ui/stat-card";
 import { getJournalCalibration, getJournalDecisions } from "@/lib/api";
-import type { Decision } from "@/lib/types";
+import type { Calibration, Decision } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 function OutcomeBadge({ decision }: { decision: Decision }) {
@@ -30,6 +32,124 @@ function OutcomeBadge({ decision }: { decision: Decision }) {
     >
       {outcome.was_correct ? "Correct" : "Miss"}
     </span>
+  );
+}
+
+function CalibrationChart({ calibration }: { calibration: Calibration | null | undefined }) {
+  const horizons = calibration ? Object.entries(calibration.by_horizon) : [];
+  const maxRate = Math.max(...horizons.map(([, r]) => r), 0.01);
+
+  if (horizons.length === 0) {
+    return (
+      <Panel className="animate-in animate-in-delay-1">
+        <p className="text-sm text-muted-foreground">No horizon calibration data yet.</p>
+      </Panel>
+    );
+  }
+
+  return (
+    <Panel className="animate-in animate-in-delay-1">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <h2 className="font-display text-lg font-medium">Calibration by horizon</h2>
+          <p className="text-sm text-muted-foreground">Hit rate at each measurement window</p>
+        </div>
+        <BarChart3 className="h-5 w-5 text-muted" />
+      </div>
+      <div className="space-y-4">
+        {horizons.map(([horizon, rate]) => {
+          const pct = Math.round(rate * 100);
+          const widthPct = (rate / maxRate) * 100;
+          return (
+            <div key={horizon}>
+              <div className="mb-1.5 flex items-baseline justify-between text-sm">
+                <span className="font-medium capitalize text-foreground">{horizon}</span>
+                <span className="font-mono tabular-nums text-muted-foreground">{pct}%</span>
+              </div>
+              <div className="relative h-3 overflow-hidden rounded-full bg-border/50">
+                <div
+                  className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-accent/70 to-accent transition-all duration-500"
+                  style={{ width: `${widthPct}%` }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Panel>
+  );
+}
+
+function DecisionRow({ decision }: { decision: Decision }) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <>
+      <tr
+        className="cursor-pointer transition-colors hover:bg-surface-raised/40"
+        onClick={() => setExpanded((v) => !v)}
+      >
+        <td className="px-5 py-4">
+          <span className="inline-flex items-center gap-2">
+            {expanded ? (
+              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            ) : (
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            )}
+            <span className="font-mono font-medium text-foreground">{decision.ticker}</span>
+            <Link
+              href={`/journal/${decision.id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="text-xs text-accent hover:underline"
+            >
+              Detail
+            </Link>
+          </span>
+        </td>
+        <td className="px-5 py-4 capitalize text-muted-foreground">{decision.action}</td>
+        <td className="px-5 py-4 font-mono tabular-nums">
+          {Math.round(decision.conviction * 100)}%
+        </td>
+        <td className="px-5 py-4 text-muted-foreground">
+          {new Date(decision.decided_at).toLocaleDateString()}
+        </td>
+        <td className="px-5 py-4">
+          <OutcomeBadge decision={decision} />
+        </td>
+      </tr>
+      {expanded && (
+        <tr className="bg-surface-raised/30">
+          <td colSpan={5} className="px-5 py-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <h3 className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                  Thesis summary
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-foreground">
+                  {decision.thesis_summary || "No thesis recorded."}
+                </p>
+              </div>
+              <div>
+                <h3 className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                  Dissent summary
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {decision.dissent_summary || "No dissent recorded."}
+                </p>
+              </div>
+            </div>
+            {decision.lesson && (
+              <div className="mt-4 rounded-lg border border-border/50 bg-background/40 p-4">
+                <h3 className="text-[11px] font-medium uppercase tracking-[0.12em] text-accent">
+                  Lesson learned
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-foreground">{decision.lesson.text}</p>
+              </div>
+            )}
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 
@@ -67,16 +187,18 @@ export default function JournalPage() {
           hint="Recent calibration"
         />
         <StatCard
-          label="By horizon"
+          label="Outcomes"
           value={
-            calibration && Object.keys(calibration.by_horizon).length > 0
-              ? Object.entries(calibration.by_horizon)
-                  .map(([h, r]) => `${h} ${Math.round(r * 100)}%`)
-                  .join(" · ")
+            calibration?.total_outcomes != null
+              ? `${calibration.correct_outcomes ?? 0}/${calibration.total_outcomes}`
               : "—"
           }
           icon={<TrendingUp className="h-4 w-4 text-accent" />}
         />
+      </div>
+
+      <div className="mb-8">
+        <CalibrationChart calibration={calibration} />
       </div>
 
       <Panel padding={false} className="animate-in animate-in-delay-2 overflow-hidden">
@@ -84,7 +206,8 @@ export default function JournalPage() {
           <div>
             <h2 className="font-display text-lg font-medium">Decision log</h2>
             <p className="text-sm text-muted-foreground">
-              {decisions.length} recorded {decisions.length === 1 ? "thesis" : "theses"}
+              {decisions.length} recorded {decisions.length === 1 ? "thesis" : "theses"} · click a row
+              for detail
             </p>
           </div>
           <BarChart3 className="h-5 w-5 text-muted" />
@@ -117,21 +240,7 @@ export default function JournalPage() {
                   </td>
                 </tr>
               ) : (
-                decisions.map((d) => (
-                  <tr key={d.id} className="transition-colors hover:bg-surface-raised/40">
-                    <td className="px-5 py-4 font-mono font-medium text-foreground">{d.ticker}</td>
-                    <td className="px-5 py-4 capitalize text-muted-foreground">{d.action}</td>
-                    <td className="px-5 py-4 font-mono tabular-nums">
-                      {Math.round(d.conviction * 100)}%
-                    </td>
-                    <td className="px-5 py-4 text-muted-foreground">
-                      {new Date(d.decided_at).toLocaleDateString()}
-                    </td>
-                    <td className="px-5 py-4">
-                      <OutcomeBadge decision={d} />
-                    </td>
-                  </tr>
-                ))
+                decisions.map((d) => <DecisionRow key={d.id} decision={d} />)
               )}
             </tbody>
           </table>

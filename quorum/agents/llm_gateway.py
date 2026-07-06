@@ -251,8 +251,7 @@ def _deterministic_structured[T: BaseModel](schema: type[T], context: dict[str, 
         return schema.model_validate(
             {
                 "thesis": (
-                    f"[STUB] Bull thesis for {ticker}: "
-                    f"upside from fundamentals and sentiment."
+                    f"[STUB] Bull thesis for {ticker}: upside from fundamentals and sentiment."
                 ),
                 "claims": [
                     {

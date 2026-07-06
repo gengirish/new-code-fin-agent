@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
 from quorum.agents.graph_runtime import init_analysis_graph_runtime, shutdown_analysis_graph_runtime
+from quorum.api.middleware import ComplianceDisclaimerMiddleware
 from quorum.api.v1.router import router as v1_router
 from quorum.config import get_settings
 from quorum.infra.db import dispose_engine, get_engine
@@ -36,6 +37,8 @@ def create_app() -> FastAPI:
         docs_url="/api/docs",
         redoc_url="/api/redoc",
     )
+
+    app.add_middleware(ComplianceDisclaimerMiddleware)
 
     app.add_middleware(
         CORSMiddleware,

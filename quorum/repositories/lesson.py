@@ -26,9 +26,7 @@ class LessonRepository:
         await session.flush()
         return row
 
-    async def get_by_decision(
-        self, session: AsyncSession, decision_id: UUID
-    ) -> Lesson | None:
+    async def get_by_decision(self, session: AsyncSession, decision_id: UUID) -> Lesson | None:
         result = await session.execute(
             select(Lesson)
             .where(Lesson.decision_id == decision_id)
@@ -45,14 +43,31 @@ class LessonRepository:
         *,
         limit: int = 5,
     ) -> list[Lesson]:
-        distance = Lesson.embedding.cosine_distance(query_embedding)
+        scored = await self.search_similar_with_scores(
+            session, org_id, query_embedding, limit=limit
+        )
+        return [lesson for lesson, _score in scored]
+
+    async def search_similar_with_scores(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        query_embedding: list[float],
+        *,
+        limit: int = 5,
+    ) -> list[tuple[Lesson, float]]:
+        distance_expr = Lesson.embedding.cosine_distance(query_embedding)
         result = await session.execute(
-            select(Lesson)
+            select(Lesson, distance_expr.label("distance"))
             .where(Lesson.org_id == org_id, Lesson.embedding.isnot(None))
-            .order_by(distance)
+            .order_by(distance_expr)
             .limit(limit)
         )
-        return list(result.scalars().all())
+        rows: list[tuple[Lesson, float]] = []
+        for lesson, distance in result.all():
+            similarity = round(max(0.0, 1.0 - float(distance)), 4)
+            rows.append((lesson, similarity))
+        return rows
 
     async def list_for_org(
         self,

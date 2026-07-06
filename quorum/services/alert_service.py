@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from uuid import UUID
 
+import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from quorum.config import get_settings
 from quorum.domain.enums import AlertType
 from quorum.domain.models import AlertEvent, AnalysisRun
 from quorum.infra.db import set_org_context
@@ -13,6 +16,8 @@ from quorum.repositories.alert import AlertRepository
 from quorum.repositories.analysis_run import AnalysisRunRepository
 from quorum.repositories.claim import ClaimRepository
 from quorum.repositories.watchlist import WatchlistRepository
+
+logger = logging.getLogger(__name__)
 
 _CONVICTION_SHIFT_THRESHOLD = 0.15
 _PM_AGENTS = frozenset({"portfolio_manager", "pm"})
@@ -115,6 +120,43 @@ class AlertService:
             analysis_run_id=new_run_id,
             alert_type=AlertType.THESIS_CHANGED,
             message=message,
+        )
+
+    async def notify_thesis_changed(self, alert_event: AlertEvent) -> None:
+        """Deliver thesis_changed alert via webhook when configured; otherwise log only."""
+        payload = {
+            "alert_id": str(alert_event.id),
+            "org_id": str(alert_event.org_id),
+            "watchlist_item_id": str(alert_event.watchlist_item_id),
+            "analysis_run_id": str(alert_event.analysis_run_id),
+            "alert_type": alert_event.alert_type,
+            "message": alert_event.message,
+            "created_at": alert_event.created_at.isoformat(),
+        }
+        settings = get_settings()
+        webhook_url = settings.alert_webhook_url
+        if not webhook_url:
+            logger.info(
+                "thesis_changed alert (no ALERT_WEBHOOK_URL): %s",
+                alert_event.message,
+                extra={"alert_id": str(alert_event.id), "org_id": str(alert_event.org_id)},
+            )
+            return
+
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.post(webhook_url, json=payload)
+                response.raise_for_status()
+        except httpx.HTTPError:
+            logger.exception(
+                "thesis_changed webhook delivery failed alert_id=%s",
+                alert_event.id,
+            )
+            return
+
+        logger.info(
+            "thesis_changed webhook delivered",
+            extra={"alert_id": str(alert_event.id), "org_id": str(alert_event.org_id)},
         )
 
     async def _dominant_pm_stance(self, session: AsyncSession, run_id: UUID) -> str | None:

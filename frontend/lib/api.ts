@@ -1,10 +1,21 @@
 import { getAuthHeaders } from "./auth";
 import type {
+  Alert,
+  AlertsListResult,
   AnalysisRun,
   ApiError,
+  AuthMe,
+  BillingUsage,
   Calibration,
+  CheckoutResponse,
   Claim,
+  DataDeletionResponse,
   Decision,
+  DecisionDetail,
+  DecisionListResponse,
+  Report,
+  Watchlist,
+  WatchlistItem,
 } from "./types";
 
 export class ApiRequestError extends Error {
@@ -58,12 +69,56 @@ async function apiFetch<T>(
   return res.json() as Promise<T>;
 }
 
+function flattenDecision(detail: DecisionDetail): Decision {
+  const { decision, outcomes, lesson } = detail;
+  const primary = outcomes[0];
+  return {
+    id: decision.id,
+    analysis_run_id: decision.analysis_run_id,
+    ticker: decision.ticker,
+    action: decision.action,
+    conviction: decision.conviction,
+    decided_at: decision.decided_at,
+    thesis_summary: decision.thesis_summary,
+    dissent_summary: decision.dissent_summary,
+    outcomes,
+    lesson,
+    outcome: primary
+      ? {
+          was_correct: primary.was_correct,
+          realized_return: primary.realized_return,
+          horizon: primary.horizon,
+        }
+      : undefined,
+  };
+}
+
 export async function getHealth(): Promise<{
   status: string;
   db: string;
   redis: string;
 }> {
   return apiFetch("/api/v1/health");
+}
+
+export async function getAuthMe(): Promise<AuthMe> {
+  return apiFetch<AuthMe>("/api/v1/auth/me");
+}
+
+export async function syncAuthOrg(body?: {
+  org_name?: string;
+  org_slug?: string;
+}): Promise<{
+  user_id: string;
+  org_id: string;
+  org_name: string;
+  role: string;
+  clerk_org_id: string;
+}> {
+  return apiFetch("/api/v1/auth/sync", {
+    method: "POST",
+    body: JSON.stringify(body ?? {}),
+  });
 }
 
 export async function createAnalysisRun(ticker: string): Promise<{ run_id: string }> {
@@ -83,10 +138,9 @@ export async function getAnalysisRunClaims(runId: string): Promise<Claim[]> {
 
 export async function getJournalDecisions(): Promise<Decision[]> {
   try {
-    const data = await apiFetch<{ items?: Decision[] } | Decision[]>(
-      "/api/v1/journal/decisions",
-    );
-    return Array.isArray(data) ? data : (data.items ?? []);
+    const data = await apiFetch<DecisionListResponse | Decision[]>("/api/v1/journal/decisions");
+    if (Array.isArray(data)) return data;
+    return (data.items ?? []).map(flattenDecision);
   } catch (err) {
     if (err instanceof ApiRequestError && err.status === 404) {
       return [];
@@ -95,9 +149,24 @@ export async function getJournalDecisions(): Promise<Decision[]> {
   }
 }
 
+export async function getDecisionDetail(decisionId: string): Promise<DecisionDetail> {
+  return apiFetch<DecisionDetail>(`/api/v1/journal/decisions/${decisionId}`);
+}
+
+export async function getJournalDecision(decisionId: string): Promise<Decision> {
+  const detail = await getDecisionDetail(decisionId);
+  return flattenDecision(detail);
+}
+
 export async function getJournalCalibration(): Promise<Calibration | null> {
   try {
-    return await apiFetch<Calibration>("/api/v1/journal/calibration");
+    const data = await apiFetch<Calibration & { rolling_30d_accuracy?: number }>(
+      "/api/v1/journal/calibration",
+    );
+    return {
+      ...data,
+      rolling_30d: data.rolling_30d ?? data.rolling_30d_accuracy ?? 0,
+    };
   } catch (err) {
     if (err instanceof ApiRequestError && err.status === 404) {
       return null;
@@ -106,6 +175,105 @@ export async function getJournalCalibration(): Promise<Calibration | null> {
   }
 }
 
+export async function listWatchlists(): Promise<Watchlist[]> {
+  return apiFetch("/api/v1/watchlists");
+}
+
+export async function createWatchlist(name: string): Promise<Watchlist> {
+  return apiFetch("/api/v1/watchlists", {
+    method: "POST",
+    body: JSON.stringify({ name: name.trim() }),
+  });
+}
+
+export async function deleteWatchlist(watchlistId: string): Promise<void> {
+  await apiFetch(`/api/v1/watchlists/${watchlistId}`, { method: "DELETE" });
+}
+
+export async function listWatchlistItems(watchlistId: string): Promise<WatchlistItem[]> {
+  return apiFetch(`/api/v1/watchlists/${watchlistId}/items`);
+}
+
+export async function addWatchlistTicker(
+  watchlistId: string,
+  ticker: string,
+): Promise<WatchlistItem> {
+  return apiFetch(`/api/v1/watchlists/${watchlistId}/items`, {
+    method: "POST",
+    body: JSON.stringify({ ticker: ticker.toUpperCase().trim() }),
+  });
+}
+
+export async function removeWatchlistTicker(
+  watchlistId: string,
+  itemId: string,
+): Promise<void> {
+  await apiFetch(`/api/v1/watchlists/${watchlistId}/items/${itemId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function generateReport(runId: string): Promise<Report> {
+  return apiFetch(`/api/v1/reports/${runId}`, { method: "POST" });
+}
+
+export async function getReport(reportId: string): Promise<Report> {
+  return apiFetch(`/api/v1/reports/${reportId}`);
+}
+
 export function getAnalysisStreamUrl(runId: string): string {
   return `${getApiUrl()}/api/v1/analysis/runs/${runId}/stream`;
+}
+
+export async function exportOrgData(): Promise<Record<string, unknown>> {
+  return apiFetch<Record<string, unknown>>("/api/v1/compliance/export");
+}
+
+export async function requestDataDeletion(reason?: string): Promise<DataDeletionResponse> {
+  return apiFetch<DataDeletionResponse>("/api/v1/compliance/data-deletion-request", {
+    method: "POST",
+    body: JSON.stringify({ reason: reason ?? null }),
+  });
+}
+
+export async function getBillingUsage(): Promise<BillingUsage> {
+  return apiFetch<BillingUsage>("/api/v1/billing/usage");
+}
+
+export async function createBillingCheckout(plan?: string): Promise<CheckoutResponse> {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  return apiFetch<CheckoutResponse>("/api/v1/billing/checkout", {
+    method: "POST",
+    body: JSON.stringify({
+      plan: plan ?? "pro",
+      success_url: origin ? `${origin}/settings?checkout=success` : undefined,
+      cancel_url: origin ? `${origin}/pricing?checkout=cancel` : undefined,
+    }),
+  });
+}
+
+export async function listAlerts(): Promise<AlertsListResult> {
+  try {
+    const data = await apiFetch<Alert[] | { items: Alert[] }>("/api/v1/watchlists/alerts");
+    const items = Array.isArray(data) ? data : (data.items ?? []);
+    return { items, endpointAvailable: true };
+  } catch (err) {
+    if (err instanceof ApiRequestError && err.status === 404) {
+      return { items: [], endpointAvailable: false };
+    }
+    throw err;
+  }
+}
+
+export async function acknowledgeAlert(alertId: string): Promise<Alert | null> {
+  try {
+    return await apiFetch<Alert>(`/api/v1/watchlists/alerts/${alertId}/acknowledge`, {
+      method: "POST",
+    });
+  } catch (err) {
+    if (err instanceof ApiRequestError && err.status === 404) {
+      return null;
+    }
+    throw err;
+  }
 }

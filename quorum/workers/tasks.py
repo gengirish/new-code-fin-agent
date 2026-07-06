@@ -154,6 +154,7 @@ async def watchlist_item_reanalyze_task(
                 "thesis_changed alert created",
                 extra={"org_id": org_id, "item_id": item_id, "alert_id": str(alert.id)},
             )
+            await alert_service.notify_thesis_changed(alert)
 
     return {
         "status": "ok",
