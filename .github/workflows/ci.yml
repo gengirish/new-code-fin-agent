@@ -150,6 +150,10 @@ jobs:
         working-directory: frontend
         run: npm run test:e2e:smoke
 
+      - name: Run E2E journey tests
+        working-directory: frontend
+        run: npm run test:e2e:journey
+
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4

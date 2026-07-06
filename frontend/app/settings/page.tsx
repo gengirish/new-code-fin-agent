@@ -154,7 +154,7 @@ function SettingsContent() {
                   Loading org context…
                 </p>
               ) : (
-                <dl className="mt-4 space-y-2 rounded-lg border border-border/60 bg-background/50 px-4 py-3 text-sm">
+                <dl className="mt-4 space-y-2 rounded-lg border border-border/60 bg-background/50 px-4 py-3 text-sm" data-testid="settings-org-panel">
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted-foreground">Organization</dt>
                     <dd className="font-medium text-foreground">{orgLabel}</dd>

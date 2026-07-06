@@ -99,6 +99,7 @@ function DecisionRow({ decision }: { decision: Decision }) {
             <span className="font-mono font-medium text-foreground">{decision.ticker}</span>
             <Link
               href={`/journal/${decision.id}`}
+              data-testid="journal-detail-link"
               onClick={(e) => e.stopPropagation()}
               className="text-xs text-accent hover:underline"
             >
@@ -175,7 +176,7 @@ export default function JournalPage() {
         description="Every thesis, its measured outcome, and your firm's rolling calibration — the flywheel proof."
       />
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-3 animate-in animate-in-delay-1">
+      <div className="mb-8 grid gap-4 sm:grid-cols-3 animate-in animate-in-delay-1" data-testid="journal-stats">
         <StatCard
           label="Hit rate"
           value={calibration ? `${Math.round(calibration.hit_rate * 100)}%` : "—"}
@@ -201,7 +202,7 @@ export default function JournalPage() {
         <CalibrationChart calibration={calibration} />
       </div>
 
-      <Panel padding={false} className="animate-in animate-in-delay-2 overflow-hidden">
+      <Panel padding={false} className="animate-in animate-in-delay-2 overflow-hidden" data-testid="journal-decision-log">
         <div className="flex items-center justify-between border-b border-border/60 px-5 py-4">
           <div>
             <h2 className="font-display text-lg font-medium">Decision log</h2>

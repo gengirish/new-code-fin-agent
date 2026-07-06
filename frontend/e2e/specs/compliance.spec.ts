@@ -15,9 +15,17 @@ test.describe("Compliance disclaimers", () => {
     await expect(page.getByTestId("compliance-disclaimer")).toHaveText(disclaimer);
   });
 
-  test("sidebar disclaimer visible on journal", async ({ page }) => {
-    await page.goto("/journal");
+  test("sidebar disclaimer visible on settings", async ({ page }) => {
+    await page.goto("/settings");
     await expect(page.getByTestId("compliance-disclaimer")).toBeVisible();
     await expect(page.getByTestId("compliance-disclaimer")).toHaveText(disclaimer);
+  });
+
+  test("sidebar disclaimer visible on watchlists and alerts", async ({ page }) => {
+    for (const path of ["/watchlists", "/alerts"]) {
+      await page.goto(path);
+      await expect(page.getByTestId("compliance-disclaimer")).toBeVisible();
+      await expect(page.getByTestId("compliance-disclaimer")).toHaveText(disclaimer);
+    }
   });
 });

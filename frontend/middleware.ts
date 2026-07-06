@@ -10,6 +10,10 @@ const isProtectedRoute = createRouteMatcher([
 ]);
 
 export default clerkMiddleware(async (auth, req) => {
+  // Playwright E2E uses dev auth tokens — skip Clerk gate when explicitly enabled.
+  if (process.env.NEXT_PUBLIC_E2E_BYPASS_CLERK === "1") {
+    return;
+  }
   if (isProtectedRoute(req) && !isPublicRoute(req)) {
     await auth.protect();
   }

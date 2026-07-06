@@ -137,7 +137,7 @@ export default function DecisionDetailPage() {
   const { decision, outcomes, lesson } = data;
 
   return (
-    <div>
+    <div data-testid="decision-detail">
       <Link
         href="/journal"
         className="mb-4 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"

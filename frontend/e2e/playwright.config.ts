@@ -58,6 +58,7 @@ export default defineConfig({
       ...process.env,
       NEXT_PUBLIC_API_URL: apiUrl,
       NEXT_PUBLIC_DEV_AUTH_TOKEN: authToken,
+      NEXT_PUBLIC_E2E_BYPASS_CLERK: "1",
     },
   },
 });

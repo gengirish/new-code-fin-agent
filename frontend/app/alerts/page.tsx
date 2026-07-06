@@ -110,7 +110,7 @@ export default function AlertsPage() {
         description="Thesis-change notifications when conviction or stance shifts on re-run."
       />
 
-      <Panel padding={false} className="animate-in animate-in-delay-1 overflow-hidden">
+      <Panel padding={false} className="animate-in animate-in-delay-1 overflow-hidden" data-testid="alerts-panel">
         <div className="flex items-center justify-between border-b border-border/60 px-5 py-4">
           <div>
             <h2 className="font-display text-lg font-medium">Thesis changes</h2>
@@ -129,7 +129,7 @@ export default function AlertsPage() {
             Loading alerts…
           </div>
         ) : alerts.length === 0 ? (
-          <div className="flex flex-col items-center px-5 py-16 text-center">
+          <div className="flex flex-col items-center px-5 py-16 text-center" data-testid="alerts-empty">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-raised ring-1 ring-border/60">
               <BellOff className="h-5 w-5 text-muted-foreground" />
             </div>

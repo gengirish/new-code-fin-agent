@@ -87,6 +87,7 @@ function WatchlistDetail({
         >
           <input
             type="text"
+            data-testid="watchlist-ticker-input"
             value={tickerInput}
             onChange={(e) => setTickerInput(e.target.value.toUpperCase())}
             placeholder="Add ticker (e.g. AAPL)"
@@ -179,7 +180,7 @@ export default function WatchlistsPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] animate-in animate-in-delay-1">
-        <Panel padding={false} className="overflow-hidden">
+        <Panel padding={false} className="overflow-hidden" data-testid="watchlist-sidebar">
           <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
             <span className="text-sm font-medium">Lists</span>
             <button
@@ -187,6 +188,7 @@ export default function WatchlistsPage() {
               onClick={() => setShowCreate((v) => !v)}
               className="rounded-lg p-1.5 text-accent transition-colors hover:bg-accent/10"
               aria-label="Create watchlist"
+              data-testid="watchlist-create-toggle"
             >
               <Plus className="h-4 w-4" />
             </button>
@@ -203,6 +205,7 @@ export default function WatchlistsPage() {
             >
               <input
                 type="text"
+                data-testid="watchlist-name-input"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="Watchlist name"

@@ -21,13 +21,18 @@ test.describe("Smoke", () => {
     const home = new HomePage(page);
     await home.goto();
 
-    await page.getByRole("link", { name: "War Room" }).click();
-    await expect(page).toHaveURL(/\/war-room$/);
-    await expect(page.getByRole("heading", { name: "War Room" })).toBeVisible();
+    const routes = [
+      { label: "War Room", path: /\/war-room$/, heading: "War Room" },
+      { label: "Journal", path: /\/journal$/, heading: "Journal" },
+      { label: "Watchlists", path: /\/watchlists$/, heading: "Watchlists" },
+      { label: "Alerts", path: /\/alerts$/, heading: "Alerts" },
+    ] as const;
 
-    await page.getByRole("link", { name: "Journal" }).click();
-    await expect(page).toHaveURL(/\/journal$/);
-    await expect(page.getByRole("heading", { name: "Journal" })).toBeVisible();
+    for (const route of routes) {
+      await page.getByRole("link", { name: route.label, exact: true }).click();
+      await expect(page).toHaveURL(route.path);
+      await expect(page.getByRole("heading", { name: route.heading })).toBeVisible();
+    }
   });
 
   test("war room form starts a run and navigates to run detail", async ({ page }) => {

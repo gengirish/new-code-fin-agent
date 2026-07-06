@@ -111,7 +111,7 @@ export default function PricingPage() {
         </Panel>
       )}
 
-      <div className="grid gap-6 md:grid-cols-3 animate-in animate-in-delay-1">
+      <div className="grid gap-6 md:grid-cols-3 animate-in animate-in-delay-1" data-testid="pricing-tiers">
         {tiers.map((tier) => (
           <Panel
             key={tier.id}

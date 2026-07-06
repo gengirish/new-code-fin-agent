@@ -22,7 +22,7 @@ test.describe("War Room journey", () => {
     await expect(runDetail.trustClaims.first()).toBeVisible({ timeout: 10_000 });
   });
 
-  test("trust panel shows evidence on claim click", async ({ page }) => {
+  test("trust panel opens provenance drawer on claim click", async ({ page }) => {
     const warRoom = new WarRoomPage(page);
     const runDetail = new RunDetailPage(page);
 
@@ -32,7 +32,19 @@ test.describe("War Room journey", () => {
 
     const firstClaim = runDetail.trustClaims.first();
     await firstClaim.click();
-    await expect(page.getByText(/evidence preview/i)).toBeVisible();
-    await expect(page.locator("li.font-mono.text-\\[11px\\].text-accent\\/90").first()).toBeVisible();
+    await expect(page.getByTestId("provenance-drawer")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Evidence provenance/i })).toBeVisible();
+    await expect(page.getByText(/Source span/i).first()).toBeVisible();
+  });
+
+  test("completed run shows PM decision card", async ({ page }) => {
+    const warRoom = new WarRoomPage(page);
+    const runDetail = new RunDetailPage(page);
+
+    await warRoom.goto();
+    await warRoom.startRun("TSLA");
+    await runDetail.waitForCompleted(90_000);
+
+    await expect(page.getByTestId("pm-decision-card")).toBeVisible();
   });
 });
