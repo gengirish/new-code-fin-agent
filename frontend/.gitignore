@@ -1,2 +1,7 @@
 .vercel
 .env*.local
+playwright-report/
+test-results/
+
+# clerk configuration (can include secrets)
+/.clerk/

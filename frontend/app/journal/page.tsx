@@ -1,8 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { TrendingUp } from "lucide-react";
+import { BarChart3, TrendingUp } from "lucide-react";
 
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
+import { StatCard } from "@/components/ui/stat-card";
 import { getJournalCalibration, getJournalDecisions } from "@/lib/api";
 import type { Decision } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -11,7 +14,7 @@ function OutcomeBadge({ decision }: { decision: Decision }) {
   const outcome = decision.outcome;
   if (!outcome) {
     return (
-      <span className="rounded-full bg-border px-2 py-0.5 text-xs text-muted-foreground">
+      <span className="inline-flex rounded-full bg-surface-raised px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground ring-1 ring-border/60">
         Pending
       </span>
     );
@@ -19,10 +22,10 @@ function OutcomeBadge({ decision }: { decision: Decision }) {
   return (
     <span
       className={cn(
-        "rounded-full px-2 py-0.5 text-xs font-medium",
+        "inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wide ring-1",
         outcome.was_correct
-          ? "bg-success/15 text-success"
-          : "bg-destructive/15 text-destructive",
+          ? "bg-success/10 text-success ring-success/25"
+          : "bg-destructive/10 text-destructive ring-destructive/25",
       )}
     >
       {outcome.was_correct ? "Correct" : "Miss"}
@@ -43,104 +46,97 @@ export default function JournalPage() {
 
   const decisions = decisionsQuery.data ?? [];
   const calibration = calibrationQuery.data;
-  const journalUnavailable =
-    decisionsQuery.isSuccess && decisions.length === 0 && calibration === null;
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Decision Journal</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Past theses, measured outcomes, and calibration — your flywheel proof.
-        </p>
+    <div>
+      <PageHeader
+        eyebrow="Decision memory"
+        title="Journal"
+        description="Every thesis, its measured outcome, and your firm's rolling calibration — the flywheel proof."
+      />
+
+      <div className="mb-8 grid gap-4 sm:grid-cols-3 animate-in animate-in-delay-1">
+        <StatCard
+          label="Hit rate"
+          value={calibration ? `${Math.round(calibration.hit_rate * 100)}%` : "—"}
+          hint="All measured decisions"
+        />
+        <StatCard
+          label="Rolling 30d"
+          value={calibration ? `${Math.round(calibration.rolling_30d * 100)}%` : "—"}
+          hint="Recent calibration"
+        />
+        <StatCard
+          label="By horizon"
+          value={
+            calibration && Object.keys(calibration.by_horizon).length > 0
+              ? Object.entries(calibration.by_horizon)
+                  .map(([h, r]) => `${h} ${Math.round(r * 100)}%`)
+                  .join(" · ")
+              : "—"
+          }
+          icon={<TrendingUp className="h-4 w-4 text-accent" />}
+        />
       </div>
 
-      {journalUnavailable && (
-        <div className="rounded-lg border border-border bg-surface px-4 py-3 text-sm text-muted-foreground">
-          Journal API not available yet (Phase 4). Decisions and calibration will populate here
-          once the flywheel ships.
-        </div>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">Hit rate</p>
-          <p className="mt-1 text-3xl font-semibold tabular-nums">
-            {calibration ? `${Math.round(calibration.hit_rate * 100)}%` : "—"}
-          </p>
-        </div>
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">Rolling 30d</p>
-          <p className="mt-1 text-3xl font-semibold tabular-nums">
-            {calibration ? `${Math.round(calibration.rolling_30d * 100)}%` : "—"}
-          </p>
-        </div>
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground">
-            <TrendingUp className="h-3.5 w-3.5" />
-            By horizon
+      <Panel padding={false} className="animate-in animate-in-delay-2 overflow-hidden">
+        <div className="flex items-center justify-between border-b border-border/60 px-5 py-4">
+          <div>
+            <h2 className="font-display text-lg font-medium">Decision log</h2>
+            <p className="text-sm text-muted-foreground">
+              {decisions.length} recorded {decisions.length === 1 ? "thesis" : "theses"}
+            </p>
           </div>
-          <ul className="mt-2 space-y-1 text-sm">
-            {calibration && Object.keys(calibration.by_horizon).length > 0 ? (
-              Object.entries(calibration.by_horizon).map(([horizon, rate]) => (
-                <li key={horizon} className="flex justify-between tabular-nums">
-                  <span className="text-muted-foreground">{horizon}</span>
-                  <span>{Math.round(rate * 100)}%</span>
-                </li>
-              ))
-            ) : (
-              <li className="text-muted-foreground">—</li>
-            )}
-          </ul>
+          <BarChart3 className="h-5 w-5 text-muted" />
         </div>
-      </div>
-
-      <div className="overflow-hidden rounded-lg border border-border bg-surface">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-border bg-background/50 text-xs uppercase tracking-wide text-muted-foreground">
-            <tr>
-              <th className="px-4 py-3 font-medium">Ticker</th>
-              <th className="px-4 py-3 font-medium">Action</th>
-              <th className="px-4 py-3 font-medium">Conviction</th>
-              <th className="px-4 py-3 font-medium">Decided</th>
-              <th className="px-4 py-3 font-medium">Outcome</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {decisionsQuery.isLoading ? (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead className="bg-surface-raised/50 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                  Loading…
-                </td>
+                <th className="px-5 py-3 font-medium">Ticker</th>
+                <th className="px-5 py-3 font-medium">Action</th>
+                <th className="px-5 py-3 font-medium">Conviction</th>
+                <th className="px-5 py-3 font-medium">Decided</th>
+                <th className="px-5 py-3 font-medium">Outcome</th>
               </tr>
-            ) : decisions.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                  No decisions recorded yet.
-                </td>
-              </tr>
-            ) : (
-              decisions.map((d) => (
-                <tr key={d.id} className="hover:bg-border/30">
-                  <td className="px-4 py-3 font-medium">{d.ticker}</td>
-                  <td className="px-4 py-3 capitalize">{d.action}</td>
-                  <td className="px-4 py-3 tabular-nums">{Math.round(d.conviction * 100)}%</td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {new Date(d.decided_at).toLocaleDateString()}
-                  </td>
-                  <td className="px-4 py-3">
-                    <OutcomeBadge decision={d} />
+            </thead>
+            <tbody className="divide-y divide-border/40">
+              {decisionsQuery.isLoading ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-12 text-center text-muted-foreground">
+                    Loading decisions…
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <p className="text-xs text-muted-foreground">
-        Not investment advice. Research tooling only.
-      </p>
+              ) : decisions.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-12 text-center">
+                    <p className="text-muted-foreground">No decisions recorded yet.</p>
+                    <p className="mt-1 text-xs text-muted">
+                      Complete a War Room run to create your first journal entry.
+                    </p>
+                  </td>
+                </tr>
+              ) : (
+                decisions.map((d) => (
+                  <tr key={d.id} className="transition-colors hover:bg-surface-raised/40">
+                    <td className="px-5 py-4 font-mono font-medium text-foreground">{d.ticker}</td>
+                    <td className="px-5 py-4 capitalize text-muted-foreground">{d.action}</td>
+                    <td className="px-5 py-4 font-mono tabular-nums">
+                      {Math.round(d.conviction * 100)}%
+                    </td>
+                    <td className="px-5 py-4 text-muted-foreground">
+                      {new Date(d.decided_at).toLocaleDateString()}
+                    </td>
+                    <td className="px-5 py-4">
+                      <OutcomeBadge decision={d} />
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
     </div>
   );
 }

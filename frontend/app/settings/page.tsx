@@ -1,11 +1,14 @@
-import { Key, Building2, Shield } from "lucide-react";
+import { Building2, Key, Shield } from "lucide-react";
+
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
 
 const sections = [
   {
     icon: Building2,
     title: "Organization",
-    description: "Org name, seat count, and member roles — Clerk org sync coming in Phase 1 polish.",
-    placeholder: "Acme Capital · 5 seats",
+    description: "Manage members and roles via the organization switcher in the sidebar.",
+    placeholder: "Clerk org sync — create an org after sign-up",
   },
   {
     icon: Key,
@@ -15,40 +18,38 @@ const sections = [
   },
   {
     icon: Shield,
-    title: "Dev authentication",
+    title: "Authentication",
     description:
-      "Until Clerk ships, set NEXT_PUBLIC_DEV_AUTH_TOKEN (base64url JSON with sub, org_id, role, email). API needs APP_ENV=development.",
-    placeholder: "Bearer token sent on all requests",
+      "Production uses Clerk session tokens. For local E2E without Clerk, set NEXT_PUBLIC_DEV_AUTH_TOKEN with APP_ENV=development on the API.",
+    placeholder: "Clerk session token sent on authenticated requests",
   },
 ];
 
 export default function SettingsPage() {
   return (
-    <div className="max-w-2xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Settings</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Organization, API keys, and billing — stubs until Phase 6 billing ships.
-        </p>
-      </div>
+    <div>
+      <PageHeader
+        eyebrow="Workspace"
+        title="Settings"
+        description="Organization, API keys, and billing — billing ships in Phase 8."
+      />
 
-      <div className="space-y-4">
+      <div className="space-y-4 animate-in animate-in-delay-1">
         {sections.map(({ icon: Icon, title, description, placeholder }) => (
-          <section
-            key={title}
-            className="rounded-lg border border-border bg-surface p-5"
-          >
-            <div className="flex items-start gap-3">
-              <Icon className="mt-0.5 h-5 w-5 text-muted-foreground" />
+          <Panel key={title}>
+            <div className="flex items-start gap-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 ring-1 ring-accent/20">
+                <Icon className="h-5 w-5 text-accent" />
+              </div>
               <div className="flex-1">
-                <h2 className="text-sm font-medium">{title}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-                <p className="mt-3 rounded-md border border-dashed border-border bg-background px-3 py-2 text-sm text-muted-foreground">
+                <h2 className="font-display text-base font-medium text-foreground">{title}</h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{description}</p>
+                <p className="mt-4 rounded-lg border border-dashed border-border/60 bg-background/50 px-4 py-3 font-mono text-xs text-muted-foreground">
                   {placeholder}
                 </p>
               </div>
             </div>
-          </section>
+          </Panel>
         ))}
       </div>
     </div>

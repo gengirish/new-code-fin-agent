@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText } from "lucide-react";
+import { FileSearch } from "lucide-react";
 import { useState } from "react";
 
 import type { Claim } from "@/lib/types";
@@ -11,6 +11,12 @@ interface TrustPanelProps {
   className?: string;
 }
 
+function stanceColor(stance: string): string {
+  if (stance === "bullish") return "text-bull";
+  if (stance === "bearish") return "text-bear";
+  return "text-muted-foreground";
+}
+
 export function TrustPanel({ claims, className }: TrustPanelProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = claims.find((c) => c.id === selectedId);
@@ -18,20 +24,20 @@ export function TrustPanel({ claims, className }: TrustPanelProps) {
   return (
     <aside
       className={cn(
-        "flex flex-col rounded-lg border border-border bg-surface",
+        "flex flex-col overflow-hidden rounded-xl border border-border/60 bg-surface shadow-panel",
         className,
       )}
     >
-      <div className="border-b border-border px-4 py-3">
-        <h2 className="text-sm font-medium">Trust & provenance</h2>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          Click a claim to inspect evidence refs
+      <div className="border-b border-border/60 px-5 py-4">
+        <h2 className="font-display text-lg font-medium">Trust & provenance</h2>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          Every claim cites evidence — click to inspect refs
         </p>
       </div>
 
-      <ul className="max-h-80 flex-1 overflow-y-auto divide-y divide-border">
+      <ul className="max-h-96 flex-1 divide-y divide-border/40 overflow-y-auto">
         {claims.length === 0 ? (
-          <li className="px-4 py-6 text-center text-sm text-muted-foreground">
+          <li className="px-5 py-10 text-center text-sm text-muted-foreground">
             Claims appear as analysts complete their steps.
           </li>
         ) : (
@@ -39,24 +45,26 @@ export function TrustPanel({ claims, className }: TrustPanelProps) {
             <li key={claim.id}>
               <button
                 type="button"
+                data-testid="trust-claim-item"
                 onClick={() => setSelectedId(claim.id)}
                 className={cn(
-                  "w-full px-4 py-3 text-left transition-colors hover:bg-border/40",
-                  selectedId === claim.id && "bg-border/60",
+                  "w-full px-5 py-4 text-left transition-colors hover:bg-surface-raised/80",
+                  selectedId === claim.id && "bg-accent/5 ring-1 ring-inset ring-accent/20",
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium uppercase tracking-wide text-accent">
-                    {claim.agent}
+                  <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-accent">
+                    {claim.agent.replace(/_/g, " ")}
                   </span>
-                  <span className="text-xs text-muted-foreground">
-                    {Math.round(claim.confidence * 100)}%
+                  <span className={cn("text-xs font-medium capitalize", stanceColor(claim.stance))}>
+                    {claim.stance}
                   </span>
                 </div>
-                <p className="mt-1 text-sm leading-snug text-foreground">{claim.text}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-2 text-sm leading-snug text-foreground">{claim.text}</p>
+                <p className="mt-2 font-mono text-[11px] text-muted-foreground">
                   {claim.evidence_ids.length} evidence ref
-                  {claim.evidence_ids.length === 1 ? "" : "s"}
+                  {claim.evidence_ids.length === 1 ? "" : "s"} ·{" "}
+                  {Math.round(claim.confidence * 100)}% conf.
                 </p>
               </button>
             </li>
@@ -65,17 +73,19 @@ export function TrustPanel({ claims, className }: TrustPanelProps) {
       </ul>
 
       {selected && (
-        <div className="border-t border-border px-4 py-3">
-          <p className="text-xs font-medium text-muted-foreground">Evidence preview</p>
-          <div className="mt-2 flex items-start gap-2 rounded-md border border-dashed border-border bg-background p-3">
-            <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+        <div className="border-t border-border/60 bg-background/40 px-5 py-4">
+          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            Evidence preview
+          </p>
+          <div className="mt-3 flex items-start gap-3 rounded-lg border border-dashed border-border/60 bg-surface p-3">
+            <FileSearch className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
             <div className="min-w-0">
               <p className="text-xs text-muted-foreground">
-                Source span highlight — coming in Phase 2 provenance drawer
+                Source span highlight ships in the provenance drawer.
               </p>
               <ul className="mt-2 space-y-1">
                 {selected.evidence_ids.map((id) => (
-                  <li key={id} className="truncate font-mono text-xs text-accent">
+                  <li key={id} className="truncate font-mono text-[11px] text-accent/90">
                     {id}
                   </li>
                 ))}

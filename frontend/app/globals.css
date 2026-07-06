@@ -3,11 +3,79 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --background: 220 24% 4%;
+    --foreground: 40 20% 96%;
+    --surface: 220 18% 8%;
+    --surface-raised: 220 16% 11%;
+    --border: 220 12% 18%;
+    --muted: 220 8% 46%;
+    --muted-foreground: 220 10% 62%;
+    --accent: 43 72% 52%;
+    --accent-foreground: 220 24% 6%;
+    --bull: 158 42% 42%;
+    --bear: 8 72% 58%;
+    --destructive: 0 72% 58%;
+    --success: 158 48% 44%;
+    --ring: 43 72% 52%;
+  }
+
   html {
-    @apply antialiased;
+    @apply antialiased scroll-smooth;
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(201, 162, 39, 0.07), transparent),
+      linear-gradient(to bottom, hsl(var(--background)), hsl(var(--background)));
+  }
+
+  ::selection {
+    background: hsl(var(--accent) / 0.25);
+    color: hsl(var(--foreground));
+  }
+}
+
+@layer components {
+  .grid-fade {
+    background-image:
+      linear-gradient(hsl(var(--border) / 0.35) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--border) / 0.35) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black, transparent);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+@layer utilities {
+  .animate-in {
+    animation: fade-up 0.5s ease-out both;
+  }
+
+  .animate-in-delay-1 {
+    animation-delay: 0.08s;
+  }
+
+  .animate-in-delay-2 {
+    animation-delay: 0.16s;
+  }
+
+  .animate-in-delay-3 {
+    animation-delay: 0.24s;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

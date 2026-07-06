@@ -17,18 +17,27 @@ export function ConfidenceMeter({ conviction, className }: ConfidenceMeterProps)
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
 
   return (
-    <div className={cn("rounded-lg border border-border bg-surface p-4", className)}>
-      <div className="mb-2 flex items-baseline justify-between">
-        <span className="text-sm text-muted-foreground">Conviction</span>
-        <span className="text-2xl font-semibold tabular-nums">{pct}%</span>
+    <div
+      className={cn(
+        "rounded-xl border border-border/60 bg-surface-raised/90 p-5 shadow-panel backdrop-blur-sm",
+        className,
+      )}
+    >
+      <div className="mb-3 flex items-baseline justify-between">
+        <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+          Conviction
+        </span>
+        <span data-testid="run-conviction" className="font-display text-3xl font-medium tabular-nums text-foreground">
+          {pct}%
+        </span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-border">
+      <div className="relative h-2.5 overflow-hidden rounded-full bg-border/60">
         <div
-          className="h-full rounded-full bg-accent transition-all duration-500"
+          className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-accent/80 to-accent shadow-glow transition-all duration-700 ease-out"
           style={{ width: `${pct}%` }}
         />
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">
+      <p className="mt-3 text-xs text-muted-foreground">
         {conviction == null ? "Awaiting portfolio manager decision…" : labelFor(value)}
       </p>
     </div>

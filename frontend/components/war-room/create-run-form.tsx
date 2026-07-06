@@ -1,10 +1,11 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Loader2, Play } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Panel, PanelHeader } from "@/components/ui/panel";
 import { ApiRequestError, createAnalysisRun } from "@/lib/api";
 
 export function CreateRunForm() {
@@ -38,42 +39,50 @@ export function CreateRunForm() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-lg border border-border bg-surface p-6"
-    >
-      <h2 className="text-lg font-medium">Start analysis</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Enter a ticker to launch the multi-agent research workflow.
-      </p>
+    <form onSubmit={handleSubmit} className="animate-in">
+      <Panel>
+        <PanelHeader
+        title="Start analysis"
+        description="Enter a ticker to launch the full multi-agent research workflow."
+      />
 
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-        <input
-          type="text"
-          value={ticker}
-          onChange={(e) => setTicker(e.target.value.toUpperCase())}
-          placeholder="AAPL"
-          maxLength={32}
-          className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none ring-accent focus:ring-2"
-          disabled={mutation.isPending}
-        />
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="relative flex-1">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-muted">
+            $
+          </span>
+          <input
+            type="text"
+            data-testid="war-room-ticker-input"
+            value={ticker}
+            onChange={(e) => setTicker(e.target.value.toUpperCase())}
+            placeholder="AAPL"
+            maxLength={32}
+            className="w-full rounded-lg border border-border/80 bg-background py-3 pl-8 pr-4 font-mono text-lg tracking-wide text-foreground outline-none ring-accent/0 transition-shadow placeholder:text-muted focus:border-accent/40 focus:ring-2 focus:ring-accent/25"
+            disabled={mutation.isPending}
+          />
+        </div>
         <button
           type="submit"
+          data-testid="war-room-submit"
           disabled={mutation.isPending}
-          className="inline-flex items-center justify-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-6 py-3 text-sm font-medium text-accent-foreground shadow-glow transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
         >
-          {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+          {mutation.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Play className="h-4 w-4 fill-current" />
+          )}
           Run analysis
         </button>
       </div>
 
       {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
 
-      <p className="mt-4 text-xs text-muted-foreground">
-        Requires{" "}
-        <code className="rounded bg-border px-1 py-0.5">NEXT_PUBLIC_DEV_AUTH_TOKEN</code> with
-        analyst role until Clerk auth ships.
+      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+        Sign in and select your organization in the sidebar. API calls use your Clerk session token.
       </p>
+      </Panel>
     </form>
   );
 }

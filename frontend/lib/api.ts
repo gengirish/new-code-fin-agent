@@ -36,10 +36,11 @@ async function apiFetch<T>(
   init?: RequestInit,
 ): Promise<T> {
   const url = `${getApiUrl()}${path}`;
+  const authHeaders = await getAuthHeaders();
   const res = await fetch(url, {
     ...init,
     headers: {
-      ...getAuthHeaders(),
+      ...authHeaders,
       ...(init?.body ? { "Content-Type": "application/json" } : {}),
       ...init?.headers,
     },

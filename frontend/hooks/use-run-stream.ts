@@ -29,8 +29,9 @@ export function useRunStream(runId: string, enabled = true): UseRunStreamResult 
 
     async function consumeStream() {
       try {
+        const authHeaders = await getAuthHeaders();
         const res = await fetch(getAnalysisStreamUrl(runId), {
-          headers: getAuthHeaders(),
+          headers: authHeaders,
           signal: controller.signal,
         });
 
