@@ -45,6 +45,17 @@ Clerk org IDs (`org_…`) are stored in `organizations.settings.clerk_org_id`. A
 
 Users without a provisioned org receive **403** with a message to sync first.
 
+### Verify org sync (production)
+
+After creating an organization in the [Clerk Dashboard](https://dashboard.clerk.com) (Organizations → your org):
+
+1. Sign in on the Vercel frontend and **select that organization** in the Clerk org switcher.
+2. Open **Settings** — the page auto-calls `POST /api/v1/auth/sync` on first 403.
+3. Confirm **Organization**, **Role**, and **Clerk org ID** (`org_…`) appear in the org panel.
+4. Launch **War Room** — a run should enqueue without dev-token errors.
+
+The Quorum tenant row stores `settings.clerk_org_id` matching your Clerk org id (e.g. `org_3G7zdclYqDMBg7tcINyEnW92cg9`).
+
 ## Local development
 
 **With Clerk:** set keys in `frontend/.env.local` and root `.env`. Dev bypass stays off.
