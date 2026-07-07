@@ -42,6 +42,7 @@ class AnalysisRunResponse(BaseModel):
     status: str
     mode: str
     conviction: float | None
+    cost_usd: float | None = None
     started_at: datetime
     completed_at: datetime | None
 

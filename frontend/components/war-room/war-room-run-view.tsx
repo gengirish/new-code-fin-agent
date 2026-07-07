@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { ArrowLeft, Download, FileText, Loader2, Radio } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, useEffect } from "react";
 
 import { ConfidenceMeter } from "@/components/confidence-meter";
 import { StubModeBanner } from "@/components/stub-mode-banner";
@@ -21,6 +21,14 @@ import {
   getJournalDecisions,
 } from "@/lib/api";
 import { useRunStream } from "@/hooks/use-run-stream";
+import { ShippedToIcButton } from "@/components/war-room/shipped-to-ic-button";
+import {
+  secondsBetween,
+  trackAnalysisRunCompleted,
+  trackProvenanceClaimViewed,
+  trackReportDownloaded,
+  trackReportGenerated,
+} from "@/lib/analytics";
 import type { Claim, Report } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +60,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
   const { events, connected, error: streamError } = useRunStream(runId);
   const [drawerClaim, setDrawerClaim] = useState<Claim | null>(null);
   const [report, setReport] = useState<Report | null>(null);
+  const completedTracked = useRef(false);
 
   const runQuery = useQuery({
     queryKey: ["analysis-run", runId],
@@ -91,8 +100,34 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
     [journalQuery.data, runId],
   );
 
+  useEffect(() => {
+    if (
+      completedTracked.current ||
+      run?.status !== "completed" ||
+      !run.ticker_symbol
+    ) {
+      return;
+    }
+    completedTracked.current = true;
+    trackAnalysisRunCompleted({
+      run_id: runId,
+      ticker: run.ticker_symbol,
+      mode: run.mode,
+      conviction: run.conviction,
+      time_to_thesis_seconds: secondsBetween(run.started_at, run.completed_at),
+      cost_usd: run.cost_usd,
+      claim_count: claimsQuery.data?.length ?? 0,
+    });
+  }, [run, runId, claimsQuery.data]);
+
   function handleClaimSelect(claim: Claim) {
     setDrawerClaim(claim);
+    trackProvenanceClaimViewed({
+      run_id: runId,
+      claim_id: claim.id,
+      agent: claim.agent,
+      evidence_count: claim.evidence_ids.length,
+    });
   }
 
   return (
@@ -153,6 +188,23 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
 
       {isTerminal && run?.status === "completed" && (
         <Panel className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="font-display text-base font-medium">Ship to committee</h2>
+            <p className="text-sm text-muted-foreground">
+              Mark when this thesis goes to IC or a client — tracks adoption for your firm.
+            </p>
+          </div>
+          <ShippedToIcButton
+            runId={runId}
+            ticker={run.ticker_symbol}
+            action={journalDecision?.action ?? "hold"}
+            conviction={conviction}
+          />
+        </Panel>
+      )}
+
+      {isTerminal && run?.status === "completed" && (
+        <Panel className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <FileText className="mt-0.5 h-5 w-5 text-accent" />
             <div>
@@ -168,6 +220,12 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
                 href={report.download_url}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() =>
+                  trackReportDownloaded({
+                    run_id: runId,
+                    ticker: run.ticker_symbol,
+                  })
+                }
                 className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline"
               >
                 <Download className="h-4 w-4" />
@@ -177,7 +235,16 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
             <Button
               variant="secondary"
               disabled={reportMutation.isPending || !!report}
-              onClick={() => reportMutation.mutate()}
+              onClick={() => {
+                const ticker = run?.ticker_symbol;
+                reportMutation.mutate(undefined, {
+                  onSuccess: () => {
+                    if (ticker) {
+                      trackReportGenerated({ run_id: runId, ticker });
+                    }
+                  },
+                });
+              }}
             >
               {reportMutation.isPending ? (
                 <>

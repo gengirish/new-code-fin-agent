@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { BarChart3, ChevronDown, ChevronRight, TrendingUp } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+import { trackJournalViewed } from "@/lib/analytics";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
@@ -167,6 +169,18 @@ export default function JournalPage() {
 
   const decisions = decisionsQuery.data ?? [];
   const calibration = calibrationQuery.data;
+  const journalTracked = useRef(false);
+
+  useEffect(() => {
+    if (journalTracked.current || decisionsQuery.isLoading) return;
+    journalTracked.current = true;
+    trackJournalViewed({
+      hit_rate: calibration?.hit_rate ?? null,
+      rolling_30d: calibration?.rolling_30d ?? null,
+      total_outcomes: calibration?.total_outcomes ?? null,
+      decision_count: decisions.length,
+    });
+  }, [decisionsQuery.isLoading, calibration, decisions.length]);
 
   return (
     <div>

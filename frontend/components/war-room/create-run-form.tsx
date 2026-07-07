@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Panel, PanelHeader } from "@/components/ui/panel";
+import { trackAnalysisRunStarted } from "@/lib/analytics";
 import { ApiRequestError, createAnalysisRun } from "@/lib/api";
 
 export function CreateRunForm() {
@@ -15,7 +16,8 @@ export function CreateRunForm() {
 
   const mutation = useMutation({
     mutationFn: (symbol: string) => createAnalysisRun(symbol),
-    onSuccess: (data) => {
+    onSuccess: (data, symbol) => {
+      trackAnalysisRunStarted({ run_id: data.run_id, ticker: symbol });
       router.push(`/war-room/${data.run_id}`);
     },
     onError: (err) => {

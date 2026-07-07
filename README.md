@@ -23,6 +23,7 @@ pytest tests/ -v
 | [MASTER_PROMPT.md](MASTER_PROMPT.md) | Product spec + build prompt |
 | [AGENTS.md](AGENTS.md) | Agent onboarding guide |
 | [docs/STACK.md](docs/STACK.md) | Technology choices |
+| [docs/YC_GO_TO_MARKET.md](docs/YC_GO_TO_MARKET.md) | Design partners, demo runbook, PostHog metrics |
 | [docs/REFERENCE_PROJECTS.md](docs/REFERENCE_PROJECTS.md) | Local repos to salvage from |
 | [.cursor/skills/README.md](.cursor/skills/README.md) | Project agent skills |
 

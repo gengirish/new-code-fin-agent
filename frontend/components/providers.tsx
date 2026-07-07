@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 
 import { syncAuthOrg } from "@/lib/api";
 import { setClerkTokenGetter } from "@/lib/auth";
+import { PostHogIdentify } from "@/components/posthog-identify";
 import { initPostHog } from "@/lib/analytics";
 
 function ClerkTokenBridge() {
@@ -72,6 +73,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <ClerkTokenBridge />
         <ClerkOrgBootstrap />
+        <PostHogIdentify />
         {children}
       </QueryClientProvider>
     </ClerkProvider>
