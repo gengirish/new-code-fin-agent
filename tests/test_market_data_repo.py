@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -46,3 +46,19 @@ async def test_compute_horizon_return_rejects_unknown_horizon() -> None:
     repo = MarketDataRepository()
     with pytest.raises(ValueError, match="Unsupported outcome horizon"):
         await repo.compute_horizon_return(AsyncMock(), "org", "AAPL", date.today(), "6m")
+
+
+class TestCoerceDatetime:
+    def test_parses_isoformat(self) -> None:
+        result = MarketDataRepository._coerce_datetime("2026-07-07T10:49:34+00:00")
+        assert result == datetime(2026, 7, 7, 10, 49, 34, tzinfo=result.tzinfo)
+
+    def test_parses_rfc2822_news_date(self) -> None:
+        result = MarketDataRepository._coerce_datetime("Tue, 07 Jul 2026 10:49:34 +0000")
+        assert result is not None
+        assert result.year == 2026
+        assert result.month == 7
+        assert result.day == 7
+        assert result.hour == 10
+        assert result.minute == 49
+        assert result.second == 34

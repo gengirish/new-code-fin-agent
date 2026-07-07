@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta
+from email.utils import parsedate_to_datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -275,7 +276,16 @@ class MarketDataRepository:
             return value
         if isinstance(value, date):
             return datetime.combine(value, datetime.min.time())
-        return datetime.fromisoformat(str(value))
+        text = str(value).strip()
+        try:
+            return datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except ValueError:
+            pass
+        try:
+            return parsedate_to_datetime(text)
+        except (TypeError, ValueError, IndexError) as exc:
+            msg = f"Unparseable datetime: {value!r}"
+            raise ValueError(msg) from exc
 
     @staticmethod
     def _optional_symbol(value: str | None) -> str | None:

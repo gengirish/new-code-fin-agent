@@ -16,14 +16,22 @@ export const FundraisingEvents = {
 export type FundraisingEventName =
   (typeof FundraisingEvents)[keyof typeof FundraisingEvents];
 
+function posthogProjectKey(): string | undefined {
+  return (
+    process.env.NEXT_PUBLIC_POSTHOG_KEY ||
+    process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
+  );
+}
+
 export function initPostHog(): void {
-  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+  const key = posthogProjectKey();
   if (!key || initialized) {
     return;
   }
 
   posthog.init(key, {
     api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
+    defaults: "2026-05-30",
     capture_pageview: true,
     capture_pageleave: true,
   });

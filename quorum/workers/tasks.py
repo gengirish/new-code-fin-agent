@@ -5,9 +5,12 @@ from arq import create_pool
 from arq.connections import RedisSettings
 from sqlalchemy import select
 
+from quorum.agents.llm_gateway import stub_mode_enabled
+from quorum.agents.stream import publish_run_event
 from quorum.config import get_settings
 from quorum.domain.models import Organization
 from quorum.infra.db import get_session_factory, set_org_context
+from quorum.infra.redis_client import get_redis
 from quorum.ingestion.news import NewsSource
 from quorum.ingestion.orchestrator import ResilientIngestionOrchestrator
 from quorum.ingestion.sec import SECEdgarSource
@@ -196,6 +199,36 @@ async def watchlist_autopilot_task(ctx: dict) -> dict[str, int]:
     return {"enqueued": enqueued}
 
 
+async def _maybe_auto_resume_stub(
+    session,
+    service: AnalysisService,
+    org_id: UUID,
+    run_id: UUID,
+) -> None:
+    """In stub/dev mode, auto-approve HITL so E2E runs complete without manual review."""
+    run = await service.get_run(session, org_id, run_id)
+    if run is None or run.status != "awaiting_review":
+        return
+    if not (stub_mode_enabled() or run.mode == "stub"):
+        return
+
+    action = "hold"
+    conviction = 0.5
+    interrupt = await service.get_interrupt_state(session, org_id, run_id)
+    if interrupt and interrupt.draft_decision:
+        draft = interrupt.draft_decision
+        action = str(draft.get("action") or "hold")
+        conviction = float(draft.get("confidence", 0.5))
+
+    await service.resume_run(
+        session,
+        org_id,
+        run_id,
+        action=action,
+        conviction=conviction,
+    )
+
+
 async def run_analysis_task(
     ctx: dict,
     run_id: str,
@@ -223,9 +256,10 @@ async def run_analysis_task(
                 run_id=uuid4(),
             )
             await service.execute_run(session, org_uuid, run_uuid)
+            await _maybe_auto_resume_stub(session, service, org_uuid, run_uuid)
         except Exception as exc:
             run = await service.get_run(session, org_uuid, run_uuid)
-            if run is not None and run.status == "pending":
+            if run is not None and run.status not in ("completed", "failed", "cancelled"):
                 await service._run_repo.update_status(
                     session,
                     run_uuid,
@@ -233,6 +267,15 @@ async def run_analysis_task(
                     error_message=str(exc),
                 )
             await session.commit()
+            try:
+                redis_client = get_redis(settings)
+                await publish_run_event(
+                    redis_client,
+                    run_id,
+                    {"type": "run_failed", "status": "failed", "error": str(exc)},
+                )
+            except Exception:
+                logger.warning("Failed to publish run_failed event for %s", run_id)
             raise
         await session.commit()
 
@@ -241,6 +284,12 @@ async def run_analysis_task(
         extra={"run_id": run_id, "org_id": org_id, "ticker": symbol},
     )
     return {"status": "ok", "run_id": run_id}
+
+
+async def schedule_due_outcome_measurements_task(ctx: dict) -> dict[str, int]:
+    """Daily cron: enqueue measure_outcomes_task for decisions with due horizons."""
+    service = MemoryService()
+    return await service.enqueue_due_outcome_measurements()
 
 
 async def measure_outcomes_task(
