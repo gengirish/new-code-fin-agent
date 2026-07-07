@@ -35,6 +35,17 @@ _SUMMARY_KEYS = {
 }
 
 
+def _normalize_drafts(drafts: list[ClaimDraft], fallback_ids: list[str]) -> list[ClaimDraft]:
+    """Ensure every claim cites at least one evidence id (LLM + Groq tool schema requirement)."""
+    fallback = [eid for eid in fallback_ids if eid]
+    if not fallback:
+        return drafts
+    return [
+        d if d.evidence_ids else d.model_copy(update={"evidence_ids": fallback[:1]})
+        for d in drafts
+    ]
+
+
 def _drafts_to_claims(drafts: list[ClaimDraft], agent: str, stub: bool) -> list[ClaimOutput]:
     return [
         ClaimOutput(
@@ -62,6 +73,10 @@ def _run_analyst(state: AgentState, node_name: str) -> dict[str, Any]:
             for item in (state.get("evidence") or [])[:1]
         ]
 
+    if not evidence_ids:
+        msg = f"No ingested evidence for {ticker} — cannot produce cited claims"
+        raise ValueError(msg)
+
     gateway = LLMGateway()
     prompt = _ANALYST_TEMPLATE.format(
         role=role,
@@ -80,7 +95,8 @@ def _run_analyst(state: AgentState, node_name: str) -> dict[str, Any]:
         messages,
         context={"ticker": ticker, "agent": node_name, "evidence_ids": evidence_ids},
     )
-    claims = _drafts_to_claims(output.claims, node_name, gateway.is_stub)
+    normalized = _normalize_drafts(output.claims, evidence_ids)
+    claims = _drafts_to_claims(normalized, node_name, gateway.is_stub)
     summary_key = _SUMMARY_KEYS[node_name]
     return {
         summary_key: output.summary,

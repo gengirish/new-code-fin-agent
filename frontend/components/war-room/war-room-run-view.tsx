@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { ArrowLeft, Download, FileText, Loader2, Radio } from "lucide-react";
@@ -57,7 +58,11 @@ function StatusPill({ status }: { status: string }) {
 }
 
 export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
-  const { events, connected, error: streamError } = useRunStream(runId);
+  const { isLoaded: authLoaded, isSignedIn } = useAuth();
+  const { events, connected, error: streamError } = useRunStream(
+    runId,
+    authLoaded && !!isSignedIn,
+  );
   const [drawerClaim, setDrawerClaim] = useState<Claim | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   const completedTracked = useRef(false);
@@ -91,6 +96,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
 
   const run = runQuery.data;
   const completeEvent = events.find((e) => e.type === "run_complete");
+  const failedEvent = events.find((e) => e.type === "run_failed");
   const conviction = completeEvent?.conviction ?? run?.conviction ?? null;
   const isStub = run?.mode === "stub";
   const isTerminal = run?.status === "completed" || run?.status === "failed";
@@ -174,6 +180,22 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
       {streamError && !isTerminal && (
         <Panel className="border-destructive/30 bg-destructive/5 text-sm text-destructive">
           Stream error: {streamError}
+        </Panel>
+      )}
+
+      {isTerminal && run?.status === "failed" && (
+        <Panel className="border-destructive/30 bg-destructive/5 text-sm text-destructive">
+          <p className="font-medium">Analysis failed</p>
+          <p className="mt-1 text-destructive/90">
+            {run.error_message ?? failedEvent?.error ?? "The worker could not complete this run."}
+          </p>
+          <p className="mt-3 text-muted-foreground">
+            Start a new run from{" "}
+            <Link href="/war-room" className="text-accent hover:underline">
+              War Room
+            </Link>
+            . If this keeps happening, check worker logs on Fly.
+          </p>
         </Panel>
       )}
 

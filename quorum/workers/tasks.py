@@ -202,18 +202,38 @@ async def run_analysis_task(
     org_id: str,
     ticker: str,
 ) -> dict[str, str]:
-    """Execute a LangGraph analysis run and persist claims/steps/debates."""
+    """Ingest ticker evidence, then execute LangGraph analysis and persist results."""
     settings = get_settings()
     factory = get_session_factory(settings)
     run_uuid = UUID(run_id)
     org_uuid = UUID(org_id)
     symbol = ticker.upper().strip()
 
+    ingestion_service = IngestionService(orchestrator=_build_orchestrator())
     service = AnalysisService(settings=settings)
 
     async with factory() as session:
         await set_org_context(session, org_uuid)
-        await service.execute_run(session, org_uuid, run_uuid)
+        try:
+            await ingestion_service.ingest_ticker(
+                session,
+                org_uuid,
+                symbol,
+                DEFAULT_SOURCES,
+                run_id=uuid4(),
+            )
+            await service.execute_run(session, org_uuid, run_uuid)
+        except Exception as exc:
+            run = await service.get_run(session, org_uuid, run_uuid)
+            if run is not None and run.status == "pending":
+                await service._run_repo.update_status(
+                    session,
+                    run_uuid,
+                    status="failed",
+                    error_message=str(exc),
+                )
+            await session.commit()
+            raise
         await session.commit()
 
     logger.info(

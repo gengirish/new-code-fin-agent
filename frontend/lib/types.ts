@@ -5,6 +5,7 @@ export interface AnalysisRun {
   mode: string;
   conviction: number | null;
   cost_usd: number | null;
+  error_message?: string | null;
   started_at: string;
   completed_at: string | null;
 }
