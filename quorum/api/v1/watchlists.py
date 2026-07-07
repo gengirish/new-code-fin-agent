@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from quorum.api.deps import CurrentOrg, DbSession, require_role
 from quorum.domain.auth import OrgContext
 from quorum.domain.enums import Role
+from quorum.services.alert_service import AlertService
 from quorum.services.watchlist_service import WatchlistService
 
 router = APIRouter(prefix="/watchlists", tags=["watchlists"])
@@ -44,8 +45,24 @@ class AddTickerRequest(BaseModel):
     ticker: str = Field(min_length=1, max_length=32)
 
 
+class AlertResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    watchlist_item_id: UUID
+    analysis_run_id: UUID
+    alert_type: str
+    message: str
+    created_at: datetime
+    acknowledged_at: datetime | None
+
+
 def _get_watchlist_service() -> WatchlistService:
     return WatchlistService()
+
+
+def _get_alert_service() -> AlertService:
+    return AlertService()
 
 
 @router.post("", response_model=WatchlistResponse, status_code=status.HTTP_201_CREATED)
@@ -72,6 +89,34 @@ async def list_watchlists(
 ) -> list[WatchlistResponse]:
     rows = await service.list_watchlists(db, org.org_id)
     return [WatchlistResponse.model_validate(row) for row in rows]
+
+
+@router.get("/alerts", response_model=list[AlertResponse])
+async def list_alerts(
+    org: CurrentOrg,
+    db: DbSession,
+    service: Annotated[AlertService, Depends(_get_alert_service)],
+    unacknowledged_only: bool = False,
+) -> list[AlertResponse]:
+    rows = await service.list_alerts(
+        db,
+        org.org_id,
+        unacknowledged_only=unacknowledged_only,
+    )
+    return [AlertResponse.model_validate(row) for row in rows]
+
+
+@router.post("/alerts/{alert_id}/acknowledge", response_model=AlertResponse)
+async def acknowledge_alert(
+    alert_id: UUID,
+    org: CurrentOrg,
+    db: DbSession,
+    service: Annotated[AlertService, Depends(_get_alert_service)],
+) -> AlertResponse:
+    row = await service.acknowledge(db, org.org_id, alert_id)
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found")
+    return AlertResponse.model_validate(row)
 
 
 @router.get("/{watchlist_id}", response_model=WatchlistResponse)

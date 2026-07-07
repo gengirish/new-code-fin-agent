@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -34,10 +35,12 @@ interface AppSidebarProps {
 
 export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
   const pathname = usePathname();
+  const { isLoaded, isSignedIn } = useAuth();
 
   const alertsQuery = useQuery({
     queryKey: ["alerts"],
     queryFn: listAlerts,
+    enabled: isLoaded && isSignedIn,
     staleTime: 60_000,
   });
   const unreadAlerts =
