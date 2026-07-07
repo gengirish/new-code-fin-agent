@@ -3,14 +3,29 @@
 from __future__ import annotations
 
 import hashlib
+from uuid import uuid4
 
 import pytest
 from quorum.domain.models import ApiKey, Organization
 from quorum.infra.db import set_org_context
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 pytestmark = pytest.mark.integration
+
+
+@pytest.mark.asyncio
+async def test_set_org_context_uses_set_config_with_bind_params(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    """Regression: SET LOCAL with bind params fails on asyncpg (syntax error at $1)."""
+    org_id = uuid4()
+    async with session_factory() as session:
+        await set_org_context(session, org_id)
+        result = await session.execute(
+            text("SELECT current_setting('app.current_org_id', true)"),
+        )
+        assert result.scalar_one() == str(org_id)
 
 
 async def _insert_api_key(

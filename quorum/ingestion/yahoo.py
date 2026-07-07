@@ -22,7 +22,8 @@ from quorum.ingestion.base import (
 logger = logging.getLogger(__name__)
 
 _YAHOO_QUOTE_URL = "https://query1.finance.yahoo.com/v7/finance/quote"
-_USER_AGENT = "Quorum/0.1 (research ingestion; contact@quorum.local)"
+_YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart"
+_USER_AGENT = "Mozilla/5.0 (compatible; Quorum/0.1; research ingestion)"
 _TIMEOUT_SECONDS = 15.0
 
 
@@ -50,7 +51,15 @@ class YahooFinanceSource(Source):
             headers={"User-Agent": _USER_AGENT},
         )
         try:
-            quote = await self._fetch_quote(client, symbol)
+            try:
+                quote = await self._fetch_quote(client, symbol)
+            except (httpx.HTTPError, httpx.TimeoutException, SourceError) as exc:
+                logger.info(
+                    "Yahoo v7 quote unavailable for %s (%s), trying chart API",
+                    symbol,
+                    exc,
+                )
+                quote = await self._fetch_chart_quote(client, symbol)
             items = self._normalize_quote(symbol, quote)
             return SourceResult(
                 items=items,
@@ -58,7 +67,7 @@ class YahooFinanceSource(Source):
                 source_type=self.source_type,
                 stub=False,
             )
-        except (httpx.HTTPError, httpx.TimeoutException) as exc:
+        except (httpx.HTTPError, httpx.TimeoutException, SourceError) as exc:
             logger.warning("Yahoo fetch failed for %s, using stub: %s", symbol, exc)
             return self._stub_result(symbol, reason="network_unavailable")
         finally:
@@ -80,6 +89,36 @@ class YahooFinanceSource(Source):
             msg = f"Incomplete Yahoo quote for {ticker}"
             raise SourceError(msg)
         return quote
+
+    async def _fetch_chart_quote(self, client: httpx.AsyncClient, ticker: str) -> dict[str, Any]:
+        response = await client.get(
+            f"{_YAHOO_CHART_URL}/{ticker}",
+            params={"interval": "1d", "range": "1d"},
+        )
+        response.raise_for_status()
+        results = response.json().get("chart", {}).get("result") or []
+        if not results:
+            msg = f"No Yahoo chart data for {ticker}"
+            raise SourceError(msg)
+        meta = results[0].get("meta") or {}
+        price = meta.get("regularMarketPrice") or meta.get("chartPreviousClose")
+        if price is None:
+            msg = f"Incomplete Yahoo chart for {ticker}"
+            raise SourceError(msg)
+        return {
+            "regularMarketPrice": meta.get("regularMarketPrice"),
+            "regularMarketPreviousClose": meta.get("chartPreviousClose")
+            or meta.get("previousClose"),
+            "regularMarketDayHigh": meta.get("regularMarketDayHigh"),
+            "regularMarketDayLow": meta.get("regularMarketDayLow"),
+            "regularMarketVolume": meta.get("regularMarketVolume"),
+            "fiftyTwoWeekHigh": meta.get("fiftyTwoWeekHigh"),
+            "fiftyTwoWeekLow": meta.get("fiftyTwoWeekLow"),
+            "currency": meta.get("currency"),
+            "fullExchangeName": meta.get("fullExchangeName"),
+            "exchange": meta.get("exchangeName"),
+            "shortName": meta.get("shortName") or meta.get("longName"),
+        }
 
     def _normalize_quote(self, ticker: str, quote: dict[str, Any]) -> list[SourceItem]:
         price = quote.get("regularMarketPrice") or quote.get("regularMarketPreviousClose")

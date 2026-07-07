@@ -46,8 +46,9 @@ async def dispose_engine() -> None:
 
 
 async def set_org_context(session: AsyncSession, org_id: UUID) -> None:
+    # SET/SET LOCAL do not accept bind parameters on Postgres; use set_config instead.
     await session.execute(
-        text("SET LOCAL app.current_org_id = :org_id"),
+        text("SELECT set_config('app.current_org_id', :org_id, true)"),
         {"org_id": str(org_id)},
     )
 

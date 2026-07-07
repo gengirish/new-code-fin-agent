@@ -26,7 +26,9 @@ Set on **both** `new-code-fin-api` and `quorum-worker` unless noted.
 | `R2_*` | optional | Report artifact storage |
 | `LANGSMITH_API_KEY` | optional | Agent tracing |
 | `SENTRY_DSN` | optional | Error tracking |
-| `GROQ_API_KEY` / LLM keys | optional | Omit or set `QUORUM_LLM_STUB=1` for labeled stub mode |
+| `GROQ_API_KEY` / LLM keys | yes (live mode) | Set on API + worker; do **not** set `QUORUM_LLM_STUB` |
+| `QUORUM_LLM_STUB` | dev/CI only | Unset in production — forces labeled stub output even when keys exist |
+| `QUORUM_INGESTION_STUB` | dev/CI only | Do not set in `fly.toml` — forces synthetic Yahoo/SEC/news data |
 
 ### Upstash Redis URL (write token)
 
@@ -103,9 +105,22 @@ Schedule via GitHub Actions, cron-job.org, or Fly scheduled machine hitting this
 ## 6. Post-deploy smoke
 
 1. `GET /api/v1/health` → ok
-2. Create analysis run (stub mode ok) → completes
-3. Worker logs show job pickup
-4. Optional: trigger watchlist autopilot cron → jobs enqueued
+2. Confirm live mode: no `QUORUM_LLM_STUB` secret; no `QUORUM_INGESTION_STUB` in fly env
+3. Start worker if stopped: `fly machine start <id> -a quorum-worker`
+4. Create analysis run for `AAPL` → completes with `mode: "live"` (no stub banner)
+5. Worker logs show job pickup and real ingestion (Yahoo/SEC fetches)
+6. Optional: trigger watchlist autopilot cron → jobs enqueued
+
+### Enable live LLM + real market data (one-time)
+
+```bash
+# Remove stub overrides from Fly secrets and redeploy without ingestion stub env
+fly secrets unset QUORUM_LLM_STUB -a new-code-fin-api
+fly secrets unset QUORUM_LLM_STUB -a quorum-worker
+fly deploy -c fly.toml
+fly deploy -c fly.worker.toml
+fly machine start $(fly machine list -a quorum-worker -q | head -1) -a quorum-worker
+```
 
 ## 7. Rollback
 

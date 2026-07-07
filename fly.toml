@@ -15,7 +15,6 @@ primary_region = "sin"
   APP_ENV = "production"
   PORT = "8080"
   PYTHONUNBUFFERED = "1"
-  QUORUM_INGESTION_STUB = "1"
 
 [http_service]
   internal_port = 8080
