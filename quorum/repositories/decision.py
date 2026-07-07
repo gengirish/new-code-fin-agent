@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -42,6 +42,21 @@ class DecisionRepository:
     async def get_by_id(self, session: AsyncSession, decision_id: UUID) -> Decision | None:
         result = await session.execute(select(Decision).where(Decision.id == decision_id))
         return result.scalar_one_or_none()
+
+    async def mark_shipped(
+        self,
+        session: AsyncSession,
+        decision_id: UUID,
+        org_id: UUID,
+        destination: str,
+    ) -> Decision | None:
+        decision = await self.get_by_id(session, decision_id)
+        if decision is None or decision.org_id != org_id:
+            return None
+        decision.shipped_to = destination
+        decision.shipped_at = datetime.now(UTC)
+        await session.flush()
+        return decision
 
     async def get_by_run_id(self, session: AsyncSession, analysis_run_id: UUID) -> Decision | None:
         result = await session.execute(

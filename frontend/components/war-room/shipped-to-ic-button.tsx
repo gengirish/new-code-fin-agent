@@ -1,46 +1,59 @@
 "use client";
 
-import { CheckCircle2, Send } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { trackThesisShippedToIc } from "@/lib/analytics";
+import { shipDecisionToIc } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 interface ShippedToIcButtonProps {
   runId: string;
+  decisionId?: string | null;
   ticker: string;
   action: string;
   conviction: number | null;
+  shippedTo?: "ic" | "client" | "internal" | null;
   className?: string;
 }
 
-const STORAGE_PREFIX = "quorum_shipped_ic_";
-
 export function ShippedToIcButton({
   runId,
+  decisionId,
   ticker,
   action,
   conviction,
+  shippedTo,
   className,
 }: ShippedToIcButtonProps) {
-  const [shipped, setShipped] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.localStorage.getItem(`${STORAGE_PREFIX}${runId}`) === "1";
-  });
-  const [destination, setDestination] = useState<"ic" | "client" | "internal">("ic");
+  const queryClient = useQueryClient();
+  const [destination, setDestination] = useState<"ic" | "client" | "internal">(
+    shippedTo ?? "ic",
+  );
 
-  function handleShip() {
-    trackThesisShippedToIc({
-      run_id: runId,
-      ticker,
-      action,
-      conviction,
-      destination,
-    });
-    window.localStorage.setItem(`${STORAGE_PREFIX}${runId}`, "1");
-    setShipped(true);
-  }
+  const shipMutation = useMutation({
+    mutationFn: () => {
+      if (!decisionId) {
+        throw new Error("Decision not available yet");
+      }
+      return shipDecisionToIc(decisionId, destination);
+    },
+    onSuccess: () => {
+      trackThesisShippedToIc({
+        run_id: runId,
+        ticker,
+        action,
+        conviction,
+        destination,
+      });
+      void queryClient.invalidateQueries({ queryKey: ["journal-decisions"] });
+    },
+  });
+
+  const shipped = shippedTo != null;
+  const disabled = !decisionId || shipMutation.isPending;
 
   if (shipped) {
     return (
@@ -52,7 +65,7 @@ export function ShippedToIcButton({
         data-testid="shipped-to-ic-done"
       >
         <CheckCircle2 className="h-4 w-4" />
-        Marked shipped to {destination === "ic" ? "IC" : destination}
+        Marked shipped to {shippedTo === "ic" ? "IC" : shippedTo}
       </div>
     );
   }
@@ -64,7 +77,8 @@ export function ShippedToIcButton({
         onChange={(e) =>
           setDestination(e.target.value as "ic" | "client" | "internal")
         }
-        className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-accent/40 focus:ring-2 focus:ring-accent/25"
+        disabled={disabled}
+        className="rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-accent/40 focus:ring-2 focus:ring-accent/25 disabled:opacity-50"
         aria-label="Ship destination"
       >
         <option value="ic">Investment committee</option>
@@ -74,12 +88,32 @@ export function ShippedToIcButton({
       <Button
         type="button"
         data-testid="shipped-to-ic-button"
-        onClick={handleShip}
+        onClick={() => shipMutation.mutate()}
+        disabled={disabled}
         className="gap-2"
       >
-        <Send className="h-4 w-4" />
-        Mark shipped
+        {shipMutation.isPending ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Saving…
+          </>
+        ) : (
+          <>
+            <Send className="h-4 w-4" />
+            Mark shipped
+          </>
+        )}
       </Button>
+      {!decisionId && (
+        <p className="text-xs text-muted-foreground">Waiting for journal decision…</p>
+      )}
+      {shipMutation.isError && (
+        <p className="w-full text-xs text-destructive">
+          {shipMutation.error instanceof Error
+            ? shipMutation.error.message
+            : "Failed to mark shipped"}
+        </p>
+      )}
     </div>
   );
 }

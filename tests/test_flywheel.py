@@ -206,3 +206,63 @@ async def test_calibration_stats_stub(
     assert detail["decision"]["ticker"] == "NVDA"
     assert len(detail["outcomes"]) >= 1
     assert detail["lesson"] is not None
+
+
+@pytest.mark.asyncio
+async def test_ship_decision_persists_destination(
+    async_client: AsyncClient,
+    session_factory: async_sessionmaker[AsyncSession],
+    org_a: Organization,
+    user_a: User,
+    user_a_clerk_sub: UUID,
+    membership_a: Membership,
+) -> None:
+    analyst_headers = dev_auth_header(
+        org_a.id,
+        Role.ANALYST,
+        user_a.email,
+        user_id=user_a_clerk_sub,
+    )
+
+    decision_id: UUID
+    async with session_factory() as session:
+        await set_org_context(session, org_a.id)
+        run = AnalysisRun(
+            org_id=org_a.id,
+            ticker_symbol="GOOG",
+            status="completed",
+            prompt_version="v1",
+        )
+        session.add(run)
+        await session.flush()
+        decision = Decision(
+            org_id=org_a.id,
+            analysis_run_id=run.id,
+            ticker="GOOG",
+            action="buy",
+            conviction=0.65,
+            thesis_summary="Stub GOOG thesis.",
+            decided_at=datetime.now(UTC),
+        )
+        session.add(decision)
+        await session.flush()
+        decision_id = decision.id
+        await session.commit()
+
+    response = await async_client.post(
+        f"{JOURNAL_DECISIONS_PATH}/{decision_id}/ship",
+        json={"destination": "ic"},
+        headers=analyst_headers,
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["decision"]["shipped_to"] == "ic"
+    assert body["decision"]["shipped_at"] is not None
+
+    async with session_factory() as session:
+        await set_org_context(session, org_a.id)
+        decision_repo = DecisionRepository()
+        stored = await decision_repo.get_by_id(session, decision_id)
+        assert stored is not None
+        assert stored.shipped_to == "ic"
+        assert stored.shipped_at is not None

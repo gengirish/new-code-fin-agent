@@ -57,6 +57,10 @@ class EvidenceItemResponse(BaseModel):
     retrieved_at: datetime
 
 
+class BatchEvidenceRequest(BaseModel):
+    ids: list[UUID] = Field(default_factory=list, max_length=100)
+
+
 def _get_run_repo() -> IngestionRunRepository:
     return IngestionRunRepository()
 
@@ -158,4 +162,29 @@ async def list_ingestion_run_evidence(
 
     evidence_service = _get_evidence_service()
     rows = await evidence_service.list_by_run(db, run_id)
+    return [EvidenceItemResponse.model_validate(row) for row in rows]
+
+
+@router.post("/evidence/batch", response_model=list[EvidenceItemResponse])
+async def batch_get_evidence(
+    body: BatchEvidenceRequest,
+    org: CurrentOrg,
+    db: DbSession,
+) -> list[EvidenceItemResponse]:
+    if not body.ids:
+        return []
+
+    evidence_service = _get_evidence_service()
+    rows = await evidence_service.get_by_ids(db, org.org_id, body.ids)
+    return [EvidenceItemResponse.model_validate(row) for row in rows]
+
+
+@router.get("/evidence", response_model=list[EvidenceItemResponse])
+async def list_evidence_for_ticker(
+    org: CurrentOrg,
+    db: DbSession,
+    ticker: str,
+) -> list[EvidenceItemResponse]:
+    evidence_service = _get_evidence_service()
+    rows = await evidence_service.list_for_ticker(db, org.org_id, ticker)
     return [EvidenceItemResponse.model_validate(row) for row in rows]

@@ -9,11 +9,15 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
+from arq import create_pool
+from arq.connections import RedisSettings
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.agents.state import FinalDecision
 from quorum.config import Settings, get_settings
-from quorum.infra.db import set_org_context
+from quorum.domain.models import Decision, Organization
+from quorum.infra.db import get_session_factory, set_org_context
 from quorum.repositories.decision import DecisionRepository
 from quorum.repositories.lesson import LessonRepository
 from quorum.repositories.market_data import MarketDataRepository
@@ -162,6 +166,64 @@ class MemoryService:
 
         return created
 
+    async def find_due_decisions(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+    ) -> list[Decision]:
+        """Decisions with at least one horizon past due and not yet measured."""
+        await set_org_context(session, org_id)
+        decisions = await self._decision_repo.list_for_org(session, org_id, limit=10_000)
+        today = datetime.now(UTC).date()
+        due: list[Decision] = []
+        for decision in decisions:
+            decided_date = decision.decided_at.date()
+            for horizon, delta in HORIZON_DELTAS.items():
+                if today < decided_date + delta:
+                    continue
+                existing = await self._outcome_repo.get_by_decision_and_horizon(
+                    session, decision.id, horizon
+                )
+                if existing is None:
+                    due.append(decision)
+                    break
+        return due
+
+    async def enqueue_due_outcome_measurements(
+        self,
+        *,
+        redis_url: str | None = None,
+    ) -> dict[str, int]:
+        """Find decisions needing outcome measurement and enqueue worker jobs."""
+        settings = self._settings or get_settings()
+        url = redis_url or settings.redis_url
+        factory = get_session_factory(settings)
+
+        async with factory() as session:
+            result = await session.execute(
+                select(Organization.id).where(Organization.is_active.is_(True))
+            )
+            org_ids = list(result.scalars().all())
+
+        enqueued = 0
+        pool = await create_pool(RedisSettings.from_dsn(url))
+        try:
+            for org_id in org_ids:
+                async with factory() as session:
+                    due = await self.find_due_decisions(session, org_id)
+                    for decision in due:
+                        await pool.enqueue_job(
+                            "measure_outcomes_task",
+                            str(decision.id),
+                            str(org_id),
+                        )
+                        enqueued += 1
+        finally:
+            await pool.aclose()
+
+        logger.info("enqueue_due_outcome_measurements enqueued %d jobs", enqueued)
+        return {"enqueued": enqueued}
+
     async def generate_lesson(
         self,
         session: AsyncSession,
@@ -285,6 +347,23 @@ class MemoryService:
             )
 
         return {"items": items, "total": total, "limit": limit, "offset": offset}
+
+    async def ship_decision(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        decision_id: UUID,
+        destination: str,
+    ) -> dict[str, Any] | None:
+        await set_org_context(session, org_id)
+        decision = await self._decision_repo.mark_shipped(
+            session, decision_id, org_id, destination
+        )
+        if decision is None:
+            return None
+        outcomes = await self._outcome_repo.list_by_decision(session, decision_id)
+        lesson = await self._lesson_repo.get_by_decision(session, decision_id)
+        return {"decision": decision, "outcomes": outcomes, "lesson": lesson}
 
     async def get_decision_detail(
         self,

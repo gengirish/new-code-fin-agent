@@ -427,6 +427,8 @@ class Decision(Base):
     thesis_summary: Mapped[str] = mapped_column(Text, nullable=False)
     dissent_summary: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    shipped_to: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    shipped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

@@ -24,6 +24,21 @@ class EvidenceRepository:
         result = await session.execute(select(Evidence).where(Evidence.id == evidence_id))
         return result.scalar_one_or_none()
 
+    async def get_by_ids(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        evidence_ids: list[UUID],
+    ) -> list[Evidence]:
+        if not evidence_ids:
+            return []
+        result = await session.execute(
+            select(Evidence)
+            .where(Evidence.org_id == org_id, Evidence.id.in_(evidence_ids))
+            .order_by(Evidence.retrieved_at.desc())
+        )
+        return list(result.scalars().all())
+
     async def search_by_source_ref(
         self,
         session: AsyncSession,

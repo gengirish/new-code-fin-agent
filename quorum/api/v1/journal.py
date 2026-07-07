@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -15,6 +15,11 @@ router = APIRouter(prefix="/journal", tags=["journal"])
 ViewerOrAbove = Annotated[
     OrgContext,
     Depends(require_role(Role.VIEWER, Role.ANALYST, Role.MANAGER, Role.ADMIN)),
+]
+
+AnalystOrAbove = Annotated[
+    OrgContext,
+    Depends(require_role(Role.ANALYST, Role.MANAGER, Role.ADMIN)),
 ]
 
 
@@ -48,7 +53,13 @@ class DecisionSummaryResponse(BaseModel):
     thesis_summary: str
     dissent_summary: str
     decided_at: datetime
+    shipped_to: str | None = None
+    shipped_at: datetime | None = None
     created_at: datetime
+
+
+class ShipDecisionRequest(BaseModel):
+    destination: Literal["ic", "client", "internal"]
 
 
 class DecisionDetailResponse(BaseModel):
@@ -118,6 +129,20 @@ async def get_decision(
     service: Annotated[MemoryService, Depends(_get_memory_service)],
 ) -> DecisionDetailResponse:
     detail = await service.get_decision_detail(db, org.org_id, decision_id)
+    if detail is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Decision not found")
+    return _to_detail(detail)
+
+
+@router.post("/decisions/{decision_id}/ship", response_model=DecisionDetailResponse)
+async def ship_decision(
+    decision_id: UUID,
+    body: ShipDecisionRequest,
+    org: AnalystOrAbove,
+    db: DbSession,
+    service: Annotated[MemoryService, Depends(_get_memory_service)],
+) -> DecisionDetailResponse:
+    detail = await service.ship_decision(db, org.org_id, decision_id, body.destination)
     if detail is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Decision not found")
     return _to_detail(detail)

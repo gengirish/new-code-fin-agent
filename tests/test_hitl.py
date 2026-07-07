@@ -262,6 +262,81 @@ def test_trace_analysis_run_posts_run_tree_when_langsmith_enabled(
     )
 
 
+@pytest.mark.asyncio
+async def test_maybe_auto_resume_stub_calls_resume_when_awaiting_review(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from quorum.workers.tasks import _maybe_auto_resume_stub
+
+    org_id = uuid4()
+    run_id = uuid4()
+    run = AnalysisRun(
+        id=run_id,
+        org_id=org_id,
+        ticker_symbol="AAPL",
+        status="awaiting_review",
+        mode="stub",
+        prompt_version="v1",
+        config={},
+    )
+
+    service = AnalysisService()
+    service.get_run = AsyncMock(return_value=run)
+    service.get_interrupt_state = AsyncMock(
+        return_value=MagicMock(
+            draft_decision={"action": "buy", "confidence": 0.72},
+        ),
+    )
+    service.resume_run = AsyncMock()
+    session = AsyncMock()
+
+    monkeypatch.setenv("QUORUM_LLM_STUB", "1")
+
+    await _maybe_auto_resume_stub(session, service, org_id, run_id)
+
+    service.resume_run.assert_awaited_once_with(
+        session,
+        org_id,
+        run_id,
+        action="buy",
+        conviction=0.72,
+    )
+
+
+@pytest.mark.asyncio
+async def test_maybe_auto_resume_stub_skips_when_not_stub(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from quorum.workers.tasks import _maybe_auto_resume_stub
+
+    org_id = uuid4()
+    run_id = uuid4()
+    run = AnalysisRun(
+        id=run_id,
+        org_id=org_id,
+        ticker_symbol="AAPL",
+        status="awaiting_review",
+        mode="live",
+        prompt_version="v1",
+        config={},
+    )
+
+    service = AnalysisService()
+    service.get_run = AsyncMock(return_value=run)
+    service.resume_run = AsyncMock()
+    session = AsyncMock()
+
+    monkeypatch.delenv("QUORUM_LLM_STUB", raising=False)
+    monkeypatch.setattr(
+        "quorum.workers.tasks.stub_mode_enabled",
+        lambda: False,
+    )
+
+    await _maybe_auto_resume_stub(session, service, org_id, run_id)
+
+    service.resume_run.assert_not_awaited()
+
+
 def test_portfolio_manager_skips_llm_when_hitl_override_present() -> None:
     decision = FinalDecision(
         rating="buy",

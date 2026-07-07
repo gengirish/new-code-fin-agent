@@ -1,25 +1,101 @@
 "use client";
 
-import { FileText, X } from "lucide-react";
-import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { AlertCircle, FileText, Loader2, X } from "lucide-react";
+import { useEffect, useMemo } from "react";
 
-import type { Claim } from "@/lib/types";
+import { getEvidenceByIds, getEvidenceForTicker } from "@/lib/api";
+import type { Claim, EvidenceItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface ProvenanceDrawerProps {
   claim: Claim | null;
   open: boolean;
   onClose: () => void;
+  ticker?: string;
 }
 
-const SOURCE_TYPES = ["SEC filing", "News wire", "Market data", "Analyst report"];
-
-function sourceTypeForEvidenceId(id: string): string {
-  const hash = id.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  return SOURCE_TYPES[hash % SOURCE_TYPES.length] ?? "Document";
+function formatSourceType(sourceType: string): string {
+  return sourceType.replace(/_/g, " ");
 }
 
-export function ProvenanceDrawer({ claim, open, onClose }: ProvenanceDrawerProps) {
+function highlightContent(content: string, span: string | null) {
+  if (!span) {
+    return content;
+  }
+  const idx = content.indexOf(span);
+  if (idx === -1) {
+    return (
+      <>
+        {content}{" "}
+        <mark className="rounded bg-accent/20 px-0.5 text-foreground">{span}</mark>
+      </>
+    );
+  }
+  return (
+    <>
+      {content.slice(0, idx)}
+      <mark className="rounded bg-accent/20 px-0.5 text-foreground">{span}</mark>
+      {content.slice(idx + span.length)}
+    </>
+  );
+}
+
+function EvidenceCard({ item }: { item: EvidenceItem }) {
+  return (
+    <div className="rounded-lg border border-border/60 bg-background/40 p-4">
+      <div className="flex items-center gap-2">
+        <FileText className="h-4 w-4 text-accent" />
+        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          {formatSourceType(item.source_type)}
+        </span>
+      </div>
+      <p className="mt-2 truncate font-mono text-[11px] text-accent/90">{item.source_ref}</p>
+      <div className="mt-3 rounded border border-dashed border-accent/30 bg-accent/5 p-3">
+        <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          Source span
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-foreground">
+          {highlightContent(item.content, item.span)}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function ProvenanceDrawer({ claim, open, onClose, ticker }: ProvenanceDrawerProps) {
+  const evidenceIds = claim?.evidence_ids ?? [];
+
+  const batchQuery = useQuery({
+    queryKey: ["evidence-batch", evidenceIds],
+    queryFn: () => getEvidenceByIds(evidenceIds),
+    enabled: open && evidenceIds.length > 0,
+  });
+
+  const missingIds = useMemo(() => {
+    if (!batchQuery.data) return evidenceIds;
+    const found = new Set(batchQuery.data.map((row) => row.id));
+    return evidenceIds.filter((id) => !found.has(id));
+  }, [batchQuery.data, evidenceIds]);
+
+  const tickerQuery = useQuery({
+    queryKey: ["evidence-ticker", ticker, missingIds],
+    queryFn: () => getEvidenceForTicker(ticker!),
+    enabled: open && !!ticker && missingIds.length > 0 && batchQuery.isSuccess,
+    select: (rows) => rows.filter((row) => missingIds.includes(row.id)),
+  });
+
+  const evidenceById = useMemo(() => {
+    const map = new Map<string, EvidenceItem>();
+    for (const row of batchQuery.data ?? []) {
+      map.set(row.id, row);
+    }
+    for (const row of tickerQuery.data ?? []) {
+      map.set(row.id, row);
+    }
+    return map;
+  }, [batchQuery.data, tickerQuery.data]);
+
   useEffect(() => {
     if (!open) return;
     function onKeyDown(e: KeyboardEvent) {
@@ -30,6 +106,9 @@ export function ProvenanceDrawer({ claim, open, onClose }: ProvenanceDrawerProps
   }, [open, onClose]);
 
   if (!open || !claim) return null;
+
+  const isLoading = batchQuery.isLoading || (tickerQuery.isLoading && missingIds.length > 0);
+  const isError = batchQuery.isError && (!ticker || tickerQuery.isError);
 
   return (
     <>
@@ -68,32 +147,46 @@ export function ProvenanceDrawer({ claim, open, onClose }: ProvenanceDrawerProps
           <div className="mt-6 space-y-4">
             {claim.evidence_ids.length === 0 ? (
               <p className="text-sm text-muted-foreground">No evidence references linked.</p>
+            ) : isLoading ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Loading evidence…
+              </div>
+            ) : isError ? (
+              <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <p>
+                  {batchQuery.error instanceof Error
+                    ? batchQuery.error.message
+                    : "Could not load evidence spans."}
+                </p>
+              </div>
             ) : (
-              claim.evidence_ids.map((id) => (
-                <div
-                  key={id}
-                  className="rounded-lg border border-border/60 bg-background/40 p-4"
-                >
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-accent" />
-                    <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      {sourceTypeForEvidenceId(id)}
-                    </span>
-                  </div>
-                  <p className="mt-2 truncate font-mono text-[11px] text-accent/90">{id}</p>
-                  <div className="mt-3 rounded border border-dashed border-accent/30 bg-accent/5 p-3">
-                    <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                      Source span
+              claim.evidence_ids.map((id) => {
+                const item = evidenceById.get(id);
+                if (item) {
+                  return <EvidenceCard key={id} item={item} />;
+                }
+                return (
+                  <div
+                    key={id}
+                    className="rounded-lg border border-border/60 bg-background/40 p-4"
+                  >
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                        Unknown source
+                      </span>
+                    </div>
+                    <p className="mt-2 truncate font-mono text-[11px] text-muted-foreground">
+                      {id}
                     </p>
-                    <p className="mt-2 text-sm leading-relaxed text-foreground">
-                      <mark className="rounded bg-accent/20 px-0.5 text-foreground">
-                        Highlighted excerpt from source document — span retrieval ships in Phase 2.
-                      </mark>{" "}
-                      Full provenance graph links claim → evidence → original filing or wire item.
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Evidence record not found for this organization.
                     </p>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>

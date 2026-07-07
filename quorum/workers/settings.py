@@ -1,6 +1,7 @@
 import os
 
 from arq.connections import RedisSettings
+from arq.cron import cron
 
 from quorum.workers.tasks import (
     generate_lesson_task,
@@ -8,6 +9,7 @@ from quorum.workers.tasks import (
     ingest_ticker_task,
     measure_outcomes_task,
     run_analysis_task,
+    schedule_due_outcome_measurements_task,
     watchlist_autopilot_task,
     watchlist_item_reanalyze_task,
 )
@@ -26,19 +28,14 @@ class WorkerSettings:
         generate_lesson_task,
         watchlist_item_reanalyze_task,
         watchlist_autopilot_task,
+        schedule_due_outcome_measurements_task,
     ]
 
-    # watchlist_autopilot_task scheduling — Fly has no [processes] cron; pick one:
-    #
-    # 1. Arq in-process cron (uncomment below; worker must stay running):
-    #    from arq.cron import cron
-    #    cron_jobs = [cron(watchlist_autopilot_task, hour=2, minute=0)]
-    #
-    # 2. Fly Machines scheduled run (daily 02:00 UTC example):
-    #    fly machine run -a quorum-worker --schedule "0 2 * * *" --command "<one-shot script>"
-    #
-    # 3. External cron hitting API internal endpoint:
-    #    curl -X POST https://<api>/api/v1/internal/cron/watchlist-autopilot \
-    #      -H "X-Cron-Secret: $CRON_SECRET"
+    # Arq in-process cron (worker must stay running). Alternatives: Fly Machines
+    # scheduled run or external cron hitting /api/v1/internal/cron/* with X-Cron-Secret.
+    cron_jobs = [
+        cron(watchlist_autopilot_task, hour=2, minute=0),
+        cron(schedule_due_outcome_measurements_task, hour=3, minute=0),
+    ]
 
     redis_settings = RedisSettings.from_dsn(REDIS_URL)

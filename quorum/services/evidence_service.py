@@ -16,6 +16,26 @@ class EvidenceService:
     async def get_by_id(self, session: AsyncSession, evidence_id: UUID) -> Evidence | None:
         return await self._evidence_repo.get_by_id(session, evidence_id)
 
+    async def get_by_ids(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        evidence_ids: list[UUID],
+    ) -> list[Evidence]:
+        return await self._evidence_repo.get_by_ids(session, org_id, evidence_ids)
+
+    async def list_for_ticker(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        ticker_symbol: str,
+        *,
+        limit: int = 500,
+    ) -> list[Evidence]:
+        return await self._evidence_repo.list_for_ticker(
+            session, org_id, ticker_symbol, limit=limit
+        )
+
     async def search_by_source_ref(
         self,
         session: AsyncSession,

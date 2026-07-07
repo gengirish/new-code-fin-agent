@@ -10,9 +10,12 @@ import type {
   CheckoutResponse,
   Claim,
   DataDeletionResponse,
+  InterruptState,
+  ResumeRunRequest,
   Decision,
   DecisionDetail,
   DecisionListResponse,
+  EvidenceItem,
   Report,
   Watchlist,
   WatchlistItem,
@@ -81,6 +84,8 @@ function flattenDecision(detail: DecisionDetail): Decision {
     decided_at: decision.decided_at,
     thesis_summary: decision.thesis_summary,
     dissent_summary: decision.dissent_summary,
+    shipped_to: decision.shipped_to ?? null,
+    shipped_at: decision.shipped_at ?? null,
     outcomes,
     lesson,
     outcome: primary
@@ -136,6 +141,35 @@ export async function getAnalysisRunClaims(runId: string): Promise<Claim[]> {
   return apiFetch(`/api/v1/analysis/runs/${runId}/claims`);
 }
 
+export async function getAnalysisRunInterrupt(runId: string): Promise<InterruptState> {
+  return apiFetch(`/api/v1/analysis/runs/${runId}/interrupt`);
+}
+
+export async function resumeAnalysisRun(
+  runId: string,
+  body: ResumeRunRequest,
+): Promise<AnalysisRun> {
+  return apiFetch(`/api/v1/analysis/runs/${runId}/resume`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function getEvidenceByIds(ids: string[]): Promise<EvidenceItem[]> {
+  if (ids.length === 0) return [];
+  return apiFetch<EvidenceItem[]>("/api/v1/ingestion/evidence/batch", {
+    method: "POST",
+    body: JSON.stringify({ ids }),
+  });
+}
+
+export async function getEvidenceForTicker(ticker: string): Promise<EvidenceItem[]> {
+  const symbol = ticker.toUpperCase().trim();
+  return apiFetch<EvidenceItem[]>(
+    `/api/v1/ingestion/evidence?ticker=${encodeURIComponent(symbol)}`,
+  );
+}
+
 export async function getJournalDecisions(): Promise<Decision[]> {
   try {
     const data = await apiFetch<DecisionListResponse | Decision[]>("/api/v1/journal/decisions");
@@ -151,6 +185,16 @@ export async function getJournalDecisions(): Promise<Decision[]> {
 
 export async function getDecisionDetail(decisionId: string): Promise<DecisionDetail> {
   return apiFetch<DecisionDetail>(`/api/v1/journal/decisions/${decisionId}`);
+}
+
+export async function shipDecisionToIc(
+  decisionId: string,
+  destination: "ic" | "client" | "internal",
+): Promise<DecisionDetail> {
+  return apiFetch<DecisionDetail>(`/api/v1/journal/decisions/${decisionId}/ship`, {
+    method: "POST",
+    body: JSON.stringify({ destination }),
+  });
 }
 
 export async function getJournalDecision(decisionId: string): Promise<Decision> {

@@ -119,3 +119,68 @@ async def test_post_ingestion_run_creates_run_and_evidence(
     for row in evidence_rows:
         assert row["source_ref"]
         assert row["span"]
+
+
+@pytest.mark.asyncio
+async def test_batch_get_evidence_by_ids(
+    async_client: AsyncClient,
+    session_factory: async_sessionmaker[AsyncSession],
+    org_a: Organization,
+    user_a: User,
+    user_a_clerk_sub: UUID,
+    membership_a: Membership,
+    ingestion_stub_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "quorum.api.v1.ingestion.enqueue_ingestion_job",
+        AsyncMock(return_value=None),
+    )
+
+    headers = dev_auth_header(
+        org_a.id,
+        Role.ADMIN,
+        user_a.email,
+        user_id=user_a_clerk_sub,
+    )
+
+    create_response = await async_client.post(
+        RUNS_PATH,
+        json={"ticker": "MSFT", "sources": ["yahoo_finance"]},
+        headers=headers,
+    )
+    assert create_response.status_code == 202
+    run_id = create_response.json()["run_id"]
+
+    await ingest_ticker_task(
+        {},
+        run_id,
+        str(org_a.id),
+        "MSFT",
+        ["yahoo_finance"],
+    )
+
+    list_response = await async_client.get(
+        f"{RUNS_PATH}/{run_id}/evidence",
+        headers=headers,
+    )
+    assert list_response.status_code == 200
+    all_evidence = list_response.json()
+    assert len(all_evidence) >= 1
+
+    sample_ids = [row["id"] for row in all_evidence[:2]]
+    batch_response = await async_client.post(
+        "/api/v1/ingestion/evidence/batch",
+        json={"ids": sample_ids},
+        headers=headers,
+    )
+    assert batch_response.status_code == 200
+    batch_rows = batch_response.json()
+    assert len(batch_rows) == len(sample_ids)
+    returned_ids = {row["id"] for row in batch_rows}
+    assert returned_ids == set(sample_ids)
+    for row in batch_rows:
+        assert row["source_type"]
+        assert row["source_ref"]
+        assert row["content"]
+        assert "retrieved_at" in row

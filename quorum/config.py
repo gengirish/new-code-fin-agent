@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     stripe_price_id_pro: str | None = None
     stripe_price_id_team: str | None = None
 
+    cron_secret: str | None = None
+    alert_webhook_url: str | None = None
+
     @field_validator("api_port", mode="before")
     @classmethod
     def _coerce_port(cls, value: object) -> object:

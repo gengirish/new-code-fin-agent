@@ -19,6 +19,15 @@ export interface Claim {
   evidence_ids: string[];
 }
 
+export interface EvidenceItem {
+  id: string;
+  source_type: string;
+  source_ref: string;
+  span: string | null;
+  content: string;
+  retrieved_at: string;
+}
+
 export interface RunEvent {
   id?: string;
   type: string;
@@ -30,7 +39,47 @@ export interface RunEvent {
   transcript?: string;
   round?: number;
   receivedAt?: string;
+  pending_nodes?: string[];
+  run_id?: string;
 }
+
+export interface ClaimPreview {
+  agent: string;
+  text: string;
+  stance: string;
+  confidence: number;
+  evidence_ids: string[];
+}
+
+export interface InterruptState {
+  run_id: string;
+  status: string;
+  pending_nodes: string[];
+  awaiting_review: boolean;
+  ticker: string;
+  trade_date: string | null;
+  draft_decision: Record<string, unknown> | null;
+  risk_assessment: string | null;
+  bull_thesis: string | null;
+  bear_thesis: string | null;
+  claims_preview: ClaimPreview[];
+  claim_count: number;
+}
+
+export interface ResumeRunRequest {
+  action: string;
+  conviction: number;
+  thesis_override?: string | null;
+  notes?: string | null;
+}
+
+export const RUN_STATUS_PILL_STYLES: Record<string, string> = {
+  completed: "bg-success/15 text-success ring-success/30",
+  failed: "bg-destructive/15 text-destructive ring-destructive/30",
+  running: "bg-accent/15 text-accent ring-accent/30",
+  pending: "bg-surface-raised text-muted-foreground ring-border/60",
+  awaiting_review: "bg-amber-500/15 text-amber-400 ring-amber-500/30",
+};
 
 export interface DecisionOutcome {
   id: string;
@@ -56,6 +105,8 @@ export interface DecisionSummary {
   thesis_summary: string;
   dissent_summary: string;
   decided_at: string;
+  shipped_to?: "ic" | "client" | "internal" | null;
+  shipped_at?: string | null;
   created_at: string;
 }
 
@@ -82,6 +133,8 @@ export interface Decision {
   decided_at: string;
   thesis_summary: string;
   dissent_summary: string;
+  shipped_to?: "ic" | "client" | "internal" | null;
+  shipped_at?: string | null;
   outcomes: DecisionOutcome[];
   lesson: DecisionLesson | null;
   outcome?: {

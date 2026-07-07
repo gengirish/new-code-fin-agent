@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { ArrowLeft, Download, FileText, Loader2, Radio } from "lucide-react";
 import { useMemo, useRef, useState, useEffect } from "react";
@@ -11,6 +11,7 @@ import { StubModeBanner } from "@/components/stub-mode-banner";
 import { TrustPanel } from "@/components/trust-panel";
 import { AgentStepFeed } from "@/components/war-room/agent-step-feed";
 import { DebateFeed } from "@/components/war-room/debate-feed";
+import { HitlReviewPanel } from "@/components/war-room/hitl-review-panel";
 import { PmDecisionCard } from "@/components/war-room/pm-decision-card";
 import { ProvenanceDrawer } from "@/components/war-room/provenance-drawer";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ import {
   trackReportGenerated,
 } from "@/lib/analytics";
 import type { Claim, Report } from "@/lib/types";
+import { RUN_STATUS_PILL_STYLES } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface WarRoomRunViewProps {
@@ -38,26 +40,21 @@ interface WarRoomRunViewProps {
 }
 
 function StatusPill({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    completed: "bg-success/15 text-success ring-success/30",
-    failed: "bg-destructive/15 text-destructive ring-destructive/30",
-    running: "bg-accent/15 text-accent ring-accent/30",
-    pending: "bg-surface-raised text-muted-foreground ring-border/60",
-  };
   return (
     <span
       data-testid="run-status"
       className={cn(
         "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wide ring-1",
-        styles[status] ?? styles.pending,
+        RUN_STATUS_PILL_STYLES[status] ?? RUN_STATUS_PILL_STYLES.pending,
       )}
     >
-      {status}
+      {status.replace(/_/g, " ")}
     </span>
   );
 }
 
 export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
+  const queryClient = useQueryClient();
   const { isLoaded: authLoaded, isSignedIn } = useAuth();
   const { events, connected, error: streamError } = useRunStream(
     runId,
@@ -72,7 +69,8 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
     queryFn: () => getAnalysisRun(runId),
     refetchInterval: (query) => {
       const status = query.state.data?.status;
-      return status === "completed" || status === "failed" ? false : 3000;
+      if (status === "completed" || status === "failed") return false;
+      return 3000;
     },
   });
 
@@ -100,6 +98,14 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
   const conviction = completeEvent?.conviction ?? run?.conviction ?? null;
   const isStub = run?.mode === "stub";
   const isTerminal = run?.status === "completed" || run?.status === "failed";
+  const isAwaitingReview = run?.status === "awaiting_review";
+
+  useEffect(() => {
+    const awaitingEvent = events.find((e) => e.type === "awaiting_review");
+    if (awaitingEvent) {
+      void queryClient.invalidateQueries({ queryKey: ["analysis-run", runId] });
+    }
+  }, [events, queryClient, runId]);
 
   const journalDecision = useMemo(
     () => journalQuery.data?.find((d) => d.analysis_run_id === runId) ?? null,
@@ -183,6 +189,8 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
         </Panel>
       )}
 
+      {isAwaitingReview && <HitlReviewPanel runId={runId} />}
+
       {isTerminal && run?.status === "failed" && (
         <Panel className="border-destructive/30 bg-destructive/5 text-sm text-destructive">
           <p className="font-medium">Analysis failed</p>
@@ -218,9 +226,11 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
           </div>
           <ShippedToIcButton
             runId={runId}
+            decisionId={journalDecision?.id}
             ticker={run.ticker_symbol}
             action={journalDecision?.action ?? "hold"}
             conviction={conviction}
+            shippedTo={journalDecision?.shipped_to}
           />
         </Panel>
       )}
@@ -306,6 +316,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
         claim={drawerClaim}
         open={drawerClaim != null}
         onClose={() => setDrawerClaim(null)}
+        ticker={run?.ticker_symbol}
       />
     </div>
   );
