@@ -22,7 +22,7 @@ test.describe("Compliance disclaimers", () => {
   });
 
   test("sidebar disclaimer visible on watchlists and alerts", async ({ page }) => {
-    for (const path of ["/watchlists", "/alerts"]) {
+    for (const path of ["/watchlists", "/alerts", "/journal", "/pricing"]) {
       await page.goto(path);
       await expect(page.getByTestId("compliance-disclaimer")).toBeVisible();
       await expect(page.getByTestId("compliance-disclaimer")).toHaveText(disclaimer);

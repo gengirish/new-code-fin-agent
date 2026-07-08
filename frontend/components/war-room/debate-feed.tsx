@@ -37,7 +37,7 @@ export function DebateFeed({ events, className }: DebateFeedProps) {
   );
 
   return (
-    <Panel padding={false} className={cn("overflow-hidden", className)}>
+    <Panel padding={false} className={cn("overflow-hidden", className)} data-testid="debate-feed">
       <div className="border-b border-border/60 px-5 py-4">
         <h2 className="font-display text-lg font-medium">Debate floor</h2>
         <p className="text-sm text-muted-foreground">Bull, bear, and risk committee</p>
@@ -51,6 +51,7 @@ export function DebateFeed({ events, className }: DebateFeedProps) {
           debateSteps.map((item, i) => (
             <li
               key={item.id ?? `debate-${i}`}
+              data-testid="debate-feed-item"
               className="rounded-lg border border-border/50 bg-background/60 px-4 py-3"
             >
               <p

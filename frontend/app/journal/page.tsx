@@ -43,14 +43,14 @@ function CalibrationChart({ calibration }: { calibration: Calibration | null | u
 
   if (horizons.length === 0) {
     return (
-      <Panel className="animate-in animate-in-delay-1">
+      <Panel className="animate-in animate-in-delay-1" data-testid="journal-calibration">
         <p className="text-sm text-muted-foreground">No horizon calibration data yet.</p>
       </Panel>
     );
   }
 
   return (
-    <Panel className="animate-in animate-in-delay-1">
+    <Panel className="animate-in animate-in-delay-1" data-testid="journal-calibration">
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h2 className="font-display text-lg font-medium">Calibration by horizon</h2>

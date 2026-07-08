@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export class RunDetailPage {
   readonly status: Locator;
@@ -7,6 +7,14 @@ export class RunDetailPage {
   readonly conviction: Locator;
   readonly agentSteps: Locator;
   readonly trustClaims: Locator;
+  readonly debateFeed: Locator;
+  readonly debateItems: Locator;
+  readonly pmDecision: Locator;
+  readonly shipButton: Locator;
+  readonly shipDone: Locator;
+  readonly generateReportButton: Locator;
+  readonly downloadReportLink: Locator;
+  readonly provenanceDrawer: Locator;
 
   constructor(readonly page: Page) {
     this.status = page.getByTestId("run-status");
@@ -15,9 +23,43 @@ export class RunDetailPage {
     this.conviction = page.getByTestId("run-conviction");
     this.agentSteps = page.getByTestId("agent-step-item");
     this.trustClaims = page.getByTestId("trust-claim-item");
+    this.debateFeed = page.getByTestId("debate-feed");
+    this.debateItems = page.getByTestId("debate-feed-item");
+    this.pmDecision = page.getByTestId("pm-decision-card");
+    this.shipButton = page.getByTestId("shipped-to-ic-button");
+    this.shipDone = page.getByTestId("shipped-to-ic-done");
+    this.generateReportButton = page.getByTestId("generate-report-button");
+    this.downloadReportLink = page.getByTestId("download-report-link");
+    this.provenanceDrawer = page.getByTestId("provenance-drawer");
   }
 
   async waitForCompleted(timeoutMs = 90_000) {
     await this.status.filter({ hasText: /completed/i }).waitFor({ timeout: timeoutMs });
+  }
+
+  async waitForShipReady(timeoutMs = 20_000) {
+    await expect(this.shipButton).toBeEnabled({ timeout: timeoutMs });
+  }
+
+  async shipToIc(destination: "ic" | "client" | "internal" = "ic") {
+    await this.waitForShipReady();
+    if (destination !== "ic") {
+      await this.page.getByLabel("Ship destination").selectOption(destination);
+    }
+    await this.shipButton.click();
+    await expect(this.shipDone).toBeVisible();
+    await expect(this.shipDone).toContainText(/Marked shipped/i);
+  }
+
+  async generateReport() {
+    await this.generateReportButton.click();
+    await expect(this.generateReportButton).toHaveText(/Report ready/i, { timeout: 30_000 });
+    await expect(this.downloadReportLink).toBeVisible();
+  }
+
+  async openProvenanceForFirstClaim() {
+    const firstClaim = this.trustClaims.first();
+    await firstClaim.click();
+    await expect(this.provenanceDrawer).toBeVisible();
   }
 }

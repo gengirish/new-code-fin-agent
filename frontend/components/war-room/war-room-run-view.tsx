@@ -252,6 +252,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
                 href={report.download_url}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-testid="download-report-link"
                 onClick={() =>
                   trackReportDownloaded({
                     run_id: runId,
@@ -266,6 +267,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
             )}
             <Button
               variant="secondary"
+              data-testid="generate-report-button"
               disabled={reportMutation.isPending || !!report}
               onClick={() => {
                 const ticker = run?.ticker_symbol;

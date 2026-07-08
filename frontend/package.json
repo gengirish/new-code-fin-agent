@@ -8,8 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "test:e2e": "playwright test --config=e2e/playwright.config.ts",
-    "test:e2e:smoke": "playwright test --config=e2e/playwright.config.ts e2e/specs/smoke.spec.ts e2e/specs/compliance.spec.ts e2e/specs/navigation.spec.ts e2e/specs/alerts.spec.ts e2e/specs/pricing.spec.ts e2e/specs/watchlists.spec.ts e2e/specs/settings.spec.ts",
-    "test:e2e:journey": "playwright test --config=e2e/playwright.config.ts e2e/specs/war-room.spec.ts e2e/specs/journal-flywheel.spec.ts",
+    "test:e2e:smoke": "playwright test --config=e2e/playwright.config.ts e2e/specs/smoke.spec.ts e2e/specs/compliance.spec.ts e2e/specs/navigation.spec.ts e2e/specs/home-marketing.spec.ts e2e/specs/alerts.spec.ts e2e/specs/pricing.spec.ts e2e/specs/watchlists.spec.ts e2e/specs/settings.spec.ts",
+    "test:e2e:journey": "playwright test --config=e2e/playwright.config.ts e2e/specs/war-room.spec.ts e2e/specs/war-room-completion.spec.ts e2e/specs/journal-flywheel.spec.ts e2e/specs/journal-depth.spec.ts",
     "test:e2e:ui": "playwright test --config=e2e/playwright.config.ts --ui"
   },
   "dependencies": {
