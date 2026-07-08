@@ -3,6 +3,7 @@ import type {
   Alert,
   AlertsListResult,
   AnalysisRun,
+  AnalysisRunListResponse,
   ApiError,
   AuthMe,
   BillingUsage,
@@ -17,6 +18,7 @@ import type {
   DecisionListResponse,
   EvidenceItem,
   Report,
+  RunEvent,
   Watchlist,
   WatchlistItem,
 } from "./types";
@@ -135,6 +137,21 @@ export async function createAnalysisRun(ticker: string): Promise<{ run_id: strin
 
 export async function getAnalysisRun(runId: string): Promise<AnalysisRun> {
   return apiFetch(`/api/v1/analysis/runs/${runId}`);
+}
+
+export async function listAnalysisRuns(params?: {
+  limit?: number;
+  offset?: number;
+}): Promise<AnalysisRunListResponse> {
+  const search = new URLSearchParams();
+  if (params?.limit != null) search.set("limit", String(params.limit));
+  if (params?.offset != null) search.set("offset", String(params.offset));
+  const qs = search.toString();
+  return apiFetch(`/api/v1/analysis/runs${qs ? `?${qs}` : ""}`);
+}
+
+export async function getAnalysisRunTimeline(runId: string): Promise<RunEvent[]> {
+  return apiFetch(`/api/v1/analysis/runs/${runId}/timeline`);
 }
 
 export async function getAnalysisRunClaims(runId: string): Promise<Claim[]> {

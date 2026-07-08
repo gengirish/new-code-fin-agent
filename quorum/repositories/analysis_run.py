@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.models import AnalysisRun
@@ -63,6 +63,12 @@ class AnalysisRunRepository:
             run.completed_at = datetime.now(UTC)
         await session.flush()
         return run
+
+    async def count_for_org(self, session: AsyncSession, org_id: UUID) -> int:
+        result = await session.execute(
+            select(func.count()).select_from(AnalysisRun).where(AnalysisRun.org_id == org_id)
+        )
+        return int(result.scalar_one())
 
     async def list_for_org(
         self,

@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.models import AgentStep
@@ -32,3 +33,11 @@ class AgentStepRepository:
         session.add(step)
         await session.flush()
         return step
+
+    async def list_by_run(self, session: AsyncSession, run_id: UUID) -> list[AgentStep]:
+        result = await session.execute(
+            select(AgentStep)
+            .where(AgentStep.analysis_run_id == run_id)
+            .order_by(AgentStep.step_order)
+        )
+        return list(result.scalars().all())

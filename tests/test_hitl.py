@@ -109,6 +109,44 @@ async def test_stream_graph_marks_interrupt_when_next_pending() -> None:
 
 
 @pytest.mark.asyncio
+async def test_stream_graph_skips_interrupt_tuple_chunk() -> None:
+    service = AnalysisService()
+    org_id = uuid4()
+    run_id = uuid4()
+
+    mock_graph = MagicMock()
+
+    async def fake_astream(*_args: Any, **_kwargs: Any):
+        yield {"risk_neutral": {"current_agent": "risk_neutral"}}
+        yield {"__interrupt__": (object(),)}
+
+    mock_graph.astream = fake_astream
+    snapshot = MagicMock()
+    snapshot.next = ("portfolio_manager",)
+    snapshot.values = {"ticker": "MSFT", "current_agent": "risk_neutral"}
+    mock_graph.aget_state = AsyncMock(return_value=snapshot)
+
+    session = AsyncMock()
+    service._persistence.persist_node_update = AsyncMock()
+
+    result = await service._stream_graph(
+        session=session,
+        graph=mock_graph,
+        graph_config={"configurable": {"thread_id": str(run_id)}},
+        org_id=org_id,
+        run_id=run_id,
+        initial_state={"ticker": "MSFT"},
+        redis_client=None,
+        step_order=0,
+        stop_at_interrupt=True,
+    )
+
+    service._persistence.persist_node_update.assert_awaited_once()
+    assert result["_interrupted"] is True
+    assert result["_pending_nodes"] == ["portfolio_manager"]
+
+
+@pytest.mark.asyncio
 async def test_resume_run_rejects_non_awaiting_status() -> None:
     service = AnalysisService()
     org_id = uuid4()

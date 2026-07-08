@@ -205,6 +205,84 @@ class AnalysisService:
             return None
         return run
 
+    async def list_runs(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        await set_org_context(session, org_id)
+        total = await self._run_repo.count_for_org(session, org_id)
+        runs = await self._run_repo.list_for_org(session, org_id, limit=limit, offset=offset)
+        return {"items": runs, "total": total, "limit": limit, "offset": offset}
+
+    async def get_run_timeline(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        run_id: UUID,
+    ) -> list[dict[str, Any]] | None:
+        """Reconstruct War Room stream events from persisted agent steps and debates."""
+        await set_org_context(session, org_id)
+        run = await self._run_repo.get_by_id(session, run_id)
+        if run is None or run.org_id != org_id:
+            return None
+
+        steps = await self._step_repo.list_by_run(session, run_id)
+        debates = await self._debate_repo.list_by_run(session, run_id)
+        events: list[dict[str, Any]] = []
+
+        for step in steps:
+            events.append(
+                {
+                    "id": str(step.id),
+                    "type": "agent_step",
+                    "agent": step.agent_name,
+                    "step_order": step.step_order,
+                    "status": step.status,
+                }
+            )
+
+        for row in debates:
+            events.append(
+                {
+                    "id": str(row.id),
+                    "type": "debate",
+                    "agent": row.speaker,
+                    "round": row.round,
+                    "transcript": row.content,
+                }
+            )
+
+        if run.status == "completed":
+            events.append(
+                {
+                    "type": "run_complete",
+                    "status": "completed",
+                    "conviction": run.conviction,
+                }
+            )
+        elif run.status == "failed":
+            events.append(
+                {
+                    "type": "run_failed",
+                    "status": "failed",
+                    "error": run.error_message,
+                }
+            )
+        elif run.status == "awaiting_review":
+            events.append(
+                {
+                    "type": "awaiting_review",
+                    "run_id": str(run_id),
+                    "status": run.status,
+                }
+            )
+
+        return events
+
     async def list_claims(
         self,
         session: AsyncSession,
@@ -324,7 +402,14 @@ class AnalysisService:
                 config=graph_config,
                 stream_mode="updates",
             ):
+                if isinstance(chunk, tuple) and len(chunk) == 2:
+                    chunk = chunk[1]
+                if not isinstance(chunk, dict):
+                    continue
+
                 for node_name, update in chunk.items():
+                    if node_name == "__interrupt__" or not isinstance(update, dict):
+                        continue
                     step_order += 1
                     await self._persistence.persist_node_update(
                         session,

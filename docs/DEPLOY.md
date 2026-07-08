@@ -70,13 +70,23 @@ Health check: `GET https://<api-host>/api/v1/health` → `db: up`, `redis: up`.
 
 ## 4. Vercel (frontend)
 
+**Root directory (required).** The Next.js app lives in `frontend/`, not the repo root. If this is wrong, the build fails with:
+
+`ENOENT: no such file or directory, open '/vercel/path0/package.json'`
+
+1. Vercel Dashboard → your project → **Settings** → **General**
+2. **Root Directory** → set to `frontend` → Save
+3. Redeploy (Deployments → ⋯ → Redeploy)
+
+When linking from CLI, run `vercel link` from inside `frontend/` so the root directory is set automatically.
+
 ```bash
 cd frontend
 vercel link
 vercel env pull .env.local
 ```
 
-Set in Vercel project settings:
+Set in Vercel project settings (Environment Variables):
 
 | Variable | Value |
 |----------|-------|

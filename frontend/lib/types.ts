@@ -10,6 +10,13 @@ export interface AnalysisRun {
   completed_at: string | null;
 }
 
+export interface AnalysisRunListResponse {
+  items: AnalysisRun[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export interface Claim {
   id: string;
   agent: string;

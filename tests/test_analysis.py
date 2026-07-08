@@ -137,3 +137,72 @@ async def test_post_analysis_run_creates_run_with_claims_and_evidence(
         assert claim["text"]
         assert claim["agent"]
         assert claim["evidence_ids"]
+
+
+@pytest.mark.asyncio
+async def test_list_analysis_runs_and_timeline(
+    async_client: AsyncClient,
+    session_factory: async_sessionmaker[AsyncSession],
+    org_a: Organization,
+    user_a: User,
+    user_a_clerk_sub: UUID,
+    membership_a: Membership,
+    ingestion_stub_env: None,
+    analysis_stub_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("QUORUM_INGESTION_STUB", "1")
+    monkeypatch.setattr(
+        "quorum.api.v1.ingestion.enqueue_ingestion_job",
+        AsyncMock(return_value=None),
+    )
+    monkeypatch.setattr(
+        "quorum.api.v1.analysis.enqueue_analysis_job",
+        AsyncMock(return_value=None),
+    )
+
+    headers = dev_auth_header(
+        org_a.id,
+        Role.ANALYST,
+        user_a.email,
+        user_id=user_a_clerk_sub,
+    )
+
+    ingestion_response = await async_client.post(
+        INGESTION_RUNS_PATH,
+        json={"ticker": "MSFT", "sources": ["yahoo_finance", "sec_edgar", "news"]},
+        headers=headers,
+    )
+    assert ingestion_response.status_code == 202
+    await ingest_ticker_task(
+        {},
+        ingestion_response.json()["run_id"],
+        str(org_a.id),
+        "MSFT",
+        ["yahoo_finance", "sec_edgar", "news"],
+    )
+
+    create_response = await async_client.post(
+        ANALYSIS_RUNS_PATH,
+        json={"ticker": "MSFT"},
+        headers=headers,
+    )
+    assert create_response.status_code == 202
+    run_id = create_response.json()["run_id"]
+    await run_analysis_task({}, run_id, str(org_a.id), "MSFT")
+
+    list_response = await async_client.get(ANALYSIS_RUNS_PATH, headers=headers)
+    assert list_response.status_code == 200
+    list_body = list_response.json()
+    assert list_body["total"] >= 1
+    assert any(item["id"] == run_id for item in list_body["items"])
+
+    timeline_response = await async_client.get(
+        f"{ANALYSIS_RUNS_PATH}/{run_id}/timeline",
+        headers=headers,
+    )
+    assert timeline_response.status_code == 200
+    timeline = timeline_response.json()
+    assert any(event["type"] == "agent_step" for event in timeline)
+    assert any(event["type"] == "debate" for event in timeline)
+    assert timeline[-1]["type"] == "run_complete"

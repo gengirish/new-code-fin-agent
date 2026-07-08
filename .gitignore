@@ -35,3 +35,6 @@ postgres_data/
 # Node
 frontend/node_modules/
 frontend/.next/
+
+.vercel
+.env*.local

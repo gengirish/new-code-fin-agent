@@ -1,4 +1,5 @@
 import { CreateRunForm } from "@/components/war-room/create-run-form";
+import { PreviousRunsList } from "@/components/war-room/previous-runs-list";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 
@@ -32,6 +33,8 @@ export default function WarRoomPage() {
           </ul>
         </Panel>
       </div>
+
+      <PreviousRunsList />
     </div>
   );
 }

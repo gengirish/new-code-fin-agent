@@ -4,7 +4,7 @@ from uuid import UUID
 
 from arq import create_pool
 from arq.connections import RedisSettings
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select
@@ -19,6 +19,11 @@ from quorum.infra.run_stream import run_stream as sse_run_stream
 from quorum.services.analysis_service import AnalysisService
 
 router = APIRouter(prefix="/analysis", tags=["analysis"])
+
+ViewerOrAbove = Annotated[
+    OrgContext,
+    Depends(require_role(Role.VIEWER, Role.ANALYST, Role.MANAGER, Role.ADMIN)),
+]
 
 AnalystOrAbove = Annotated[
     OrgContext,
@@ -46,6 +51,27 @@ class AnalysisRunResponse(BaseModel):
     error_message: str | None = None
     started_at: datetime
     completed_at: datetime | None
+
+
+class AnalysisRunListResponse(BaseModel):
+    items: list[AnalysisRunResponse]
+    total: int
+    limit: int
+    offset: int
+
+
+class RunTimelineEventResponse(BaseModel):
+    id: str | None = None
+    type: str
+    agent: str | None = None
+    step_order: int | None = None
+    status: str | None = None
+    conviction: float | None = None
+    error: str | None = None
+    transcript: str | None = None
+    round: int | None = None
+    run_id: str | None = None
+    pending_nodes: list[str] | None = None
 
 
 class ClaimResponse(BaseModel):
@@ -129,6 +155,23 @@ async def create_analysis_run(
     return CreateAnalysisRunResponse(run_id=run_id)
 
 
+@router.get("/runs", response_model=AnalysisRunListResponse)
+async def list_analysis_runs(
+    org: ViewerOrAbove,
+    db: DbSession,
+    service: Annotated[AnalysisService, Depends(_get_analysis_service)],
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> AnalysisRunListResponse:
+    result = await service.list_runs(db, org.org_id, limit=limit, offset=offset)
+    return AnalysisRunListResponse(
+        items=[AnalysisRunResponse.model_validate(run) for run in result["items"]],
+        total=result["total"],
+        limit=result["limit"],
+        offset=result["offset"],
+    )
+
+
 @router.get("/runs/{run_id}", response_model=AnalysisRunResponse)
 async def get_analysis_run(
     run_id: UUID,
@@ -166,6 +209,19 @@ async def list_analysis_run_claims(
         )
         for claim in claims
     ]
+
+
+@router.get("/runs/{run_id}/timeline", response_model=list[RunTimelineEventResponse])
+async def get_analysis_run_timeline(
+    run_id: UUID,
+    org: ViewerOrAbove,
+    db: DbSession,
+    service: Annotated[AnalysisService, Depends(_get_analysis_service)],
+) -> list[RunTimelineEventResponse]:
+    events = await service.get_run_timeline(db, org.org_id, run_id)
+    if events is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis run not found")
+    return [RunTimelineEventResponse.model_validate(event) for event in events]
 
 
 @router.get("/runs/{run_id}/stream")

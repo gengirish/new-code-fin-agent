@@ -63,6 +63,8 @@ def parse_debate_rounds(raw: Any) -> list[DebateRound]:
 
 
 def serialize_update(update: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(update, dict):
+        return {}
     return {key: serialize_value(value) for key, value in update.items()}
 
 

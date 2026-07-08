@@ -20,6 +20,7 @@ import {
   generateReport,
   getAnalysisRun,
   getAnalysisRunClaims,
+  getAnalysisRunTimeline,
   getJournalDecisions,
 } from "@/lib/api";
 import { useRunStream } from "@/hooks/use-run-stream";
@@ -31,7 +32,7 @@ import {
   trackReportDownloaded,
   trackReportGenerated,
 } from "@/lib/analytics";
-import type { Claim, Report } from "@/lib/types";
+import type { Claim, Report, RunEvent } from "@/lib/types";
 import { RUN_STATUS_PILL_STYLES } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -81,6 +82,16 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
     enabled: !!runQuery.data,
   });
 
+  const timelineQuery = useQuery({
+    queryKey: ["analysis-run-timeline", runId],
+    queryFn: () => getAnalysisRunTimeline(runId),
+    enabled:
+      !!runQuery.data &&
+      (runQuery.data.status === "completed" ||
+        runQuery.data.status === "failed" ||
+        runQuery.data.status === "awaiting_review"),
+  });
+
   const journalQuery = useQuery({
     queryKey: ["journal-decisions"],
     queryFn: getJournalDecisions,
@@ -93,12 +104,19 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
   });
 
   const run = runQuery.data;
-  const completeEvent = events.find((e) => e.type === "run_complete");
-  const failedEvent = events.find((e) => e.type === "run_failed");
-  const conviction = completeEvent?.conviction ?? run?.conviction ?? null;
   const isStub = run?.mode === "stub";
   const isTerminal = run?.status === "completed" || run?.status === "failed";
   const isAwaitingReview = run?.status === "awaiting_review";
+
+  const displayEvents = useMemo((): RunEvent[] => {
+    if (!isTerminal && !isAwaitingReview) return events;
+    if (events.length > 0) return events;
+    return timelineQuery.data ?? [];
+  }, [events, timelineQuery.data, isTerminal, isAwaitingReview]);
+
+  const completeEvent = displayEvents.find((e) => e.type === "run_complete");
+  const failedEvent = displayEvents.find((e) => e.type === "run_failed");
+  const conviction = completeEvent?.conviction ?? run?.conviction ?? null;
 
   useEffect(() => {
     const awaitingEvent = events.find((e) => e.type === "awaiting_review");
@@ -121,6 +139,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
       return;
     }
     completedTracked.current = true;
+    void queryClient.invalidateQueries({ queryKey: ["analysis-runs"] });
     trackAnalysisRunCompleted({
       run_id: runId,
       ticker: run.ticker_symbol,
@@ -130,7 +149,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
       cost_usd: run.cost_usd,
       claim_count: claimsQuery.data?.length ?? 0,
     });
-  }, [run, runId, claimsQuery.data]);
+  }, [run, runId, claimsQuery.data, queryClient]);
 
   function handleClaimSelect(claim: Claim) {
     setDrawerClaim(claim);
@@ -211,7 +230,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
         <PmDecisionCard
           run={run}
           claims={claimsQuery.data ?? []}
-          events={events}
+          events={displayEvents}
           journalDecision={journalDecision}
         />
       )}
@@ -304,8 +323,8 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
-          <AgentStepFeed events={events} />
-          <DebateFeed events={events} />
+          <AgentStepFeed events={displayEvents} />
+          <DebateFeed events={displayEvents} />
         </div>
         <TrustPanel
           claims={claimsQuery.data ?? []}
