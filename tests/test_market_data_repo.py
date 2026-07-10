@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -17,6 +18,36 @@ class TestOutcomeHorizons:
         assert OUTCOME_HORIZON_DAYS["1w"] == 7
         assert OUTCOME_HORIZON_DAYS["1m"] == 30
         assert OUTCOME_HORIZON_DAYS["3m"] == 90
+
+
+@pytest.mark.asyncio
+async def test_bulk_insert_social_uses_executemany_not_orm_values() -> None:
+    repo = MarketDataRepository()
+    session = AsyncMock()
+    session.execute = AsyncMock(return_value=SimpleNamespace(rowcount=1))
+    session.flush = AsyncMock()
+    org_id = "00000000-0000-0000-0000-000000000001"
+    rows = [
+        {
+            "org_id": org_id,
+            "ticker_symbol": "MSFT",
+            "platform": "stocktwits",
+            "post_id": "abc",
+            "content": "hello",
+            "posted_at": None,
+            "metadata": {},
+        }
+    ]
+
+    count = await repo.bulk_insert_social(session, rows)
+
+    assert count == 1
+    session.execute.assert_awaited_once()
+    stmt, params = session.execute.await_args.args
+    assert params == [repo._social_values(rows[0])]
+    compiled = str(stmt.compile(compile_kwargs={"literal_binds": True}))
+    assert "social_posts" in compiled
+    assert "ON CONFLICT" in compiled.upper()
 
 
 @pytest.mark.asyncio

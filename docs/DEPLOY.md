@@ -14,13 +14,14 @@ Vercel (Next.js)  →  Fly API (new-code-fin-api)  →  Neon Postgres
 
 Set on **both** `new-code-fin-api` and `quorum-worker` unless noted.
 
-| Variable | Required | Notes |
-|----------|----------|-------|
-| `DATABASE_URL` | yes | `postgresql+asyncpg://…@…neon.tech/…?sslmode=require` |
-| `REDIS_URL` | yes | **Write token** — see format below |
-| `CLERK_SECRET_KEY` | yes | API auth |
-| `CLERK_JWKS_URL` | yes | JWT verification |
-| `CORS_ORIGINS` | API only | e.g. `https://app.example.com` |
+| Variable | API | Worker | Notes |
+|----------|-----|--------|-------|
+| `DATABASE_URL` | yes | yes | `postgresql+asyncpg://…@…neon.tech/…?sslmode=require` |
+| `REDIS_URL` | yes | yes | **Write token** — see format below |
+| `GROQ_API_KEY` / LLM keys | yes | yes | Live mode; do **not** set `QUORUM_LLM_STUB` |
+| `CLERK_SECRET_KEY` | yes | no | API auth only — worker has no HTTP surface |
+| `CLERK_JWKS_URL` | yes | no | JWT verification (API) |
+| `CORS_ORIGINS` | yes | no | e.g. `https://app.example.com` |
 | `CRON_SECRET` | API only | Protects `/api/v1/internal/cron/*` |
 | `ALERT_WEBHOOK_URL` | optional | Slack/Discord webhook for thesis_changed alerts |
 | `R2_*` | optional | Report artifact storage |

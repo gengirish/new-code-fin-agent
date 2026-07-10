@@ -26,3 +26,18 @@ def test_production_validation_requires_clerk(monkeypatch: pytest.MonkeyPatch) -
     )
     with pytest.raises(RuntimeError, match="Clerk auth"):
         validate_production_settings(settings)
+
+
+@pytest.mark.unit
+def test_production_validation_worker_skips_clerk(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("QUORUM_LLM_STUB", raising=False)
+    monkeypatch.delenv("QUORUM_INGESTION_STUB", raising=False)
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    settings = Settings(
+        app_env="production",
+        clerk_secret_key=None,
+        cors_origins="",
+    )
+    validate_production_settings(settings, role="worker")

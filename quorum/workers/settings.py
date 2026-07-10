@@ -20,7 +20,7 @@ REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379")
 
 
 async def worker_startup(_ctx: dict) -> None:
-    validate_production_settings(get_settings())
+    validate_production_settings(get_settings(), role="worker")
 
 
 class WorkerSettings:

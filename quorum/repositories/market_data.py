@@ -36,11 +36,13 @@ class MarketDataRepository:
     ) -> int:
         if not rows:
             return 0
-        stmt = insert(SecFiling).values([self._sec_filing_values(row) for row in rows])
-        stmt = stmt.on_conflict_do_nothing(index_elements=["accession_no"])
-        result = await session.execute(stmt)
+        params = [self._sec_filing_values(row) for row in rows]
+        stmt = insert(SecFiling.__table__).on_conflict_do_nothing(
+            index_elements=["accession_no"]
+        )
+        result = await session.execute(stmt, params)
         await session.flush()
-        return result.rowcount or 0
+        return result.rowcount or len(params)
 
     async def bulk_insert_news(
         self,
@@ -49,11 +51,11 @@ class MarketDataRepository:
     ) -> int:
         if not rows:
             return 0
-        stmt = insert(NewsArticle).values([self._news_values(row) for row in rows])
-        stmt = stmt.on_conflict_do_nothing(index_elements=["url"])
-        result = await session.execute(stmt)
+        params = [self._news_values(row) for row in rows]
+        stmt = insert(NewsArticle.__table__).on_conflict_do_nothing(index_elements=["url"])
+        result = await session.execute(stmt, params)
         await session.flush()
-        return result.rowcount or 0
+        return result.rowcount or len(params)
 
     async def bulk_insert_social(
         self,
@@ -62,11 +64,13 @@ class MarketDataRepository:
     ) -> int:
         if not rows:
             return 0
-        stmt = insert(SocialPost).values([self._social_values(row) for row in rows])
-        stmt = stmt.on_conflict_do_nothing(constraint="uq_social_posts_platform_post_id")
-        result = await session.execute(stmt)
+        params = [self._social_values(row) for row in rows]
+        stmt = insert(SocialPost.__table__).on_conflict_do_nothing(
+            constraint="uq_social_posts_platform_post_id"
+        )
+        result = await session.execute(stmt, params)
         await session.flush()
-        return result.rowcount or 0
+        return result.rowcount or len(params)
 
     async def get_close_on_or_after(
         self,
