@@ -122,6 +122,9 @@ python scripts/preflight_production.py
 
 # Remote health (Fly API)
 python scripts/preflight_production.py --api-url https://new-code-fin-api.fly.dev
+
+# Playwright against deployed Vercel + Fly (public pages + API auth guards)
+cd frontend && npm run test:e2e:deployed
 ```
 
 Manual checklist:

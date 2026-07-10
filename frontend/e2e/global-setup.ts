@@ -2,10 +2,10 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
+import { DEPLOYED_API_URL, isDeployedTarget } from "./helpers/env";
+
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const E2E_ENV_PATH = path.join(REPO_ROOT, "frontend", ".env.e2e.local");
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-const HEALTH_URL = `${API_URL}/api/v1/health`;
 
 function loadE2eEnv(): void {
   if (!fs.existsSync(E2E_ENV_PATH)) {
@@ -29,13 +29,14 @@ function loadE2eEnv(): void {
   }
 }
 
-async function waitForHealth(timeoutMs = 90_000): Promise<void> {
+async function waitForHealth(apiUrl: string, timeoutMs = 90_000): Promise<void> {
+  const healthUrl = `${apiUrl}/api/v1/health`;
   const started = Date.now();
   let lastError = "unknown";
 
   while (Date.now() - started < timeoutMs) {
     try {
-      const res = await fetch(HEALTH_URL);
+      const res = await fetch(healthUrl);
       if (res.ok) {
         const body = (await res.json()) as { status?: string };
         if (body.status === "ok") {
@@ -51,11 +52,19 @@ async function waitForHealth(timeoutMs = 90_000): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 2_000));
   }
 
-  throw new Error(`API not healthy at ${HEALTH_URL} after ${timeoutMs}ms (${lastError})`);
+  throw new Error(`API not healthy at ${healthUrl} after ${timeoutMs}ms (${lastError})`);
 }
 
 export default async function globalSetup(): Promise<void> {
-  if (process.env.E2E_SKIP_PREPARE !== "1") {
+  const deployed = isDeployedTarget();
+  const apiUrl = deployed
+    ? DEPLOYED_API_URL
+    : (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000");
+
+  if (deployed) {
+    process.env.NEXT_PUBLIC_API_URL = apiUrl;
+    console.log(`[e2e] deployed target — API ${apiUrl}`);
+  } else if (process.env.E2E_SKIP_PREPARE !== "1") {
     execSync("python scripts/e2e_prepare.py --write-env", {
       cwd: REPO_ROOT,
       stdio: "inherit",
@@ -69,6 +78,6 @@ export default async function globalSetup(): Promise<void> {
   loadE2eEnv();
 
   if (process.env.E2E_SKIP_HEALTH_WAIT !== "1") {
-    await waitForHealth();
+    await waitForHealth(apiUrl);
   }
 }

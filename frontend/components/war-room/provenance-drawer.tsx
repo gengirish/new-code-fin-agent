@@ -43,10 +43,17 @@ function highlightContent(content: string, span: string | null) {
 
 function EvidenceCard({ item }: { item: EvidenceItem }) {
   return (
-    <div className="rounded-lg border border-border/60 bg-background/40 p-4">
+    <div
+      className="rounded-lg border border-border/60 bg-background/40 p-4"
+      data-testid="provenance-evidence-card"
+      data-source-type={item.source_type}
+    >
       <div className="flex items-center gap-2">
         <FileText className="h-4 w-4 text-accent" />
-        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <span
+          className="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+          data-testid="provenance-source-type"
+        >
           {formatSourceType(item.source_type)}
         </span>
       </div>
