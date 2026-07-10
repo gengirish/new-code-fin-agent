@@ -20,8 +20,8 @@ AnalystOrAbove = Annotated[
     Depends(require_role(Role.ANALYST, Role.MANAGER, Role.ADMIN)),
 ]
 
-DEFAULT_SOURCES = ["yahoo_finance", "sec_edgar", "news"]
-IngestionSourceName = Literal["yahoo_finance", "sec_edgar", "news"]
+DEFAULT_SOURCES = ["yahoo_finance", "sec_edgar", "news", "social"]
+IngestionSourceName = Literal["yahoo_finance", "sec_edgar", "news", "social"]
 
 
 class CreateIngestionRunRequest(BaseModel):

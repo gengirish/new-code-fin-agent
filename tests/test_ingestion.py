@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import pytest
+import httpx
 from httpx import AsyncClient
 from quorum.domain.enums import Role
 from quorum.domain.models import Membership, Organization, User
@@ -75,7 +76,7 @@ async def test_post_ingestion_run_creates_run_and_evidence(
 
     create_response = await async_client.post(
         RUNS_PATH,
-        json={"ticker": "AAPL", "sources": ["yahoo_finance", "sec_edgar", "news"]},
+        json={"ticker": "AAPL", "sources": ["yahoo_finance", "sec_edgar", "news", "social"]},
         headers=headers,
     )
 
@@ -95,7 +96,7 @@ async def test_post_ingestion_run_creates_run_and_evidence(
         run_id,
         str(org_a.id),
         "AAPL",
-        ["yahoo_finance", "sec_edgar", "news"],
+        ["yahoo_finance", "sec_edgar", "news", "social"],
     )
 
     status_response = await async_client.get(
@@ -119,6 +120,116 @@ async def test_post_ingestion_run_creates_run_and_evidence(
     for row in evidence_rows:
         assert row["source_ref"]
         assert row["span"]
+
+
+@pytest.mark.asyncio
+async def test_ingestion_includes_social_evidence(
+    async_client: AsyncClient,
+    session_factory: async_sessionmaker[AsyncSession],
+    org_a: Organization,
+    user_a: User,
+    user_a_clerk_sub: UUID,
+    membership_a: Membership,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Live social path with mocked Reddit + StockTwits HTTP responses."""
+    monkeypatch.delenv("QUORUM_INGESTION_STUB", raising=False)
+    monkeypatch.setattr(
+        "quorum.api.v1.ingestion.enqueue_ingestion_job",
+        AsyncMock(return_value=None),
+    )
+
+    reddit_payload = {
+        "data": {
+            "children": [
+                {
+                    "data": {
+                        "id": "live1",
+                        "title": "AAPL earnings beat",
+                        "subreddit": "stocks",
+                        "score": 50,
+                        "created_utc": 1_700_000_000,
+                        "url": "https://reddit.com/r/stocks/live1",
+                        "selftext": "details",
+                    }
+                }
+            ]
+        }
+    }
+    stocktwits_payload = {
+        "messages": [
+            {
+                "id": 42,
+                "body": "Bullish on AAPL",
+                "created_at": "2024-06-01T00:00:00Z",
+                "user": {"username": "trader1"},
+                "entities": {"sentiment": {"basic": "Bullish"}},
+            }
+        ]
+    }
+
+    class _FakeHttpResponse:
+        def __init__(self, json_data: object, status_code: int = 200) -> None:
+            self._json = json_data
+            self.status_code = status_code
+
+        def json(self) -> object:
+            return self._json
+
+        def raise_for_status(self) -> None:
+            if self.status_code >= 400:
+                raise httpx.HTTPStatusError(
+                    "error",
+                    request=httpx.Request("GET", "https://example.com"),
+                    response=httpx.Response(self.status_code),
+                )
+
+    async def _fake_get(self: object, url: str, **kwargs: object) -> _FakeHttpResponse:
+        if "reddit.com" in url:
+            return _FakeHttpResponse(reddit_payload)
+        if "stocktwits.com" in url:
+            return _FakeHttpResponse(stocktwits_payload)
+        raise AssertionError(f"unexpected URL: {url}")
+
+    monkeypatch.setattr(httpx.AsyncClient, "get", _fake_get)
+    monkeypatch.setattr(
+        "quorum.ingestion.social.asyncio.sleep",
+        AsyncMock(return_value=None),
+    )
+
+    headers = dev_auth_header(
+        org_a.id,
+        Role.ADMIN,
+        user_a.email,
+        user_id=user_a_clerk_sub,
+    )
+
+    create_response = await async_client.post(
+        RUNS_PATH,
+        json={"ticker": "AAPL", "sources": ["social"]},
+        headers=headers,
+    )
+    assert create_response.status_code == 202
+    run_id = create_response.json()["run_id"]
+
+    await ingest_ticker_task(
+        {},
+        run_id,
+        str(org_a.id),
+        "AAPL",
+        ["social"],
+    )
+
+    evidence_response = await async_client.get(
+        f"{RUNS_PATH}/{run_id}/evidence",
+        headers=headers,
+    )
+    assert evidence_response.status_code == 200
+    evidence_rows = evidence_response.json()
+    social_rows = [row for row in evidence_rows if row["source_type"] == "social"]
+    assert len(social_rows) >= 2
+    assert any("reddit" in row["source_ref"] for row in social_rows)
+    assert any("stocktwits" in row["source_ref"] for row in social_rows)
 
 
 @pytest.mark.asyncio

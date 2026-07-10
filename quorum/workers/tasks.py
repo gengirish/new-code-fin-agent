@@ -14,6 +14,7 @@ from quorum.infra.redis_client import get_redis
 from quorum.ingestion.news import NewsSource
 from quorum.ingestion.orchestrator import ResilientIngestionOrchestrator
 from quorum.ingestion.sec import SECEdgarSource
+from quorum.ingestion.social import SocialSource
 from quorum.ingestion.yahoo import YahooFinanceSource
 from quorum.repositories.ingestion_run import IngestionRunRepository
 from quorum.services.alert_service import AlertService
@@ -24,12 +25,17 @@ from quorum.services.watchlist_service import WatchlistService
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_SOURCES = ["yahoo_finance", "sec_edgar", "news"]
+DEFAULT_SOURCES = ["yahoo_finance", "sec_edgar", "news", "social"]
 
 
 def _build_orchestrator() -> ResilientIngestionOrchestrator:
     orchestrator = ResilientIngestionOrchestrator(settings=get_settings())
-    for source in (YahooFinanceSource(), SECEdgarSource(), NewsSource()):
+    for source in (
+        YahooFinanceSource(),
+        SECEdgarSource(),
+        NewsSource(),
+        SocialSource(),
+    ):
         orchestrator.register(source)
     return orchestrator
 
@@ -52,7 +58,7 @@ async def ingest_ticker_task(
     factory = get_session_factory(settings)
     run_uuid = UUID(run_id)
     org_uuid = UUID(org_id)
-    source_list = sources or ["yahoo_finance", "sec_edgar", "news"]
+    source_list = sources or list(DEFAULT_SOURCES)
     symbol = ticker.upper().strip()
 
     service = IngestionService(orchestrator=_build_orchestrator())

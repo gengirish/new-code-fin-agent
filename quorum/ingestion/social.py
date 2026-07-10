@@ -1,25 +1,201 @@
-"""Social sentiment ingestion — Phase 2 stub for Reddit and StockTwits."""
+"""Social sentiment ingestion — Reddit and StockTwits public APIs."""
 
 from __future__ import annotations
 
-from datetime import datetime
+import asyncio
+import logging
+from datetime import UTC, datetime
+from typing import Any
+
+import httpx
 
 from quorum.ingestion.base import (
     Source,
     SourceItem,
     SourceResult,
     deterministic_seed,
+    ingestion_stub_enabled,
     normalize_ticker,
     utc_now,
 )
 
+logger = logging.getLogger(__name__)
+
+_REDDIT_SEARCH_URL = "https://www.reddit.com/r/{sub}/search.json"
+_STOCKTWITS_STREAM_URL = "https://api.stocktwits.com/api/2/streams/symbol/{ticker}.json"
+_USER_AGENT = "Quorum/0.1 (research ingestion; contact@quorum.local)"
+_TIMEOUT_SECONDS = 8.0
 _REDDIT_SUBREDDITS = ("wallstreetbets", "stocks", "investing")
+_REDDIT_LIMIT = 15
+_STOCKTWITS_LIMIT = 20
+_EXCERPT_LEN = 240
+
+
+def _excerpt(text: str, max_len: int = _EXCERPT_LEN) -> str:
+    cleaned = (text or "").replace("\n", " ").strip()
+    return cleaned[:max_len] + "..." if len(cleaned) > max_len else cleaned
+
+
+def _utc_from_unix(value: int | float | None) -> datetime | None:
+    if value is None:
+        return None
+    try:
+        return datetime.fromtimestamp(float(value), tz=UTC)
+    except (TypeError, ValueError, OSError):
+        return None
+
+
+def _parse_datetime(value: str | int | float | datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=UTC)
+    if isinstance(value, (int, float)):
+        return _utc_from_unix(value)
+    text = str(value).strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = f"{text[:-1]}+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+    except ValueError:
+        return None
+
+
+def _since_passes(created: datetime | None, since: datetime | None) -> bool:
+    if since is None or created is None:
+        return True
+    since_utc = since if since.tzinfo else since.replace(tzinfo=UTC)
+    return created >= since_utc
+
+
+async def _fetch_reddit_subreddit(
+    client: httpx.AsyncClient,
+    ticker: str,
+    subreddit: str,
+    limit: int,
+) -> list[dict[str, Any]]:
+    params = {
+        "q": ticker,
+        "restrict_sr": "on",
+        "sort": "new",
+        "t": "week",
+        "limit": limit,
+    }
+    try:
+        response = await client.get(
+            _REDDIT_SEARCH_URL.format(sub=subreddit),
+            params=params,
+        )
+        if response.status_code == 429:
+            logger.warning("Reddit rate-limited (429) for r/%s · %s", subreddit, ticker)
+            return []
+        response.raise_for_status()
+        payload = response.json()
+    except (httpx.HTTPError, httpx.TimeoutException, ValueError) as exc:
+        logger.warning("Reddit fetch failed for r/%s · %s: %s", subreddit, ticker, exc)
+        return []
+
+    children = (payload.get("data") or {}).get("children") or []
+    posts: list[dict[str, Any]] = []
+    for child in children:
+        if not isinstance(child, dict):
+            continue
+        data = child.get("data") or {}
+        post_id = str(data.get("id") or data.get("name") or "")
+        created = _utc_from_unix(data.get("created_utc"))
+        posts.append(
+            {
+                "post_id": post_id or f"reddit-{data.get('created_utc')}",
+                "title": (data.get("title") or "").replace("\n", " ").strip(),
+                "subreddit": data.get("subreddit") or subreddit,
+                "score": data.get("score", 0),
+                "created_utc": data.get("created_utc"),
+                "created_at": created.isoformat() if created else None,
+                "url": data.get("url") or "",
+                "selftext_excerpt": _excerpt(data.get("selftext") or ""),
+            }
+        )
+    return posts
+
+
+async def fetch_reddit_posts(
+    client: httpx.AsyncClient,
+    ticker: str,
+    *,
+    limit: int = _REDDIT_LIMIT,
+) -> list[dict[str, Any]]:
+    if not ticker:
+        return []
+
+    posts: list[dict[str, Any]] = []
+    per_sub = max(1, limit // len(_REDDIT_SUBREDDITS) + 1)
+    for index, subreddit in enumerate(_REDDIT_SUBREDDITS):
+        if len(posts) >= limit:
+            break
+        if index > 0:
+            await asyncio.sleep(0.4)
+        posts.extend(await _fetch_reddit_subreddit(client, ticker, subreddit, per_sub))
+    return posts[:limit]
+
+
+async def fetch_stocktwits_messages(
+    client: httpx.AsyncClient,
+    ticker: str,
+    *,
+    limit: int = _STOCKTWITS_LIMIT,
+) -> list[dict[str, Any]]:
+    if not ticker:
+        return []
+
+    url = _STOCKTWITS_STREAM_URL.format(ticker=ticker.upper())
+    try:
+        response = await client.get(url)
+        if response.status_code == 429:
+            logger.warning("StockTwits rate-limited (429) for %s", ticker)
+            return []
+        response.raise_for_status()
+        data = response.json()
+    except (httpx.HTTPError, httpx.TimeoutException, ValueError) as exc:
+        logger.warning("StockTwits fetch failed for %s: %s", ticker, exc)
+        return []
+
+    messages = data.get("messages", []) if isinstance(data, dict) else []
+    if not isinstance(messages, list):
+        return []
+
+    out: list[dict[str, Any]] = []
+    for message in messages[:limit]:
+        if not isinstance(message, dict):
+            continue
+        user = message.get("user") or {}
+        entities = message.get("entities") or {}
+        sentiment_obj = entities.get("sentiment") or {}
+        sentiment = sentiment_obj.get("basic") if isinstance(sentiment_obj, dict) else None
+        if sentiment not in ("Bullish", "Bearish"):
+            sentiment = None
+        out.append(
+            {
+                "post_id": str(message.get("id") or ""),
+                "body": _excerpt(message.get("body") or "", max_len=280),
+                "sentiment": sentiment,
+                "created_at": message.get("created_at", ""),
+                "username": user.get("username", "?") if isinstance(user, dict) else "?",
+            }
+        )
+    return out
 
 
 class SocialSource(Source):
-    """Return labeled stub social posts shaped like Reddit and StockTwits payloads."""
+    """Fetch ticker-related social posts from Reddit and StockTwits."""
 
     source_type = "social"
+
+    def __init__(self, *, client: httpx.AsyncClient | None = None) -> None:
+        self._client = client
+        self._owns_client = client is None
 
     async def fetch(
         self,
@@ -28,16 +204,122 @@ class SocialSource(Source):
         since: datetime | None = None,
     ) -> SourceResult:
         symbol = normalize_ticker(ticker)
-        seed = deterministic_seed(symbol)
+        if ingestion_stub_enabled():
+            return self._stub_result(symbol)
+
+        client = self._client or httpx.AsyncClient(
+            timeout=_TIMEOUT_SECONDS,
+            headers={"User-Agent": _USER_AGENT, "Accept": "application/json"},
+        )
+        try:
+            reddit_posts, stocktwits_messages = await asyncio.gather(
+                fetch_reddit_posts(client, symbol),
+                fetch_stocktwits_messages(client, symbol),
+            )
+            items = self._normalize_posts(symbol, reddit_posts, since=since)
+            items.extend(self._normalize_messages(symbol, stocktwits_messages, since=since))
+            if not items:
+                return self._stub_result(symbol, reason="no_social_posts")
+            return SourceResult(
+                items=items,
+                fetched_at=utc_now(),
+                source_type=self.source_type,
+                stub=False,
+            )
+        except (httpx.HTTPError, httpx.TimeoutException) as exc:
+            logger.warning("Social fetch failed for %s, using stub: %s", symbol, exc)
+            return self._stub_result(symbol, reason="network_unavailable")
+        finally:
+            if self._owns_client and self._client is None:
+                await client.aclose()
+
+    def _normalize_posts(
+        self,
+        ticker: str,
+        posts: list[dict[str, Any]],
+        *,
+        since: datetime | None,
+    ) -> list[SourceItem]:
+        items: list[SourceItem] = []
+        for post in posts:
+            created = _parse_datetime(post.get("created_at") or post.get("created_utc"))
+            if not _since_passes(created, since):
+                continue
+            subreddit = post.get("subreddit") or "unknown"
+            post_id = post.get("post_id") or "unknown"
+            score = post.get("score", 0)
+            title = post.get("title") or f"Discussion about {ticker}"
+            excerpt = post.get("selftext_excerpt") or ""
+            content = f"{title}. {excerpt}".strip(". ")
+            items.append(
+                SourceItem(
+                    source_ref=f"reddit:{subreddit}:{post_id}",
+                    span=f"Reddit r/{subreddit} · score {score}",
+                    content=content,
+                    metadata={
+                        "platform": "reddit",
+                        "ticker": ticker,
+                        "post_id": post_id,
+                        "subreddit": subreddit,
+                        "title": title,
+                        "score": score,
+                        "created_utc": post.get("created_utc"),
+                        "created_at": post.get("created_at"),
+                        "posted_at": post.get("created_at"),
+                        "url": post.get("url") or "",
+                        "selftext_excerpt": excerpt,
+                        "stub": False,
+                    },
+                )
+            )
+        return items
+
+    def _normalize_messages(
+        self,
+        ticker: str,
+        messages: list[dict[str, Any]],
+        *,
+        since: datetime | None,
+    ) -> list[SourceItem]:
+        items: list[SourceItem] = []
+        for message in messages:
+            created = _parse_datetime(message.get("created_at"))
+            if not _since_passes(created, since):
+                continue
+            post_id = message.get("post_id") or "unknown"
+            sentiment = message.get("sentiment")
+            body = message.get("body") or ""
+            items.append(
+                SourceItem(
+                    source_ref=f"stocktwits:{ticker}:{post_id}",
+                    span=f"StockTwits · {sentiment or 'neutral'}",
+                    content=body,
+                    metadata={
+                        "platform": "stocktwits",
+                        "ticker": ticker,
+                        "post_id": post_id,
+                        "body": body,
+                        "sentiment": sentiment,
+                        "created_at": message.get("created_at"),
+                        "posted_at": message.get("created_at"),
+                        "username": message.get("username"),
+                        "stub": False,
+                    },
+                )
+            )
+        return items
+
+    def _stub_result(self, ticker: str, *, reason: str = "QUORUM_INGESTION_STUB") -> SourceResult:
+        seed = deterministic_seed(ticker)
         items: list[SourceItem] = []
 
         for index, subreddit in enumerate(_REDDIT_SUBREDDITS):
             score = (seed + index * 17) % 500
             post_id = f"stub{seed + index:06d}"
-            title = f"[STUB] Discussion thread about {symbol} in r/{subreddit}"
+            title = f"[STUB] Discussion thread about {ticker} in r/{subreddit}"
             excerpt = (
-                f"Synthetic Reddit post mentioning {symbol}. "
-                f"Score {score}. Phase 2 stub — not live social data."
+                f"Synthetic Reddit post mentioning {ticker}. "
+                f"Score {score}. Stub social data ({reason})."
             )
             items.append(
                 SourceItem(
@@ -46,15 +328,22 @@ class SocialSource(Source):
                     content=f"{title}. {excerpt}",
                     metadata={
                         "platform": "reddit",
-                        "ticker": symbol,
+                        "ticker": ticker,
+                        "post_id": post_id,
                         "subreddit": subreddit,
                         "title": title,
                         "score": score,
                         "created_utc": 1_700_000_000 + seed + index,
+                        "created_at": datetime.fromtimestamp(
+                            1_700_000_000 + seed + index, tz=UTC
+                        ).isoformat(),
+                        "posted_at": datetime.fromtimestamp(
+                            1_700_000_000 + seed + index, tz=UTC
+                        ).isoformat(),
                         "url": f"https://reddit.com/r/{subreddit}/comments/{post_id}",
                         "selftext_excerpt": excerpt,
                         "stub": True,
-                        "stub_reason": "phase2_social_stub",
+                        "stub_reason": reason,
                     },
                 )
             )
@@ -65,23 +354,25 @@ class SocialSource(Source):
             message_id = seed * 10 + index
             tone = "strong" if sentiment == "Bullish" else "mixed"
             body = (
-                f"[STUB] ${symbol} momentum looks {tone} "
-                f"heading into earnings. Phase 2 stub message."
+                f"[STUB] ${ticker} momentum looks {tone} "
+                f"heading into earnings. Stub message ({reason})."
             )
             items.append(
                 SourceItem(
-                    source_ref=f"stocktwits:{symbol}:{message_id}",
+                    source_ref=f"stocktwits:{ticker}:{message_id}",
                     span=f"StockTwits · {sentiment or 'neutral'} · STUB",
                     content=body,
                     metadata={
                         "platform": "stocktwits",
-                        "ticker": symbol,
+                        "ticker": ticker,
+                        "post_id": str(message_id),
                         "body": body,
                         "sentiment": sentiment,
                         "created_at": f"2024-{(seed % 12) + 1:02d}-{(index + 5):02d}T15:30:00Z",
+                        "posted_at": f"2024-{(seed % 12) + 1:02d}-{(index + 5):02d}T15:30:00Z",
                         "username": f"stub_user_{(seed + index) % 1000}",
                         "stub": True,
-                        "stub_reason": "phase2_social_stub",
+                        "stub_reason": reason,
                     },
                 )
             )
