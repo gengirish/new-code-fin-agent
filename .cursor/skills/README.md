@@ -16,6 +16,7 @@ Project-scoped skills for building **Quorum** — the AI research team for bouti
 | [quorum-salvage](quorum-salvage/SKILL.md) | Porting from reference projects |
 | [quorum-reports](quorum-reports/SKILL.md) | Cited HTML/PDF reports, R2 storage |
 | [quorum-evals](quorum-evals/SKILL.md) | CI eval harness, golden datasets |
+| [quorum-docs](quorum-docs/SKILL.md) | Documentation index, architecture notes, runbooks, status sync |
 
 ## Rules
 
@@ -23,6 +24,8 @@ See `.cursor/rules/` — `quorum-core.mdc` always applies.
 
 ## Reference docs
 
+- `docs/README.md` — documentation hub (layers, status, task index)
+- `docs/ARCHITECTURE.md` — modules, agent graph, trust layer
 - `MASTER_PROMPT.md` — product + architecture spec
 - `docs/REFERENCE_PROJECTS.md` — studied repos on disk
 - `docs/STACK.md` — technology choices

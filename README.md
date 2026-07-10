@@ -4,7 +4,7 @@ AI research team for boutique investment firms — defensible, auditable investm
 
 ## Status
 
-**Phase 3 complete** — LangGraph agents, Postgres checkpointer, Redis→SSE streaming.
+**Salvage A–E shipped** — multi-source ingestion, market adapter, credibility + contradictions in graph and War Room. Core platform Phases 0–6 live. Production: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ```bash
 docker compose up -d postgres redis
@@ -20,6 +20,8 @@ pytest tests/ -v
 
 | Doc | Purpose |
 |-----|---------|
+| [docs/README.md](docs/README.md) | **Documentation hub** — layers, status, task index |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modules, agent graph, trust layer |
 | [MASTER_PROMPT.md](MASTER_PROMPT.md) | Product spec + build prompt |
 | [AGENTS.md](AGENTS.md) | Agent onboarding guide |
 | [docs/STACK.md](docs/STACK.md) | Technology choices |

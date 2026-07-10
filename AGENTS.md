@@ -5,9 +5,11 @@
 ## Start here
 
 1. Read **`MASTER_PROMPT.md`** (Part 3 = build prompt, Part 4 = phases)
-2. Follow **`.cursor/rules/quorum-core.mdc`** (always on)
-3. Use **`.cursor/skills/`** for domain workflows
-4. Port logic via **`quorum-salvage`** — do not copy old project structure
+2. Read **`docs/README.md`** — documentation index and current status
+3. Follow **`.cursor/rules/quorum-core.mdc`** (always on)
+4. Use **`.cursor/skills/`** for domain workflows
+5. Port logic via **`quorum-salvage`** — do not copy old project structure
+6. Update docs via **`quorum-docs`** after phases or deploy changes ship
 
 ## Product one-liner
 
@@ -45,7 +47,7 @@ agents/ + workers/ (LangGraph + Arq) — never in request path for long runs
 | 7 | Evals + observability |
 | 8 | Deploy + compliance |
 
-**Current status:** Phase 0 not started — repo contains spec + agent tooling only.
+**Current status:** Phases 0–6 shipped; Salvage A–E complete (ingestion depth + trust layer). See `docs/README.md`.
 
 ## Key differentiators (must be first-class)
 

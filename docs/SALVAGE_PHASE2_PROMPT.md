@@ -363,11 +363,11 @@ Do NOT start Phase E until Phases A–D provide real evidence metadata for credi
 
 | Phase | Name | Status | Notes |
 |-------|------|--------|-------|
-| A | Live social ingestion | ⬜ Not started | Reddit + StockTwits; wire worker + API |
-| B | News breadth | ⬜ Not started | NewsAPI, NewsData, RSS fallbacks |
-| C | SEC depth | ⬜ Not started | Filing body spans, optional R2 |
-| D | Yahoo / technical adapter | ⬜ Not started | OHLCV, RSI/SMA, adapter.py |
-| E | Credibility + contradictions | ⬜ Not started | Biggest product gap |
+| A | Live social ingestion | ✅ Done | Reddit + StockTwits; worker + API |
+| B | News breadth | ✅ Done | NewsAPI → NewsData → RSS fallback |
+| C | SEC depth | ✅ Done | Citation-grade filing spans, optional R2 |
+| D | Yahoo / technical adapter | ✅ Done | OHLCV, RSI/SMA, adapter.py |
+| E | Credibility + contradictions | ✅ Done | Trust panel, confidence band, PM calibration |
 | F | Rating / schema utilities | ⬜ Not started | parse_rating, PMDecision |
 | G | Benchmark-aware outcomes | ⬜ Not started | benchmark_for(ticker) |
 | H | Risk math + eval backtest | ⬜ Optional | CI eval harness only |
