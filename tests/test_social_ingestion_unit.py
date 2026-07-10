@@ -164,13 +164,15 @@ async def test_social_source_since_filter(monkeypatch: pytest.MonkeyPatch) -> No
             _FakeResponse(_STOCKTWITS_PAYLOAD),
         ]
     )
-    since = datetime(2020, 1, 1, tzinfo=UTC)
+    # Reddit fixture is 2023-11-14; StockTwits is 2024-06-01 — cutoff keeps only StockTwits.
+    since = datetime(2024, 1, 1, tzinfo=UTC)
 
     with patch("quorum.ingestion.social.asyncio.sleep", new=AsyncMock()):
         result = await SocialSource(client=client).fetch("AAPL", since=since)
 
     assert result.stub is False
     assert len(result.items) == 2
+    assert all(item.metadata["platform"] == "stocktwits" for item in result.items)
 
 
 @pytest.mark.asyncio
