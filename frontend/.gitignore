@@ -6,3 +6,7 @@ tsconfig.tsbuildinfo
 
 # clerk configuration (can include secrets)
 /.clerk/
+
+# Serwist generated service worker
+public/sw*
+public/swe-worker*
