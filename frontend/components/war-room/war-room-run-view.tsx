@@ -17,6 +17,7 @@ import { ProvenanceDrawer } from "@/components/war-room/provenance-drawer";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import {
+  downloadReport,
   generateReport,
   getAnalysisRun,
   getAnalysisRunClaims,
@@ -63,6 +64,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
   );
   const [drawerClaim, setDrawerClaim] = useState<Claim | null>(null);
   const [report, setReport] = useState<Report | null>(null);
+  const [reportDownloadError, setReportDownloadError] = useState<string | null>(null);
   const completedTracked = useRef(false);
 
   const runQuery = useQuery({
@@ -267,22 +269,28 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {report && (
-              <a
-                href={report.download_url}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
                 data-testid="download-report-link"
-                onClick={() =>
-                  trackReportDownloaded({
-                    run_id: runId,
-                    ticker: run.ticker_symbol,
-                  })
-                }
+                onClick={async () => {
+                  setReportDownloadError(null);
+                  try {
+                    await downloadReport(report, run.ticker_symbol);
+                    trackReportDownloaded({
+                      run_id: runId,
+                      ticker: run.ticker_symbol,
+                    });
+                  } catch (error) {
+                    setReportDownloadError(
+                      error instanceof Error ? error.message : "Report download failed",
+                    );
+                  }
+                }}
                 className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline"
               >
                 <Download className="h-4 w-4" />
                 Download report
-              </a>
+              </button>
             )}
             <Button
               variant="secondary"
@@ -317,6 +325,9 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
                 ? reportMutation.error.message
                 : "Report generation failed"}
             </p>
+          )}
+          {reportDownloadError && (
+            <p className="w-full text-sm text-destructive">{reportDownloadError}</p>
           )}
         </Panel>
       )}

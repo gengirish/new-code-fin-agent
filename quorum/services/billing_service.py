@@ -164,4 +164,5 @@ class BillingService:
             "total_analysis_runs": analysis_runs,
             "records": records,
             "subscription": subscription,
+            "stub": not self._settings.stripe_secret_key,
         }

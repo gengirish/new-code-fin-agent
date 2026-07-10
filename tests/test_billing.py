@@ -74,6 +74,7 @@ async def test_get_usage_empty_org(
     assert body["total_analysis_runs"] == 0
     assert body["records"] == []
     assert body["subscription"] is None
+    assert body["stub"] is True
 
 
 @pytest.mark.asyncio

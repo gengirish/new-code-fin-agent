@@ -11,12 +11,14 @@ from quorum.api.middleware import ComplianceDisclaimerMiddleware
 from quorum.api.v1.router import router as v1_router
 from quorum.config import get_settings
 from quorum.infra.db import dispose_engine, get_engine
+from quorum.infra.production import validate_production_settings
 from quorum.infra.telemetry import init_telemetry
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    validate_production_settings(settings)
     init_telemetry(settings)
     get_engine(settings)
     await init_analysis_graph_runtime()

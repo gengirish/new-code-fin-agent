@@ -50,6 +50,16 @@ class Settings(BaseSettings):
     cron_secret: str | None = None
     alert_webhook_url: str | None = None
 
+    # When APP_ENV=production and DEMO_FAST_RUNS=1, analysis runs use one debate/risk round.
+    demo_fast_runs: bool = False
+
+    @field_validator("demo_fast_runs", mode="before")
+    @classmethod
+    def _coerce_demo_fast_runs(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip().lower() in {"1", "true", "yes", "on"}
+        return value
+
     @field_validator("api_port", mode="before")
     @classmethod
     def _coerce_port(cls, value: object) -> object:

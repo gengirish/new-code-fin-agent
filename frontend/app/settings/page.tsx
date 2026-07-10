@@ -9,6 +9,7 @@ import {
   Download,
   Key,
   Loader2,
+  Mail,
   Shield,
   Trash2,
 } from "lucide-react";
@@ -29,6 +30,11 @@ import {
   requestDataDeletion,
   syncAuthOrg,
 } from "@/lib/api";
+import {
+  BILLING_CONTACT_EMAIL,
+  isBillingStubResponse,
+  isBillingStubUsage,
+} from "@/lib/billing";
 
 function SettingsContent() {
   const { organization, isLoaded: orgLoaded } = useOrganization();
@@ -36,11 +42,12 @@ function SettingsContent() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteReason, setDeleteReason] = useState("");
   const [exportStatus, setExportStatus] = useState<string | null>(null);
-  const [billingNotice, setBillingNotice] = useState<string | null>(null);
+  const [checkoutSuccessNotice, setCheckoutSuccessNotice] = useState<string | null>(null);
+  const [checkoutStub, setCheckoutStub] = useState(false);
 
   useEffect(() => {
     if (searchParams.get("checkout") === "success") {
-      setBillingNotice("Checkout complete — your plan will update shortly.");
+      setCheckoutSuccessNotice("Checkout complete — your plan will update shortly.");
     }
   }, [searchParams]);
 
@@ -69,6 +76,9 @@ function SettingsContent() {
     retry: false,
   });
 
+  const billingUnavailable =
+    checkoutStub || isBillingStubUsage(billingQuery.data);
+
   useEffect(() => {
     if (!orgLoaded || !organization?.id) return;
     if (error instanceof ApiRequestError && error.status === 403) {
@@ -82,10 +92,8 @@ function SettingsContent() {
   const checkoutMutation = useMutation({
     mutationFn: () => createBillingCheckout("pro"),
     onSuccess: (data) => {
-      if (data.stub) {
-        setBillingNotice(
-          data.message ?? "Stripe is not configured — checkout is unavailable in this environment.",
-        );
+      if (isBillingStubResponse(data)) {
+        setCheckoutStub(true);
         return;
       }
       if (data.url) window.location.href = data.url;
@@ -131,9 +139,9 @@ function SettingsContent() {
       />
 
       <div className="space-y-4 animate-in animate-in-delay-1">
-        {billingNotice && (
+        {checkoutSuccessNotice && (
           <Panel className="border-success/30 bg-success/5">
-            <p className="text-sm text-success">{billingNotice}</p>
+            <p className="text-sm text-success">{checkoutSuccessNotice}</p>
           </Panel>
         )}
 
@@ -235,16 +243,33 @@ function SettingsContent() {
                     />
                   </div>
                   <div className="mt-4 flex flex-wrap gap-3">
-                    <Button
-                      disabled={checkoutMutation.isPending}
-                      onClick={() => checkoutMutation.mutate()}
-                    >
-                      {checkoutMutation.isPending ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        "Upgrade to Pro"
-                      )}
-                    </Button>
+                    {billingUnavailable ? (
+                      <a
+                        href={`mailto:${BILLING_CONTACT_EMAIL}?subject=Pro%20plan%20inquiry`}
+                        data-testid="settings-contact-billing"
+                      >
+                        <Button variant="secondary">
+                          <Mail className="h-4 w-4" />
+                          Contact us
+                        </Button>
+                      </a>
+                    ) : (
+                      <Button
+                        disabled={checkoutMutation.isPending}
+                        onClick={() => checkoutMutation.mutate()}
+                      >
+                        {checkoutMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          "Upgrade to Pro"
+                        )}
+                      </Button>
+                    )}
+                    {billingUnavailable && (
+                      <p className="w-full text-xs text-muted-foreground">
+                        Self-serve checkout is unavailable in this environment — email us to upgrade.
+                      </p>
+                    )}
                     {checkoutMutation.isError && (
                       <p className="w-full text-xs text-destructive">
                         {checkoutMutation.error instanceof Error

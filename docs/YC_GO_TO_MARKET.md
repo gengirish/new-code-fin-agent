@@ -71,16 +71,23 @@ unset QUORUM_LLM_STUB QUORUM_INGESTION_STUB
 # Set real LLM keys in .env
 
 alembic upgrade head
+python scripts/seed_dev.py
+python scripts/seed_demo_journal.py   # flywheel slide: 3 prior decisions + outcomes
 # Start API + worker + frontend per README / docs/DEPLOY.md
 ```
+
+**Production demo URL:** deploy latest API + worker first (includes HITL `__interrupt__` stream fix — runs pause at PM, resume in War Room). Set `DEMO_FAST_RUNS=1` on API and worker for ~2× faster live runs.
 
 Checklist:
 
 - [ ] `QUORUM_LLM_STUB` unset — no stub banner in demo
+- [ ] Latest API + worker deployed (HITL interrupt fix on both)
+- [ ] Production demos: `DEMO_FAST_RUNS=1` on API + worker (optional, ~2× faster)
 - [ ] Clerk org selected in sidebar
 - [ ] PostHog key set (`NEXT_PUBLIC_POSTHOG_KEY`) for metrics
 - [ ] Browser zoom 100%, dark mode, sidebar collapsed on War Room run page
-- [ ] Optional: 2–3 prior journal entries with outcomes for flywheel slide
+- [ ] Journal seeded: `python scripts/seed_demo_journal.py` (or 2–3 real prior entries)
+- [ ] Report download: `R2_*` secrets set on API; **Generate report** first, then **Download** (opens signed URL in new tab)
 
 ### Recording script
 
@@ -91,7 +98,7 @@ Checklist:
 | 0:20 | War Room streaming | "Four analysts gather evidence. Bull and bear debate. Risk committee pushes back." |
 | 0:45 | PM decision card appears | "Portfolio manager decides with explicit conviction and recorded dissent." |
 | 0:50 | Click a claim → provenance drawer | "Every sentence is clickable — here's the exact evidence ref." |
-| 1:00 | Generate report → Download | "One-click cited report for the IC deck." |
+| 1:00 | Generate report → Download | "One-click cited report for the IC deck." (Generate first; Download opens R2 signed URL — requires `R2_*` on API) |
 | 1:05 | Mark shipped → IC | "Analyst marks it shipped — we track adoption, not just generation." |
 | 1:10 | Journal → calibration chart | "Every call is measured against outcomes. Hit-rate improves over time." |
 | 1:20 | End | "Four minutes. Manual process: half a day. And it's auditable." |

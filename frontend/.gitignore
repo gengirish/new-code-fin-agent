@@ -2,6 +2,7 @@
 .env*.local
 playwright-report/
 test-results/
+tsconfig.tsbuildinfo
 
 # clerk configuration (can include secrets)
 /.clerk/

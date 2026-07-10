@@ -51,6 +51,7 @@ class UsageSummaryResponse(BaseModel):
     total_analysis_runs: int
     records: list[UsageRecordResponse]
     subscription: SubscriptionResponse | None
+    stub: bool = False
 
 
 def _get_billing_service() -> BillingService:
@@ -81,6 +82,7 @@ async def get_usage(
         subscription=SubscriptionResponse.model_validate(subscription)
         if subscription is not None
         else None,
+        stub=bool(summary.get("stub", False)),
     )
 
 

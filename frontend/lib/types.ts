@@ -237,6 +237,7 @@ export interface BillingUsage {
   total_analysis_runs: number;
   records: UsageRecord[];
   subscription: Subscription | null;
+  stub?: boolean;
 }
 
 export interface CheckoutResponse {

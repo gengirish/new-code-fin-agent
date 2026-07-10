@@ -24,6 +24,7 @@ from quorum.repositories.claim import ClaimRepository
 from quorum.repositories.debate import DebateRepository
 from quorum.repositories.evidence import EvidenceRepository
 from quorum.services.analysis_helpers import (
+    apply_fast_demo_rounds,
     build_initial_state,
     extract_run_metrics,
     extract_token_usage,
@@ -89,7 +90,7 @@ class AnalysisService:
         run_id: UUID | None = None,
     ) -> tuple[UUID, str]:
         await set_org_context(session, org_id)
-        run_config = dict(config or {})
+        run_config = apply_fast_demo_rounds(dict(config or {}), self._settings)
         prompt_version = str(run_config.pop("prompt_version", "v1"))
         mode = "stub" if stub_mode_enabled() else "live"
         run = await self._run_repo.create(

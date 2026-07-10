@@ -86,12 +86,14 @@ vercel link
 vercel env pull .env.local
 ```
 
-Set in Vercel project settings (Environment Variables):
+Set in Vercel project settings (Environment Variables) — or use `frontend/vercel.json` for `NEXT_PUBLIC_API_URL`:
 
 | Variable | Value |
 |----------|-------|
-| `NEXT_PUBLIC_API_URL` | `https://<fly-api-host>` |
-| Clerk publishable + secret keys | from Clerk dashboard |
+| `NEXT_PUBLIC_API_URL` | `https://new-code-fin-api.fly.dev` |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | **Required** — from Clerk dashboard |
+| `CLERK_SECRET_KEY` | **Required** — from Clerk dashboard |
+| `NEXT_PUBLIC_BILLING_CONTACT_EMAIL` | optional — shown when Stripe not configured |
 
 Deploy: push to main or `vercel --prod`.
 
@@ -114,12 +116,37 @@ Schedule via GitHub Actions, cron-job.org, or Fly scheduled machine hitting this
 
 ## 6. Post-deploy smoke
 
+```bash
+# Local env check (uses DATABASE_URL / keys from shell)
+python scripts/preflight_production.py
+
+# Remote health (Fly API)
+python scripts/preflight_production.py --api-url https://new-code-fin-api.fly.dev
+```
+
+Manual checklist:
+
 1. `GET /api/v1/health` → ok
 2. Confirm live mode: no `QUORUM_LLM_STUB` secret; no `QUORUM_INGESTION_STUB` in fly env
-3. Start worker if stopped: `fly machine start <id> -a quorum-worker`
-4. Create analysis run for `AAPL` → completes with `mode: "live"` (no stub banner)
-5. Worker logs show job pickup and real ingestion (Yahoo/SEC fetches)
-6. Optional: trigger watchlist autopilot cron → jobs enqueued
+3. Worker running: `fly machine list -a quorum-worker`
+4. Create analysis run for `AAPL` → reaches **awaiting review** at PM (HITL), no stub banner
+5. **Generate report** → **Download** returns HTML (R2 optional; API serves when unconfigured)
+6. Optional: `python scripts/seed_demo_journal.py` for flywheel demo data
+
+### Production guardrails (APP_ENV=production)
+
+API and worker **fail startup** if:
+
+- `QUORUM_LLM_STUB` or `QUORUM_INGESTION_STUB` is set
+- No LLM provider keys (stub LLM mode)
+- Clerk auth not configured
+- `CORS_ORIGINS` is empty
+
+Set CORS to your Vercel URL(s):
+
+```bash
+fly secrets set CORS_ORIGINS='https://frontend-two-sage-74.vercel.app' -a new-code-fin-api
+```
 
 ### Enable live LLM + real market data (one-time)
 

@@ -89,18 +89,42 @@ class ReportService:
         org_id: UUID,
         report_id: UUID,
     ) -> tuple[Report, str] | None:
-        """Return report row and a signed download URL."""
+        """Return report row and a download URL (presigned or API path when storage is stub)."""
         await set_org_context(session, org_id)
         report = await self._report_repo.get_by_id(session, report_id)
         if report is None or report.org_id != org_id:
             return None
+        return report, self._download_url(report)
 
+    async def get_report_html(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        report_id: UUID,
+    ) -> tuple[Report, str] | None:
+        """Return report row and HTML content (regenerated from run data for stub storage)."""
+        await set_org_context(session, org_id)
+        report = await self._report_repo.get_by_id(session, report_id)
+        if report is None or report.org_id != org_id:
+            return None
+        if report.expires_at < datetime.now(UTC):
+            return None
+
+        run = await self._run_repo.get_by_id(session, report.analysis_run_id)
+        if run is None or run.org_id != org_id:
+            return None
+
+        claims_with_evidence = await self._load_claims_with_evidence(session, report.analysis_run_id)
+        debates = await self._debate_repo.list_by_run(session, report.analysis_run_id)
+        return report, _render_html(run, claims_with_evidence, debates)
+
+    def _download_url(self, report: Report) -> str:
+        if report.storage_url.startswith("stub://") or not self._storage.is_configured:
+            return f"/api/v1/reports/{report.id}/download"
         key = StorageClient.key_from_storage_url(report.storage_url)
         if key is None:
-            signed_url = report.storage_url
-        else:
-            signed_url = self._storage.signed_url(key, expires_in=SIGNED_URL_TTL_SECONDS)
-        return report, signed_url
+            return report.storage_url
+        return self._storage.signed_url(key, expires_in=SIGNED_URL_TTL_SECONDS)
 
     async def _load_claims_with_evidence(
         self,

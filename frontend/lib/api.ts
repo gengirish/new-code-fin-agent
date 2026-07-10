@@ -282,6 +282,47 @@ export async function getReport(reportId: string): Promise<Report> {
   return apiFetch(`/api/v1/reports/${reportId}`);
 }
 
+function reportDownloadNeedsAuth(downloadUrl: string): boolean {
+  return downloadUrl.startsWith("/api/") || downloadUrl.startsWith("stub://");
+}
+
+function resolveReportDownloadUrl(report: Report): string {
+  const { download_url: downloadUrl, id: reportId } = report;
+  if (downloadUrl.startsWith("stub://")) {
+    return `${getApiUrl()}/api/v1/reports/${reportId}/download`;
+  }
+  if (downloadUrl.startsWith("http://") || downloadUrl.startsWith("https://")) {
+    return downloadUrl;
+  }
+  return `${getApiUrl()}${downloadUrl}`;
+}
+
+/** Download report HTML — uses authenticated fetch when storage is stub (API path). */
+export async function downloadReport(report: Report, ticker?: string): Promise<void> {
+  const url = resolveReportDownloadUrl(report);
+
+  if (!reportDownloadNeedsAuth(report.download_url)) {
+    window.open(url, "_blank", "noopener,noreferrer");
+    return;
+  }
+
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(url, { headers: authHeaders, cache: "no-store" });
+  if (!res.ok) {
+    throw new ApiRequestError(await parseError(res), res.status);
+  }
+
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = `quorum-report-${(ticker ?? report.analysis_run_id).toLowerCase()}.html`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(objectUrl);
+}
+
 export function getAnalysisStreamUrl(runId: string): string {
   return `${getApiUrl()}/api/v1/analysis/runs/${runId}/stream`;
 }

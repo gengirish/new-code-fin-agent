@@ -32,7 +32,15 @@ test.describe("War Room completion flows", () => {
     const { runDetail } = await completeStubRun(page, ticker);
 
     await expect(runDetail.page.getByRole("heading", { name: "Investment report" })).toBeVisible();
-    await runDetail.generateReport();
-    await expect(runDetail.downloadReportLink).toHaveAttribute("href", /stub:\/\//);
+
+    const reportResponse = page.waitForResponse(
+      (res) =>
+        res.url().includes("/api/v1/reports/") && res.request().method() === "POST" && res.ok(),
+    );
+    await runDetail.generateReportButton.click();
+    const response = await reportResponse;
+    const body = (await response.json()) as { download_url: string };
+    expect(body.download_url).toMatch(/\/api\/v1\/reports\/[^/]+\/download$/);
+    await expect(runDetail.downloadReportLink).toBeVisible();
   });
 });

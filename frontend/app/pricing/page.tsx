@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Check, Loader2, Mail } from "lucide-react";
 import Link from "next/link";
@@ -8,7 +8,12 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
-import { ApiRequestError, createBillingCheckout } from "@/lib/api";
+import { ApiRequestError, createBillingCheckout, getAuthMe, getBillingUsage } from "@/lib/api";
+import {
+  BILLING_CONTACT_EMAIL,
+  isBillingStubResponse,
+  isBillingStubUsage,
+} from "@/lib/billing";
 import { cn } from "@/lib/utils";
 
 const tiers = [
@@ -63,15 +68,31 @@ const tiers = [
 ];
 
 export default function PricingPage() {
-  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
+  const [checkoutStub, setCheckoutStub] = useState(false);
+
+  const { data: me } = useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: getAuthMe,
+    retry: false,
+  });
+
+  const isAdmin = me?.role === "admin";
+
+  const billingQuery = useQuery({
+    queryKey: ["billing", "usage"],
+    queryFn: getBillingUsage,
+    enabled: isAdmin,
+    retry: false,
+  });
+
+  const billingUnavailable =
+    checkoutStub || isBillingStubUsage(billingQuery.data);
 
   const checkoutMutation = useMutation({
     mutationFn: (plan: string) => createBillingCheckout(plan),
     onSuccess: (data) => {
-      if (data.stub) {
-        setCheckoutNotice(
-          data.message ?? "Stripe is not configured — checkout is unavailable in this environment.",
-        );
+      if (isBillingStubResponse(data)) {
+        setCheckoutStub(true);
         return;
       }
       if (data.url) {
@@ -91,12 +112,6 @@ export default function PricingPage() {
         title="Pricing"
         description="Seat-based billing for boutique investment teams. Research tooling — not investment advice."
       />
-
-      {checkoutNotice && (
-        <Panel className="mb-6 border-accent/30 bg-accent/5 animate-in">
-          <p className="text-sm text-foreground">{checkoutNotice}</p>
-        </Panel>
-      )}
 
       {checkoutMutation.isError && (
         <Panel className="mb-6 border-destructive/30 bg-destructive/5 animate-in">
@@ -146,7 +161,22 @@ export default function PricingPage() {
             </ul>
 
             <div className="mt-8">
-              {tier.action === "checkout" ? (
+              {tier.action === "checkout" && billingUnavailable ? (
+                <div className="space-y-2">
+                  <a
+                    href={`mailto:${BILLING_CONTACT_EMAIL}?subject=Pro%20plan%20inquiry`}
+                    data-testid="pricing-contact-pro"
+                  >
+                    <Button variant="secondary" className="w-full">
+                      <Mail className="h-4 w-4" />
+                      Contact us
+                    </Button>
+                  </a>
+                  <p className="text-center text-xs text-muted-foreground">
+                    Self-serve checkout is unavailable in this environment.
+                  </p>
+                </div>
+              ) : tier.action === "checkout" ? (
                 <Button
                   className="w-full"
                   disabled={checkoutMutation.isPending}
@@ -159,7 +189,7 @@ export default function PricingPage() {
                   )}
                 </Button>
               ) : tier.action === "contact" ? (
-                <a href="mailto:sales@quorum.research?subject=Enterprise%20inquiry">
+                <a href={`mailto:${BILLING_CONTACT_EMAIL}?subject=Enterprise%20inquiry`}>
                   <Button variant="secondary" className="w-full">
                     <Mail className="h-4 w-4" />
                     {tier.cta}

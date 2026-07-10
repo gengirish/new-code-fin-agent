@@ -31,10 +31,10 @@ postgres_data/
 
 # Vercel
 .vercel
+.env*.local
 
 # Node
 frontend/node_modules/
 frontend/.next/
-
-.vercel
-.env*.local
+frontend/tsconfig.tsbuildinfo
+*.tsbuildinfo

@@ -9,6 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from quorum.agents.llm_gateway import stub_mode_enabled
+from quorum.config import Settings, get_settings
 from quorum.agents.state import (
     AgentState,
     ClaimOutput,
@@ -78,13 +79,40 @@ def serialize_value(value: Any) -> Any:
     return value
 
 
+def _truthy(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "on"}
+    return bool(value)
+
+
+def fast_demo_enabled(config: dict, settings: Settings | None = None) -> bool:
+    """True when env or per-run config requests shortened debate/risk rounds."""
+    if "demo_fast_runs" in config or "demo_fast" in config:
+        return _truthy(config.get("demo_fast_runs", config.get("demo_fast")))
+    settings = settings or get_settings()
+    return settings.app_env == "production" and settings.demo_fast_runs
+
+
+def apply_fast_demo_rounds(config: dict, settings: Settings | None = None) -> dict:
+    if not fast_demo_enabled(config, settings):
+        return config
+    merged = dict(config)
+    merged["max_debate_rounds"] = 1
+    merged["max_risk_rounds"] = 1
+    return merged
+
+
 def build_initial_state(
     run: AnalysisRun,
     evidence_rows: list[Evidence],
     *,
     lessons_context: list[str] | None = None,
 ) -> AgentState:
-    config = run.config or {}
+    config = apply_fast_demo_rounds(run.config or {})
     evidence_items = [
         EvidenceItem(
             id=str(row.id),
