@@ -7,6 +7,7 @@ from typing import Any
 from quorum.agents.llm_gateway import LLMGateway, build_messages, load_prompt_template
 from quorum.agents.schemas import PortfolioManagerOutput
 from quorum.agents.state import AgentState, DecisionDraft, FinalDecision, merge_cost
+from quorum.domain.contradictions import adjust_conviction_for_trust
 
 _PM_TEMPLATE = load_prompt_template("prompts/v1/pm.md")
 
@@ -23,6 +24,18 @@ def _hitl_final_decision(state: AgentState) -> FinalDecision | None:
     return FinalDecision.model_validate(existing)
 
 
+def _format_contradictions(contradictions: list[dict[str, Any]] | None) -> str:
+    if not contradictions:
+        return "(none detected)"
+    lines: list[str] = []
+    for row in contradictions[:6]:
+        lines.append(
+            f"- [{row.get('severity', 'low')}] {row.get('topic')}: "
+            f"{str(row.get('side_a', ''))[:120]} vs {str(row.get('side_b', ''))[:120]}"
+        )
+    return "\n".join(lines)
+
+
 def portfolio_manager_node(state: AgentState) -> dict[str, Any]:
     hitl_decision = _hitl_final_decision(state)
     if hitl_decision is not None:
@@ -35,6 +48,9 @@ def portfolio_manager_node(state: AgentState) -> dict[str, Any]:
     ticker = state.get("ticker") or "UNKNOWN"
     trade_date = state.get("trade_date") or ""
     lessons = "; ".join(state.get("lessons_context") or []) or "(none)"
+    confidence_band = str(state.get("confidence_band") or "medium")
+    aggregate_credibility = state.get("aggregate_credibility")
+    contradictions = state.get("contradictions") or []
 
     draft = state.get("draft_decision")
     if isinstance(draft, DecisionDraft):
@@ -49,6 +65,11 @@ def portfolio_manager_node(state: AgentState) -> dict[str, Any]:
         f"- [{c.stance}] {c.text[:200]} (evidence: {', '.join(c.evidence_ids[:2])})"
         for c in claims[:15]
     )
+    scored_evidence = state.get("source_credibility") or []
+    credibility_summary = "\n".join(
+        f"- {row.get('source_type')} ({row.get('label', 'n/a')}): {row.get('credibility', 0):.2f}"
+        for row in scored_evidence[:8]
+    ) or "(not scored)"
 
     gateway = LLMGateway()
     prompt = _PM_TEMPLATE.format(
@@ -58,17 +79,30 @@ def portfolio_manager_node(state: AgentState) -> dict[str, Any]:
         risk_assessment=state.get("risk_assessment") or "(none)",
         lessons=lessons,
         claims_summary=claims_summary or "(none)",
+        confidence_band=confidence_band,
+        aggregate_credibility=(
+            f"{float(aggregate_credibility):.2f}"
+            if aggregate_credibility is not None
+            else "unknown"
+        ),
+        contradictions_summary=_format_contradictions(contradictions),
+        credibility_summary=credibility_summary,
     )
     output = gateway.structured(
         PortfolioManagerOutput,
         build_messages("Portfolio Manager — final structured decision only.", prompt),
         context={"ticker": ticker, "agent": "portfolio_manager"},
     )
+    adjusted_conviction = adjust_conviction_for_trust(
+        output.conviction,
+        confidence_band=confidence_band,
+        contradictions=contradictions,
+    )
     final = FinalDecision(
         rating=output.rating.value,
         executive_summary=output.executive_summary,
         investment_thesis=output.investment_thesis,
-        conviction=output.conviction,
+        conviction=adjusted_conviction,
         dissent_summary=output.dissent_summary,
         price_target=output.price_target,
         time_horizon=output.time_horizon,

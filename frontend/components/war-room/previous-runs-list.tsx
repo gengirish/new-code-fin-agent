@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
+import { useAuthReady } from "@/lib/auth-ready-context";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { History } from "lucide-react";
@@ -33,7 +33,7 @@ function formatRunDate(iso: string): string {
 }
 
 export function PreviousRunsList() {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuthReady();
 
   const runsQuery = useQuery({
     queryKey: ["analysis-runs"],

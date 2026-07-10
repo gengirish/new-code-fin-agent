@@ -8,7 +8,17 @@ import {
   UserButton,
 } from "@clerk/nextjs";
 
+import { isClerkPublishableKeySet } from "@/lib/clerk-config";
+
 export function AuthControls() {
+  if (!isClerkPublishableKeySet()) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        Sign-in is not configured in this environment.
+      </p>
+    );
+  }
+
   return (
     <div className="space-y-3">
       <Show when="signed-out">

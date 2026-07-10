@@ -1,6 +1,5 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,6 +16,7 @@ import {
 
 import { AuthControls } from "@/components/auth-controls";
 import { listAlerts } from "@/lib/api";
+import { useAuthReady } from "@/lib/auth-ready-context";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -33,9 +33,8 @@ interface AppSidebarProps {
   onNavigate?: () => void;
 }
 
-export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
-  const pathname = usePathname();
-  const { isLoaded, isSignedIn } = useAuth();
+function AlertNavBadge() {
+  const { isLoaded, isSignedIn } = useAuthReady();
 
   const alertsQuery = useQuery({
     queryKey: ["alerts"],
@@ -45,6 +44,20 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
   });
   const unreadAlerts =
     alertsQuery.data?.items.filter((a) => !a.acknowledged_at).length ?? 0;
+
+  if (unreadAlerts <= 0) {
+    return null;
+  }
+
+  return (
+    <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-accent-foreground">
+      {unreadAlerts > 99 ? "99+" : unreadAlerts}
+    </span>
+  );
+}
+
+export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
+  const pathname = usePathname();
 
   return (
     <aside
@@ -95,11 +108,7 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
                 )}
               />
               <span className="flex-1 font-medium">{label}</span>
-              {href === "/alerts" && unreadAlerts > 0 && (
-                <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-accent-foreground">
-                  {unreadAlerts > 99 ? "99+" : unreadAlerts}
-                </span>
-              )}
+              {href === "/alerts" && <AlertNavBadge />}
               {active && <ChevronRight className="h-3.5 w-3.5 text-accent/70" />}
             </Link>
           );

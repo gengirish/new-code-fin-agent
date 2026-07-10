@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -61,6 +61,11 @@ class YahooFinanceSource(Source):
                 )
                 quote = await self._fetch_chart_quote(client, symbol)
             items = self._normalize_quote(symbol, quote)
+            try:
+                bars = await self._fetch_chart_bars(client, symbol)
+                items.extend(self._normalize_ohlcv_bars(symbol, bars))
+            except (httpx.HTTPError, httpx.TimeoutException, SourceError) as exc:
+                logger.debug("Yahoo OHLCV bars unavailable for %s: %s", symbol, exc)
             return SourceResult(
                 items=items,
                 fetched_at=utc_now(),
@@ -171,6 +176,84 @@ class YahooFinanceSource(Source):
             )
         ]
 
+    async def _fetch_chart_bars(
+        self,
+        client: httpx.AsyncClient,
+        ticker: str,
+        *,
+        range_: str = "3mo",
+    ) -> list[dict[str, Any]]:
+        response = await client.get(
+            f"{_YAHOO_CHART_URL}/{ticker}",
+            params={"interval": "1d", "range": range_},
+        )
+        response.raise_for_status()
+        results = response.json().get("chart", {}).get("result") or []
+        if not results:
+            msg = f"No Yahoo chart history for {ticker}"
+            raise SourceError(msg)
+
+        result = results[0]
+        timestamps = result.get("timestamp") or []
+        quote = (result.get("indicators") or {}).get("quote") or [{}]
+        quote_row = quote[0] if quote else {}
+        opens = quote_row.get("open") or []
+        highs = quote_row.get("high") or []
+        lows = quote_row.get("low") or []
+        closes = quote_row.get("close") or []
+        volumes = quote_row.get("volume") or []
+
+        bars: list[dict[str, Any]] = []
+        for index, ts in enumerate(timestamps):
+            close = closes[index] if index < len(closes) else None
+            if close is None:
+                continue
+            bar_dt = datetime.fromtimestamp(int(ts), tz=UTC).date()
+            bars.append(
+                {
+                    "date": bar_dt,
+                    "open": opens[index] if index < len(opens) else None,
+                    "high": highs[index] if index < len(highs) else None,
+                    "low": lows[index] if index < len(lows) else None,
+                    "close": close,
+                    "volume": volumes[index] if index < len(volumes) else None,
+                }
+            )
+        return bars
+
+    def _normalize_ohlcv_bars(self, ticker: str, bars: list[dict[str, Any]]) -> list[SourceItem]:
+        items: list[SourceItem] = []
+        for bar in bars[-5:]:
+            bar_date = bar.get("date")
+            if bar_date is None:
+                continue
+            date_str = bar_date.isoformat() if hasattr(bar_date, "isoformat") else str(bar_date)
+            close = bar.get("close")
+            content = (
+                f"{ticker} daily OHLCV {date_str}: "
+                f"O={bar.get('open')} H={bar.get('high')} L={bar.get('low')} "
+                f"C={close} V={bar.get('volume')}."
+            )
+            items.append(
+                SourceItem(
+                    source_ref=f"yahoo:ohlcv:{ticker}:{date_str}",
+                    span=f"Yahoo Finance daily · {date_str}",
+                    content=content,
+                    metadata={
+                        "ticker": ticker,
+                        "date": bar_date,
+                        "open": bar.get("open"),
+                        "high": bar.get("high"),
+                        "low": bar.get("low"),
+                        "close": close,
+                        "price": close,
+                        "volume": bar.get("volume"),
+                        "content_kind": "ohlcv_bar",
+                    },
+                )
+            )
+        return items
+
     def _stub_result(self, ticker: str, *, reason: str = "QUORUM_INGESTION_STUB") -> SourceResult:
         seed = deterministic_seed(ticker)
         price = round(50.0 + (seed % 450), 2)
@@ -182,7 +265,30 @@ class YahooFinanceSource(Source):
             f"trailing P/E {pe}; market cap {market_cap:,}. "
             "Not live market data."
         )
-        item = SourceItem(
+        stub_date = (utc_now().date() - timedelta(days=1))
+        ohlcv_item = SourceItem(
+            source_ref=f"yahoo:ohlcv:{ticker}:{stub_date.isoformat()}",
+            span=f"Yahoo Finance daily · {stub_date.isoformat()} · STUB",
+            content=(
+                f"[STUB] {ticker} daily OHLCV {stub_date.isoformat()}: "
+                f"O={round(price * 0.99, 2)} H={round(price * 1.01, 2)} "
+                f"L={round(price * 0.98, 2)} C={price}."
+            ),
+            metadata={
+                "ticker": ticker,
+                "date": stub_date,
+                "open": round(price * 0.99, 2),
+                "high": round(price * 1.01, 2),
+                "low": round(price * 0.98, 2),
+                "close": price,
+                "price": price,
+                "volume": (seed % 50 + 1) * 1_000_000,
+                "content_kind": "ohlcv_bar",
+                "stub": True,
+                "stub_reason": reason,
+            },
+        )
+        quote_item = SourceItem(
             source_ref=f"yahoo:quote:{ticker}",
             span="Yahoo Finance quote · STUB",
             content=content,
@@ -202,7 +308,7 @@ class YahooFinanceSource(Source):
             },
         )
         return SourceResult(
-            items=[item],
+            items=[quote_item, ohlcv_item],
             fetched_at=utc_now(),
             source_type=self.source_type,
             stub=True,

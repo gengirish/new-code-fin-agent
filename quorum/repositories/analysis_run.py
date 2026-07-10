@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -61,6 +62,27 @@ class AnalysisRunRepository:
             run.mode = mode
         if status in ("completed", "failed", "cancelled"):
             run.completed_at = datetime.now(UTC)
+        await session.flush()
+        return run
+
+    async def merge_config(
+        self,
+        session: AsyncSession,
+        run_id: UUID,
+        patch: dict[str, Any],
+    ) -> AnalysisRun | None:
+        run = await self.get_by_id(session, run_id)
+        if run is None:
+            return None
+        merged = dict(run.config or {})
+        for key, value in patch.items():
+            if isinstance(value, dict) and isinstance(merged.get(key), dict):
+                nested = dict(merged[key])
+                nested.update(value)
+                merged[key] = nested
+            else:
+                merged[key] = value
+        run.config = merged
         await session.flush()
         return run
 

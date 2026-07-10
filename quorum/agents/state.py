@@ -38,6 +38,7 @@ class EvidenceItem(BaseModel):
     source_ref: str
     content: str
     span: str | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class DecisionDraft(BaseModel):
@@ -113,6 +114,12 @@ class AgentState(TypedDict, total=False):
     stub_mode: bool
     messages: Annotated[list[BaseMessage], operator.add]
     current_agent: str
+
+    credibility_scores: dict[str, float]
+    source_credibility: list[dict[str, Any]]
+    aggregate_credibility: float | None
+    contradictions: list[dict[str, Any]]
+    confidence_band: str
 
 
 def state_evidence_ids(state: AgentState, *source_types: str) -> list[str]:

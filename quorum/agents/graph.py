@@ -21,6 +21,7 @@ from quorum.agents.nodes.debate import (
 )
 from quorum.agents.nodes.portfolio_manager import portfolio_manager_node
 from quorum.agents.nodes.trader import trader_node
+from quorum.agents.nodes.trust import contradiction_detector_node, credibility_scorer_node
 from quorum.agents.state import AgentState
 
 DEFAULT_MAX_DEBATE_ROUNDS = 2
@@ -47,19 +48,22 @@ def build_analysis_graph() -> StateGraph:
     graph.add_node("sentiment_analyst", sentiment_analyst_node)
     graph.add_node("news_analyst", news_analyst_node)
     graph.add_node("technical_analyst", technical_analyst_node)
+    graph.add_node("credibility_scorer", credibility_scorer_node)
     graph.add_node("bull_researcher", bull_researcher_node)
     graph.add_node("bear_researcher", bear_researcher_node)
     graph.add_node("trader", trader_node)
     graph.add_node("risk_aggressive", risk_aggressive_node)
     graph.add_node("risk_conservative", risk_conservative_node)
     graph.add_node("risk_neutral", risk_neutral_node)
+    graph.add_node("contradiction_detector", contradiction_detector_node)
     graph.add_node("portfolio_manager", portfolio_manager_node)
 
     graph.set_entry_point("fundamentals_analyst")
     graph.add_edge("fundamentals_analyst", "sentiment_analyst")
     graph.add_edge("sentiment_analyst", "news_analyst")
     graph.add_edge("news_analyst", "technical_analyst")
-    graph.add_edge("technical_analyst", "bull_researcher")
+    graph.add_edge("technical_analyst", "credibility_scorer")
+    graph.add_edge("credibility_scorer", "bull_researcher")
     graph.add_edge("bull_researcher", "bear_researcher")
     graph.add_conditional_edges(
         "bear_researcher",
@@ -72,8 +76,9 @@ def build_analysis_graph() -> StateGraph:
     graph.add_conditional_edges(
         "risk_neutral",
         _risk_round_route,
-        {"continue": "risk_aggressive", "done": "portfolio_manager"},
+        {"continue": "risk_aggressive", "done": "contradiction_detector"},
     )
+    graph.add_edge("contradiction_detector", "portfolio_manager")
     graph.add_edge("portfolio_manager", END)
     return graph
 

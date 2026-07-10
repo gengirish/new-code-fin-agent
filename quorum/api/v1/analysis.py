@@ -16,6 +16,7 @@ from quorum.domain.enums import Role
 from quorum.domain.models import ClaimEvidence
 from quorum.infra.redis_client import get_redis
 from quorum.infra.run_stream import run_stream as sse_run_stream
+from quorum.services.analysis_helpers import trust_from_run_config
 from quorum.services.analysis_service import AnalysisService
 
 router = APIRouter(prefix="/analysis", tags=["analysis"])
@@ -39,6 +40,13 @@ class CreateAnalysisRunResponse(BaseModel):
     run_id: UUID
 
 
+class ContradictionResponse(BaseModel):
+    topic: str
+    side_a: str
+    side_b: str
+    severity: str
+
+
 class AnalysisRunResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -51,6 +59,39 @@ class AnalysisRunResponse(BaseModel):
     error_message: str | None = None
     started_at: datetime
     completed_at: datetime | None
+    confidence_band: str | None = None
+    aggregate_credibility: float | None = None
+    contradictions: list[ContradictionResponse] = Field(default_factory=list)
+    credibility_scores: dict[str, float] = Field(default_factory=dict)
+
+
+def _run_response(run) -> AnalysisRunResponse:
+    trust = trust_from_run_config(run.config)
+    contradictions = [
+        ContradictionResponse.model_validate(row)
+        for row in trust.get("contradictions") or []
+        if isinstance(row, dict)
+    ]
+    scores = trust.get("credibility_scores") or {}
+    return AnalysisRunResponse(
+        id=run.id,
+        ticker_symbol=run.ticker_symbol,
+        status=run.status,
+        mode=run.mode,
+        conviction=run.conviction,
+        cost_usd=float(run.cost_usd) if run.cost_usd is not None else None,
+        error_message=run.error_message,
+        started_at=run.started_at,
+        completed_at=run.completed_at,
+        confidence_band=trust.get("confidence_band"),
+        aggregate_credibility=trust.get("aggregate_credibility"),
+        contradictions=contradictions,
+        credibility_scores={
+            str(key): float(value)
+            for key, value in scores.items()
+            if isinstance(value, (int, float))
+        },
+    )
 
 
 class AnalysisRunListResponse(BaseModel):
@@ -165,7 +206,7 @@ async def list_analysis_runs(
 ) -> AnalysisRunListResponse:
     result = await service.list_runs(db, org.org_id, limit=limit, offset=offset)
     return AnalysisRunListResponse(
-        items=[AnalysisRunResponse.model_validate(run) for run in result["items"]],
+        items=[_run_response(run) for run in result["items"]],
         total=result["total"],
         limit=result["limit"],
         offset=result["offset"],
@@ -182,7 +223,7 @@ async def get_analysis_run(
     run = await service.get_run(db, org.org_id, run_id)
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis run not found")
-    return AnalysisRunResponse.model_validate(run)
+    return _run_response(run)
 
 
 @router.get("/runs/{run_id}/claims", response_model=list[ClaimResponse])
@@ -336,4 +377,4 @@ async def resume_analysis_run(
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
-    return AnalysisRunResponse.model_validate(run)
+    return _run_response(run)

@@ -55,6 +55,26 @@ class EvidenceItemResponse(BaseModel):
     span: str | None
     content: str
     retrieved_at: datetime
+    stub: bool = False
+    credibility_score: float | None = None
+
+
+def _evidence_response(row) -> EvidenceItemResponse:
+    metadata = dict(row.metadata_ or {})
+    return EvidenceItemResponse(
+        id=row.id,
+        source_type=row.source_type,
+        source_ref=row.source_ref,
+        span=row.span,
+        content=row.content,
+        retrieved_at=row.retrieved_at,
+        stub=bool(metadata.get("stub")),
+        credibility_score=(
+            float(metadata["credibility_score"])
+            if isinstance(metadata.get("credibility_score"), (int, float))
+            else None
+        ),
+    )
 
 
 class BatchEvidenceRequest(BaseModel):
@@ -162,7 +182,7 @@ async def list_ingestion_run_evidence(
 
     evidence_service = _get_evidence_service()
     rows = await evidence_service.list_by_run(db, run_id)
-    return [EvidenceItemResponse.model_validate(row) for row in rows]
+    return [_evidence_response(row) for row in rows]
 
 
 @router.post("/evidence/batch", response_model=list[EvidenceItemResponse])
@@ -176,7 +196,7 @@ async def batch_get_evidence(
 
     evidence_service = _get_evidence_service()
     rows = await evidence_service.get_by_ids(db, org.org_id, body.ids)
-    return [EvidenceItemResponse.model_validate(row) for row in rows]
+    return [_evidence_response(row) for row in rows]
 
 
 @router.get("/evidence", response_model=list[EvidenceItemResponse])
@@ -187,4 +207,4 @@ async def list_evidence_for_ticker(
 ) -> list[EvidenceItemResponse]:
     evidence_service = _get_evidence_service()
     rows = await evidence_service.list_for_ticker(db, org.org_id, ticker)
-    return [EvidenceItemResponse.model_validate(row) for row in rows]
+    return [_evidence_response(row) for row in rows]

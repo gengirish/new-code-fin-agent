@@ -13,6 +13,7 @@ from quorum.agents.state import (
     merge_cost,
     state_evidence_ids,
 )
+from quorum.ingestion.adapter import format_technical_context, get_technical_data_sync
 
 _ANALYST_TEMPLATE = load_prompt_template("prompts/v1/analysts.md")
 
@@ -60,7 +61,12 @@ def _drafts_to_claims(drafts: list[ClaimDraft], agent: str, stub: bool) -> list[
     ]
 
 
-def _run_analyst(state: AgentState, node_name: str) -> dict[str, Any]:
+def _run_analyst(
+    state: AgentState,
+    node_name: str,
+    *,
+    extra_context: str = "",
+) -> dict[str, Any]:
     role, role_lower, source_types = _ROLES[node_name]
     ticker = state.get("ticker") or "UNKNOWN"
     trade_date = state.get("trade_date") or ""
@@ -78,13 +84,16 @@ def _run_analyst(state: AgentState, node_name: str) -> dict[str, Any]:
         raise ValueError(msg)
 
     gateway = LLMGateway()
+    evidence_block = evidence_snippet(state, evidence_ids)
+    if extra_context:
+        evidence_block = f"{extra_context}\n\n{evidence_block}"
     prompt = _ANALYST_TEMPLATE.format(
         role=role,
         role_lower=role_lower,
         ticker=ticker,
         trade_date=trade_date,
         lessons=lessons,
-        evidence=evidence_snippet(state, evidence_ids),
+        evidence=evidence_block,
     )
     messages = build_messages(
         f"You are the {role}. Respond with structured analyst output only.",
@@ -120,4 +129,12 @@ def news_analyst_node(state: AgentState) -> dict[str, Any]:
 
 
 def technical_analyst_node(state: AgentState) -> dict[str, Any]:
-    return _run_analyst(state, "technical_analyst")
+    ticker = state.get("ticker") or "UNKNOWN"
+    trade_date = state.get("trade_date") or ""
+    evidence_ids = state_evidence_ids(state, "yahoo_finance")
+    if not evidence_ids:
+        evidence_ids = state_evidence_ids(state, "yahoo_finance", "price", "market")
+
+    technical_data = get_technical_data_sync(ticker, trade_date)
+    extra_context = format_technical_context(technical_data, evidence_ids)
+    return _run_analyst(state, "technical_analyst", extra_context=extra_context)

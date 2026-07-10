@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
+import { useAuthReady } from "@/lib/auth-ready-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, Check, ExternalLink, Loader2 } from "lucide-react";
 import Link from "next/link";
@@ -85,7 +85,7 @@ function AlertRow({
 
 export default function AlertsPage() {
   const queryClient = useQueryClient();
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuthReady();
 
   const alertsQuery = useQuery({
     queryKey: ["alerts"],

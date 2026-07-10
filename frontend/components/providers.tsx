@@ -6,6 +6,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { syncAuthOrg } from "@/lib/api";
+import { AuthReadyProvider } from "@/lib/auth-ready-context";
+import { isClerkPublishableKeySet } from "@/lib/clerk-config";
 import { setClerkTokenGetter } from "@/lib/auth";
 import { PostHogIdentify } from "@/components/posthog-identify";
 import { initPostHog } from "@/lib/analytics";
@@ -68,14 +70,20 @@ export function Providers({ children }: { children: React.ReactNode }) {
     initPostHog();
   }, []);
 
+  const clerkEnabled = isClerkPublishableKeySet();
+
   return (
-    <ClerkProvider>
-      <QueryClientProvider client={queryClient}>
-        <ClerkTokenBridge />
-        <ClerkOrgBootstrap />
-        <PostHogIdentify />
-        {children}
-      </QueryClientProvider>
-    </ClerkProvider>
+    <QueryClientProvider client={queryClient}>
+      {clerkEnabled ? (
+        <ClerkProvider>
+          <ClerkTokenBridge />
+          <ClerkOrgBootstrap />
+          <PostHogIdentify />
+          <AuthReadyProvider clerkEnabled>{children}</AuthReadyProvider>
+        </ClerkProvider>
+      ) : (
+        <AuthReadyProvider clerkEnabled={false}>{children}</AuthReadyProvider>
+      )}
+    </QueryClientProvider>
   );
 }

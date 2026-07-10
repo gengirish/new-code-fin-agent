@@ -47,7 +47,7 @@ test.describe("Deployed public smoke", () => {
     await expect(page.getByRole("heading", { name: "War Room" })).toBeVisible();
   });
 
-  test("marketing CTAs link to sign-up", async ({ page }) => {
+  test("marketing primary CTA links to war room", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("link", { name: "Launch War Room" })).toBeVisible();
     const href = await page.getByRole("link", { name: "Launch War Room" }).getAttribute("href");

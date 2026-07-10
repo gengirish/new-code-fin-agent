@@ -2,13 +2,16 @@
 
 import { FileSearch } from "lucide-react";
 
-import type { Claim } from "@/lib/types";
+import type { Claim, Contradiction } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface TrustPanelProps {
   claims: Claim[];
   selectedId?: string | null;
   onClaimSelect?: (claim: Claim) => void;
+  credibilityScores?: Record<string, number>;
+  confidenceBand?: string | null;
+  contradictions?: Contradiction[];
   className?: string;
 }
 
@@ -18,13 +21,45 @@ function stanceColor(stance: string): string {
   return "text-muted-foreground";
 }
 
+function credibilityLabel(score: number): string {
+  if (score >= 0.8) return "High";
+  if (score >= 0.6) return "Medium";
+  if (score >= 0.4) return "Low";
+  return "Very Low";
+}
+
+function credibilityColor(score: number): string {
+  if (score >= 0.8) return "bg-success/15 text-success ring-success/30";
+  if (score >= 0.6) return "bg-accent/10 text-accent ring-accent/25";
+  if (score >= 0.4) return "bg-amber-500/10 text-amber-400 ring-amber-500/25";
+  return "bg-destructive/10 text-destructive ring-destructive/25";
+}
+
+function averageCredibility(claim: Claim, scores: Record<string, number>): number | null {
+  const values = claim.evidence_ids
+    .map((id) => scores[id])
+    .filter((value): value is number => typeof value === "number");
+  if (!values.length) return null;
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function bandBadgeClass(band: string): string {
+  if (band === "high") return "bg-success/15 text-success ring-success/30";
+  if (band === "medium") return "bg-amber-500/15 text-amber-400 ring-amber-500/30";
+  return "bg-destructive/15 text-destructive ring-destructive/30";
+}
+
 export function TrustPanel({
   claims,
   selectedId = null,
   onClaimSelect,
+  credibilityScores = {},
+  confidenceBand,
+  contradictions = [],
   className,
 }: TrustPanelProps) {
   const selected = claims.find((c) => c.id === selectedId);
+  const band = confidenceBand?.toLowerCase();
 
   return (
     <aside
@@ -34,11 +69,44 @@ export function TrustPanel({
       )}
     >
       <div className="border-b border-border/60 px-5 py-4">
-        <h2 className="font-display text-lg font-medium">Trust & provenance</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="font-display text-lg font-medium">Trust & provenance</h2>
+          {band && (
+            <span
+              data-testid="trust-confidence-band"
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ring-1",
+                bandBadgeClass(band),
+              )}
+            >
+              {band} confidence
+            </span>
+          )}
+        </div>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          Every claim cites evidence — click to inspect refs
+          Every claim cites evidence — credibility scored from source authority
         </p>
       </div>
+
+      {contradictions.length > 0 && (
+        <div className="border-b border-border/60 bg-background/30 px-5 py-3">
+          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            Contradictions ({contradictions.length})
+          </p>
+          <ul className="mt-2 space-y-2">
+            {contradictions.slice(0, 3).map((row) => (
+              <li
+                key={`${row.topic}-${row.severity}`}
+                data-testid="trust-contradiction-item"
+                className="rounded-lg border border-border/50 bg-surface-raised/50 px-3 py-2 text-xs"
+              >
+                <span className="font-medium text-foreground">{row.topic}</span>
+                <span className="ml-2 uppercase text-muted-foreground">· {row.severity}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <ul className="max-h-96 flex-1 divide-y divide-border/40 overflow-y-auto">
         {claims.length === 0 ? (
@@ -46,34 +114,52 @@ export function TrustPanel({
             Claims appear as analysts complete their steps.
           </li>
         ) : (
-          claims.map((claim) => (
-            <li key={claim.id}>
-              <button
-                type="button"
-                data-testid="trust-claim-item"
-                onClick={() => onClaimSelect?.(claim)}
-                className={cn(
-                  "w-full px-5 py-4 text-left transition-colors hover:bg-surface-raised/80",
-                  selectedId === claim.id && "bg-accent/5 ring-1 ring-inset ring-accent/20",
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-accent">
-                    {claim.agent.replace(/_/g, " ")}
-                  </span>
-                  <span className={cn("text-xs font-medium capitalize", stanceColor(claim.stance))}>
-                    {claim.stance}
-                  </span>
-                </div>
-                <p className="mt-2 text-sm leading-snug text-foreground">{claim.text}</p>
-                <p className="mt-2 font-mono text-[11px] text-muted-foreground">
-                  {claim.evidence_ids.length} evidence ref
-                  {claim.evidence_ids.length === 1 ? "" : "s"} ·{" "}
-                  {Math.round(claim.confidence * 100)}% conf.
-                </p>
-              </button>
-            </li>
-          ))
+          claims.map((claim) => {
+            const avg = averageCredibility(claim, credibilityScores);
+            return (
+              <li key={claim.id}>
+                <button
+                  type="button"
+                  data-testid="trust-claim-item"
+                  onClick={() => onClaimSelect?.(claim)}
+                  className={cn(
+                    "w-full px-5 py-4 text-left transition-colors hover:bg-surface-raised/80",
+                    selectedId === claim.id && "bg-accent/5 ring-1 ring-inset ring-accent/20",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-accent">
+                      {claim.agent.replace(/_/g, " ")}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {avg != null && (
+                        <span
+                          data-testid="trust-credibility-badge"
+                          className={cn(
+                            "rounded-full px-2 py-0.5 text-[10px] font-medium ring-1",
+                            credibilityColor(avg),
+                          )}
+                        >
+                          {credibilityLabel(avg)}
+                        </span>
+                      )}
+                      <span
+                        className={cn("text-xs font-medium capitalize", stanceColor(claim.stance))}
+                      >
+                        {claim.stance}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-sm leading-snug text-foreground">{claim.text}</p>
+                  <p className="mt-2 font-mono text-[11px] text-muted-foreground">
+                    {claim.evidence_ids.length} evidence ref
+                    {claim.evidence_ids.length === 1 ? "" : "s"} ·{" "}
+                    {Math.round(claim.confidence * 100)}% conf.
+                  </p>
+                </button>
+              </li>
+            );
+          })
         )}
       </ul>
 

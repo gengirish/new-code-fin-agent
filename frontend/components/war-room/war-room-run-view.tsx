@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
+import { useAuthReady } from "@/lib/auth-ready-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { ArrowLeft, Download, FileText, Loader2, Radio } from "lucide-react";
@@ -57,7 +57,7 @@ function StatusPill({ status }: { status: string }) {
 
 export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
   const queryClient = useQueryClient();
-  const { isLoaded: authLoaded, isSignedIn } = useAuth();
+  const { isLoaded: authLoaded, isSignedIn } = useAuthReady();
   const { events, connected, error: streamError } = useRunStream(
     runId,
     authLoaded && !!isSignedIn,
@@ -119,6 +119,11 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
   const completeEvent = displayEvents.find((e) => e.type === "run_complete");
   const failedEvent = displayEvents.find((e) => e.type === "run_failed");
   const conviction = completeEvent?.conviction ?? run?.conviction ?? null;
+  const confidenceBand =
+    run?.confidence_band ??
+    completeEvent?.confidence_band ??
+    displayEvents.find((e) => e.type === "awaiting_review")?.confidence_band ??
+    null;
 
   useEffect(() => {
     const awaitingEvent = events.find((e) => e.type === "awaiting_review");
@@ -194,7 +199,11 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
           </div>
           <p className="mt-2 font-mono text-xs text-muted-foreground">{runId}</p>
         </div>
-        <ConfidenceMeter conviction={conviction} className="w-full sm:w-72" />
+        <ConfidenceMeter
+          conviction={conviction}
+          confidenceBand={confidenceBand}
+          className="w-full sm:w-72"
+        />
       </div>
 
       {isStub && <StubModeBanner />}
@@ -341,6 +350,9 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
           claims={claimsQuery.data ?? []}
           selectedId={drawerClaim?.id ?? null}
           onClaimSelect={handleClaimSelect}
+          credibilityScores={run?.credibility_scores}
+          confidenceBand={confidenceBand}
+          contradictions={run?.contradictions}
         />
       </div>
 
@@ -349,6 +361,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
         open={drawerClaim != null}
         onClose={() => setDrawerClaim(null)}
         ticker={run?.ticker_symbol}
+        credibilityScores={run?.credibility_scores}
       />
     </div>
   );

@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 
 interface ConfidenceMeterProps {
   conviction: number | null | undefined;
+  confidenceBand?: string | null;
   className?: string;
 }
 
@@ -12,9 +13,28 @@ function labelFor(conviction: number): string {
   return "Uncertain";
 }
 
-export function ConfidenceMeter({ conviction, className }: ConfidenceMeterProps) {
+function bandLabel(band: string): string {
+  if (band === "high") return "High confidence band";
+  if (band === "medium") return "Medium confidence band";
+  if (band === "low") return "Low confidence band";
+  return "Confidence band pending";
+}
+
+function bandColor(band: string): string {
+  if (band === "high") return "text-success";
+  if (band === "medium") return "text-amber-400";
+  if (band === "low") return "text-destructive";
+  return "text-muted-foreground";
+}
+
+export function ConfidenceMeter({
+  conviction,
+  confidenceBand,
+  className,
+}: ConfidenceMeterProps) {
   const value = conviction ?? 0;
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
+  const band = confidenceBand?.toLowerCase() ?? null;
 
   return (
     <div
@@ -23,11 +43,14 @@ export function ConfidenceMeter({ conviction, className }: ConfidenceMeterProps)
         className,
       )}
     >
-      <div className="mb-3 flex items-baseline justify-between">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
         <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
           Conviction
         </span>
-        <span data-testid="run-conviction" className="font-display text-3xl font-medium tabular-nums text-foreground">
+        <span
+          data-testid="run-conviction"
+          className="font-display text-3xl font-medium tabular-nums text-foreground"
+        >
           {pct}%
         </span>
       </div>
@@ -40,6 +63,14 @@ export function ConfidenceMeter({ conviction, className }: ConfidenceMeterProps)
       <p className="mt-3 text-xs text-muted-foreground">
         {conviction == null ? "Awaiting portfolio manager decision…" : labelFor(value)}
       </p>
+      {band && (
+        <p
+          data-testid="confidence-band"
+          className={cn("mt-2 text-xs font-medium", bandColor(band))}
+        >
+          {bandLabel(band)}
+        </p>
+      )}
     </div>
   );
 }

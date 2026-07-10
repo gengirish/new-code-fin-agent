@@ -28,6 +28,7 @@ from quorum.services.analysis_helpers import (
     build_initial_state,
     extract_run_metrics,
     extract_token_usage,
+    extract_trust_payload,
 )
 from quorum.services.analysis_hitl import (
     HumanResumeInput,
@@ -152,6 +153,11 @@ class AnalysisService:
                     stop_at_interrupt=True,
                 )
                 if final_values.get("_interrupted"):
+                    await self._run_repo.merge_config(
+                        session,
+                        run_id,
+                        {"trust": extract_trust_payload(final_values)},
+                    )
                     updated = await self._run_repo.update_status(
                         session,
                         run_id,
@@ -165,6 +171,7 @@ class AnalysisService:
                                 "type": "awaiting_review",
                                 "run_id": str(run_id),
                                 "pending_nodes": final_values.get("_pending_nodes", []),
+                                "confidence_band": final_values.get("confidence_band"),
                             },
                         )
                     assert updated is not None
@@ -458,6 +465,11 @@ class AnalysisService:
     ) -> AnalysisRun:
         conviction, cost_usd = extract_run_metrics(final_values)
         tokens = extract_token_usage(final_values)
+        await self._run_repo.merge_config(
+            session,
+            run_id,
+            {"trust": extract_trust_payload(final_values)},
+        )
         updated = await self._run_repo.update_status(
             session,
             run_id,
@@ -481,7 +493,12 @@ class AnalysisService:
             await publish_run_event(
                 redis_client,
                 str(run_id),
-                {"type": "run_complete", "status": "completed", "conviction": conviction},
+                {
+                    "type": "run_complete",
+                    "status": "completed",
+                    "conviction": conviction,
+                    "confidence_band": final_values.get("confidence_band"),
+                },
             )
         assert updated is not None
         return updated

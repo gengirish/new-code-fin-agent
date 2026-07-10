@@ -120,6 +120,7 @@ def build_initial_state(
             source_ref=row.source_ref,
             content=row.content,
             span=row.span,
+            metadata=dict(row.metadata_ or {}),
         )
         for row in evidence_rows
     ]
@@ -165,3 +166,21 @@ def extract_token_usage(final_values: dict[str, Any]) -> int | None:
         return int(raw)
     except (TypeError, ValueError):
         return None
+
+
+def extract_trust_payload(final_values: dict[str, Any]) -> dict[str, Any]:
+    """Serialize trust-layer outputs for persistence on analysis_runs.config."""
+    return {
+        "confidence_band": final_values.get("confidence_band"),
+        "contradictions": final_values.get("contradictions") or [],
+        "credibility_scores": final_values.get("credibility_scores") or {},
+        "aggregate_credibility": final_values.get("aggregate_credibility"),
+        "source_credibility": final_values.get("source_credibility") or [],
+    }
+
+
+def trust_from_run_config(config: dict[str, Any] | None) -> dict[str, Any]:
+    if not isinstance(config, dict):
+        return {}
+    trust = config.get("trust")
+    return dict(trust) if isinstance(trust, dict) else {}

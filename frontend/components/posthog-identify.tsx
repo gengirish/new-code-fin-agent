@@ -4,9 +4,10 @@ import { useAuth, useOrganization, useUser } from "@clerk/nextjs";
 import { useEffect, useRef } from "react";
 
 import { groupOrganization, identifyUser } from "@/lib/analytics";
+import { isClerkPublishableKeySet } from "@/lib/clerk-config";
 
 /** Bind Clerk user + org to PostHog for per-firm fundraising metrics. */
-export function PostHogIdentify() {
+function PostHogIdentifyInner() {
   const { isLoaded, isSignedIn, userId } = useAuth();
   const { user } = useUser();
   const { organization, isLoaded: orgLoaded } = useOrganization();
@@ -33,4 +34,11 @@ export function PostHogIdentify() {
   }, [isLoaded, isSignedIn, orgLoaded, organization]);
 
   return null;
+}
+
+export function PostHogIdentify() {
+  if (!isClerkPublishableKeySet()) {
+    return null;
+  }
+  return <PostHogIdentifyInner />;
 }

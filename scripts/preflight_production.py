@@ -16,12 +16,23 @@ from quorum.ingestion.base import ingestion_stub_enabled
 from quorum.ingestion.yahoo import YahooFinanceSource
 
 
+def _yfinance_available() -> bool:
+    try:
+        import yfinance  # noqa: F401
+
+        return True
+    except ImportError:
+        return False
+
+
 def check_env_flags() -> list[str]:
     failures: list[str] = []
     if os.environ.get("QUORUM_LLM_STUB", "").lower() in ("1", "true", "yes"):
         failures.append("QUORUM_LLM_STUB is set")
     if ingestion_stub_enabled():
         failures.append("QUORUM_INGESTION_STUB is set")
+    elif not _yfinance_available():
+        failures.append("yfinance is not installed (required when QUORUM_INGESTION_STUB=0)")
     if stub_mode_enabled():
         failures.append("LLM stub mode active (no provider keys or QUORUM_LLM_STUB)")
     gateway = LLMGateway()

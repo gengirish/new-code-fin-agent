@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import logging
-import re
 from datetime import datetime
 from typing import Any
 
 import httpx
 
+from quorum.infra.storage import StorageClient
 from quorum.ingestion.base import (
     Source,
     SourceError,
@@ -19,26 +19,47 @@ from quorum.ingestion.base import (
     normalize_ticker,
     utc_now,
 )
+from quorum.ingestion.rate_limit import acquire
+from quorum.ingestion.sec_filing_items import (
+    filing_metadata,
+    items_from_filing_html,
+    maybe_store_full_text,
+    metadata_item,
+)
+from quorum.ingestion.sec_filing_text import html_to_text
 
 logger = logging.getLogger(__name__)
 
 _SEC_DATA_BASE = "https://data.sec.gov"
+_SEC_ARCHIVES_BASE = "https://www.sec.gov/Archives/edgar/data"
 _TICKER_CIK_URL = "https://www.sec.gov/include/ticker.txt"
 _USER_AGENT = "Quorum/0.1 (research ingestion; contact@quorum.local)"
 _TIMEOUT_SECONDS = 20.0
 _FILING_FORMS = frozenset({"10-K", "10-Q", "8-K"})
-_SNIPPET_MAX_LEN = 500
+_MAX_FILINGS = 5
+_MAX_PARAGRAPHS_PER_FILING = 2
+_MAX_TOTAL_ITEMS = 10
 
 
 class SECEdgarSource(Source):
-    """Fetch recent SEC filings and normalize accession-based snippets."""
+    """Fetch recent SEC filings with citation-grade section paragraphs."""
 
     source_type = "sec_edgar"
 
-    def __init__(self, *, client: httpx.AsyncClient | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        client: httpx.AsyncClient | None = None,
+        storage: StorageClient | None = None,
+        max_filings: int = _MAX_FILINGS,
+        max_paragraphs_per_filing: int = _MAX_PARAGRAPHS_PER_FILING,
+    ) -> None:
         self._client = client
         self._owns_client = client is None
+        self._storage = storage
         self._cik_cache: dict[str, str] = {}
+        self._max_filings = max_filings
+        self._max_paragraphs_per_filing = max_paragraphs_per_filing
 
     async def fetch(
         self,
@@ -60,7 +81,13 @@ class SECEdgarSource(Source):
                 msg = f"CIK not found for ticker {symbol}"
                 raise SourceError(msg)
             submissions = await self._fetch_submissions(client, cik)
-            items = self._normalize_submissions(symbol, cik, submissions, since=since)
+            items = await self._build_items_from_submissions(
+                client,
+                symbol,
+                cik,
+                submissions,
+                since=since,
+            )
             if not items:
                 return self._stub_result(symbol, reason="no_filings_in_window")
             return SourceResult(
@@ -87,6 +114,9 @@ class SECEdgarSource(Source):
     async def _resolve_cik(self, client: httpx.AsyncClient, ticker: str) -> str | None:
         if ticker in self._cik_cache:
             return self._cik_cache[ticker]
+        if not await acquire("sec_edgar"):
+            logger.warning("SEC rate limit hit resolving CIK for %s", ticker)
+            return None
         response = await client.get(
             _TICKER_CIK_URL,
             headers=self._headers(host="www.sec.gov"),
@@ -100,6 +130,9 @@ class SECEdgarSource(Source):
         return self._cik_cache.get(ticker)
 
     async def _fetch_submissions(self, client: httpx.AsyncClient, cik: str) -> dict[str, Any]:
+        if not await acquire("sec_edgar"):
+            msg = "SEC rate limit exceeded fetching submissions"
+            raise SourceError(msg)
         url = f"{_SEC_DATA_BASE}/submissions/CIK{cik}.json"
         response = await client.get(url, headers=self._headers())
         response.raise_for_status()
@@ -109,8 +142,9 @@ class SECEdgarSource(Source):
             raise SourceError(msg)
         return payload
 
-    def _normalize_submissions(
+    async def _build_items_from_submissions(
         self,
+        client: httpx.AsyncClient,
         ticker: str,
         cik: str,
         submissions: dict[str, Any],
@@ -123,9 +157,13 @@ class SECEdgarSource(Source):
         filing_dates: list[str] = recent.get("filingDate") or []
         primary_docs: list[str] = recent.get("primaryDocument") or []
         descriptions: list[str] = recent.get("primaryDocDescription") or []
+        report_dates: list[str] = recent.get("reportDate") or []
 
         items: list[SourceItem] = []
+        filings_seen = 0
         for index in range(min(len(accession_numbers), 20)):
+            if len(items) >= _MAX_TOTAL_ITEMS or filings_seen >= self._max_filings:
+                break
             form_type = forms[index] if index < len(forms) else ""
             if form_type not in _FILING_FORMS:
                 continue
@@ -138,61 +176,106 @@ class SECEdgarSource(Source):
             accession = accession_numbers[index]
             primary_doc = primary_docs[index] if index < len(primary_docs) else ""
             description = descriptions[index] if index < len(descriptions) else form_type
+            report_date = report_dates[index] if index < len(report_dates) else ""
             accession_slug = accession.replace("-", "")
-            source_ref = f"sec:{accession}:{form_type}"
-            span = f"{form_type} · filed {filing_date} · accession {accession}"
-            content = self._filing_snippet(
+            filings_seen += 1
+
+            filing_items = await self._items_for_filing(
+                client,
                 ticker=ticker,
+                cik=cik,
                 form_type=form_type,
                 filing_date=filing_date,
-                description=description,
+                report_date=report_date,
+                accession=accession,
+                accession_slug=accession_slug,
                 primary_doc=primary_doc,
+                description=description,
             )
-            items.append(
-                SourceItem(
-                    source_ref=source_ref,
-                    span=span,
-                    content=content,
-                    metadata={
-                        "ticker": ticker,
-                        "cik": cik,
-                        "form_type": form_type,
-                        "filing_date": filing_date,
-                        "accession_number": accession,
-                        "accession_slug": accession_slug,
-                        "primary_document": primary_doc,
-                        "description": description,
-                        "edgar_url": (
-                            f"https://www.sec.gov/Archives/edgar/data/"
-                            f"{int(cik)}/{accession_slug}/{primary_doc}"
-                            if primary_doc
-                            else None
-                        ),
-                    },
-                )
-            )
-            if len(items) >= 5:
-                break
-        return items
+            items.extend(filing_items)
+        return items[:_MAX_TOTAL_ITEMS]
 
-    @staticmethod
-    def _filing_snippet(
+    async def _items_for_filing(
+        self,
+        client: httpx.AsyncClient,
         *,
         ticker: str,
+        cik: str,
         form_type: str,
         filing_date: str,
-        description: str,
+        report_date: str,
+        accession: str,
+        accession_slug: str,
         primary_doc: str,
-    ) -> str:
-        text = (
-            f"{ticker} {form_type} filed {filing_date}. "
-            f"Primary document: {primary_doc or 'n/a'}. "
-            f"Summary: {description or form_type}."
+        description: str,
+    ) -> list[SourceItem]:
+        base_metadata = filing_metadata(
+            ticker=ticker,
+            cik=cik,
+            form_type=form_type,
+            filing_date=filing_date,
+            report_date=report_date,
+            accession=accession,
+            accession_slug=accession_slug,
+            primary_doc=primary_doc,
+            description=description,
         )
-        text = re.sub(r"\s+", " ", text).strip()
-        if len(text) > _SNIPPET_MAX_LEN:
-            return text[: _SNIPPET_MAX_LEN - 3] + "..."
-        return text
+        if not primary_doc:
+            return [metadata_item(base_metadata, ticker=ticker, description=description)]
+
+        filing_html = await self._fetch_filing_document(
+            client,
+            cik=cik,
+            accession_slug=accession_slug,
+            primary_doc=primary_doc,
+        )
+        if not filing_html:
+            return [metadata_item(base_metadata, ticker=ticker, description=description)]
+
+        plain_text = html_to_text(filing_html)
+        storage_key = await maybe_store_full_text(
+            plain_text,
+            cik=cik,
+            accession_slug=accession_slug,
+            primary_doc=primary_doc,
+            storage=self._storage,
+        )
+        if storage_key:
+            base_metadata["storage_key"] = storage_key
+            base_metadata["full_text_bytes"] = len(plain_text.encode("utf-8"))
+
+        content_items = items_from_filing_html(
+            filing_html=filing_html,
+            form_type=form_type,
+            filing_date=filing_date,
+            report_date=report_date,
+            accession=accession,
+            base_metadata=base_metadata,
+            max_paragraphs=self._max_paragraphs_per_filing,
+        )
+        if content_items:
+            return content_items
+        return [metadata_item(base_metadata, ticker=ticker, description=description)]
+
+    async def _fetch_filing_document(
+        self,
+        client: httpx.AsyncClient,
+        *,
+        cik: str,
+        accession_slug: str,
+        primary_doc: str,
+    ) -> str | None:
+        if not await acquire("sec_edgar"):
+            logger.warning("SEC rate limit hit fetching filing %s", accession_slug)
+            return None
+        url = f"{_SEC_ARCHIVES_BASE}/{int(cik)}/{accession_slug}/{primary_doc}"
+        try:
+            response = await client.get(url, headers=self._headers(host="www.sec.gov"))
+            response.raise_for_status()
+            return response.text
+        except httpx.HTTPError as exc:
+            logger.warning("SEC filing document fetch failed url=%s error=%s", url, exc)
+            return None
 
     def _stub_result(self, ticker: str, *, reason: str = "QUORUM_INGESTION_STUB") -> SourceResult:
         seed = deterministic_seed(ticker)

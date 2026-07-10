@@ -1,6 +1,5 @@
 "use client";
 
-import { useOrganization } from "@clerk/nextjs";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -37,7 +36,6 @@ import {
 } from "@/lib/billing";
 
 function SettingsContent() {
-  const { organization, isLoaded: orgLoaded } = useOrganization();
   const searchParams = useSearchParams();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteReason, setDeleteReason] = useState("");
@@ -57,7 +55,7 @@ function SettingsContent() {
     error,
     refetch,
   } = useQuery({
-    queryKey: ["auth", "me", organization?.id],
+    queryKey: ["auth", "me"],
     queryFn: getAuthMe,
     retry: (failureCount, err) => {
       if (err instanceof ApiRequestError && err.status === 403) {
@@ -80,14 +78,9 @@ function SettingsContent() {
     checkoutStub || isBillingStubUsage(billingQuery.data);
 
   useEffect(() => {
-    if (!orgLoaded || !organization?.id) return;
-    if (error instanceof ApiRequestError && error.status === 403) {
-      void syncAuthOrg({
-        org_name: organization.name,
-        org_slug: organization.slug ?? undefined,
-      }).then(() => refetch());
-    }
-  }, [orgLoaded, organization, error, refetch]);
+    if (!error || !(error instanceof ApiRequestError && error.status === 403)) return;
+    void syncAuthOrg({}).then(() => refetch());
+  }, [error, refetch]);
 
   const checkoutMutation = useMutation({
     mutationFn: () => createBillingCheckout("pro"),
@@ -124,10 +117,10 @@ function SettingsContent() {
     },
   });
 
-  const orgLabel = me?.org_name ?? organization?.name ?? "Not synced";
+  const orgLabel = me?.org_name ?? "Not synced";
   const roleLabel = me?.role ?? "—";
   const emailLabel = me?.email ?? "—";
-  const clerkOrgId = me?.clerk_org_id ?? organization?.id ?? "—";
+  const clerkOrgId = me?.clerk_org_id ?? "—";
   const usage = billingQuery.data;
 
   return (

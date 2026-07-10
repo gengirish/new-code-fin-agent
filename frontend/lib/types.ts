@@ -8,6 +8,17 @@ export interface AnalysisRun {
   error_message?: string | null;
   started_at: string;
   completed_at: string | null;
+  confidence_band?: string | null;
+  aggregate_credibility?: number | null;
+  contradictions?: Contradiction[];
+  credibility_scores?: Record<string, number>;
+}
+
+export interface Contradiction {
+  topic: string;
+  side_a: string;
+  side_b: string;
+  severity: "high" | "medium" | "low" | string;
 }
 
 export interface AnalysisRunListResponse {
@@ -33,6 +44,8 @@ export interface EvidenceItem {
   span: string | null;
   content: string;
   retrieved_at: string;
+  stub?: boolean;
+  credibility_score?: number | null;
 }
 
 export interface RunEvent {
@@ -42,6 +55,7 @@ export interface RunEvent {
   step_order?: number;
   status?: string;
   conviction?: number;
+  confidence_band?: string;
   error?: string;
   transcript?: string;
   round?: number;

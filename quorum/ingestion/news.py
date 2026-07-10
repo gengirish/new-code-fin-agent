@@ -1,12 +1,10 @@
-"""Financial news ingestion via public RSS feeds."""
+"""Financial news ingestion — NewsAPI, NewsData.io, and RSS fallbacks."""
 
 from __future__ import annotations
 
 import logging
-import re
-import xml.etree.ElementTree as ET
+import os
 from datetime import datetime
-from html import unescape
 from typing import Any
 from urllib.parse import quote
 
@@ -21,18 +19,35 @@ from quorum.ingestion.base import (
     normalize_ticker,
     utc_now,
 )
+from quorum.ingestion.news_helpers import (
+    authority_score_for_url,
+    clean_text,
+    dedupe_articles,
+    format_published_at,
+    parse_published_at,
+    since_passes,
+)
+from quorum.ingestion.news_providers import fetch_with_fallback
 
 logger = logging.getLogger(__name__)
 
-_YAHOO_HEADLINE_RSS = "https://feeds.finance.yahoo.com/rss/2.0/headline"
 _USER_AGENT = "Quorum/0.1 (research ingestion; contact@quorum.local)"
 _TIMEOUT_SECONDS = 15.0
 _MAX_ITEMS = 10
-_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def _news_api_key() -> str | None:
+    key = os.environ.get("NEWS_API_KEY", "").strip()
+    return key or None
+
+
+def _newsdata_api_key() -> str | None:
+    key = os.environ.get("NEWSDATA_API_KEY", "").strip()
+    return key or None
 
 
 class NewsSource(Source):
-    """Fetch ticker-related financial headlines from public RSS feeds."""
+    """Fetch ticker-related financial headlines with ordered provider fallback."""
 
     source_type = "news"
 
@@ -55,7 +70,14 @@ class NewsSource(Source):
             headers={"User-Agent": _USER_AGENT},
         )
         try:
-            articles = await self._fetch_yahoo_headlines(client, symbol)
+            articles, _provider = await fetch_with_fallback(
+                client,
+                symbol,
+                news_api_key=_news_api_key(),
+                newsdata_api_key=_newsdata_api_key(),
+                since=since,
+                max_items=_MAX_ITEMS,
+            )
             items = self._normalize_articles(symbol, articles, since=since)
             if not items:
                 return self._stub_result(symbol, reason="no_headlines")
@@ -72,53 +94,6 @@ class NewsSource(Source):
             if self._owns_client and self._client is None:
                 await client.aclose()
 
-    async def _fetch_yahoo_headlines(
-        self,
-        client: httpx.AsyncClient,
-        ticker: str,
-    ) -> list[dict[str, Any]]:
-        response = await client.get(
-            _YAHOO_HEADLINE_RSS,
-            params={"s": ticker, "region": "US", "lang": "en-US"},
-        )
-        response.raise_for_status()
-        return self._parse_rss(response.text)
-
-    @staticmethod
-    def _parse_rss(xml_text: str) -> list[dict[str, Any]]:
-        root = ET.fromstring(xml_text)
-        channel = root.find("channel")
-        if channel is None:
-            return []
-
-        feed_title = (channel.findtext("title") or "RSS").strip()
-        articles: list[dict[str, Any]] = []
-        for item in channel.findall("item")[:_MAX_ITEMS]:
-            title = NewsSource._clean_text(item.findtext("title"))
-            link = (item.findtext("link") or "").strip()
-            description = NewsSource._clean_text(item.findtext("description"))
-            pub_date = (item.findtext("pubDate") or "").strip()
-            guid = (item.findtext("guid") or link or title).strip()
-            articles.append(
-                {
-                    "title": title,
-                    "link": link,
-                    "description": description,
-                    "published_at": pub_date,
-                    "guid": guid,
-                    "source": feed_title,
-                }
-            )
-        return articles
-
-    @staticmethod
-    def _clean_text(value: str | None) -> str:
-        if not value:
-            return ""
-        text = unescape(value)
-        text = _TAG_RE.sub("", text)
-        return re.sub(r"\s+", " ", text).strip()
-
     def _normalize_articles(
         self,
         ticker: str,
@@ -126,18 +101,28 @@ class NewsSource(Source):
         *,
         since: datetime | None,
     ) -> list[SourceItem]:
+        filtered = [
+            article
+            for article in dedupe_articles(articles)
+            if since_passes(article.get("published_at"), since)
+        ][: _MAX_ITEMS]
+
         items: list[SourceItem] = []
-        for index, article in enumerate(articles):
-            title = article.get("title") or f"Headline {index + 1}"
-            description = article.get("description") or ""
-            link = article.get("link") or ""
-            published_at = article.get("published_at") or ""
-            guid = article.get("guid") or link or f"{ticker}-{index}"
-            source_name = article.get("source") or "Yahoo Finance"
+        for index, article in enumerate(filtered):
+            title = clean_text(article.get("title")) or f"Headline {index + 1}"
+            description = clean_text(article.get("description"))
+            url = (article.get("url") or "").strip()
+            outlet = article.get("outlet") or "Unknown outlet"
+            source_provider = article.get("source_provider") or "unknown"
+            published = article.get("published_at")
+            if not isinstance(published, datetime):
+                published = parse_published_at(article.get("published_at_raw") or published)
+            published_at = format_published_at(published)
+            guid = (article.get("guid") or url or title).strip()
 
             slug = quote(guid, safe="")[:80]
-            source_ref = f"news:yahoo:{ticker}:{slug}"
-            span = f"{source_name} · {published_at or 'undated'}"
+            source_ref = f"news:{source_provider}:{ticker}:{slug}"
+            span = f"{outlet} · {published_at or 'undated'}"
             content = title
             if description and description not in title:
                 content = f"{title}. {description}"
@@ -150,14 +135,15 @@ class NewsSource(Source):
                     metadata={
                         "ticker": ticker,
                         "title": title,
-                        "url": link,
+                        "url": url,
+                        "outlet": outlet,
                         "published_at": published_at,
-                        "source": source_name,
-                        "feed": "yahoo_finance_headlines",
+                        "source_provider": source_provider,
+                        "authority_score": authority_score_for_url(url, outlet),
                     },
                 )
             )
-        return items[:_MAX_ITEMS]
+        return items
 
     def _stub_result(self, ticker: str, *, reason: str = "QUORUM_INGESTION_STUB") -> SourceResult:
         seed = deterministic_seed(ticker)
@@ -177,8 +163,10 @@ class NewsSource(Source):
                         "ticker": ticker,
                         "title": headline,
                         "url": f"https://example.com/news/{ticker.lower()}/{index}",
+                        "outlet": "stub_feed",
                         "published_at": f"2024-{(seed % 12) + 1:02d}-{(index + 1):02d}T12:00:00Z",
-                        "source": "stub_feed",
+                        "source_provider": "stub",
+                        "authority_score": 0.0,
                         "stub": True,
                         "stub_reason": reason,
                     },

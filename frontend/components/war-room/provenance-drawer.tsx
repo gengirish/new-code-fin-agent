@@ -13,6 +13,7 @@ interface ProvenanceDrawerProps {
   open: boolean;
   onClose: () => void;
   ticker?: string;
+  credibilityScores?: Record<string, number>;
 }
 
 function formatSourceType(sourceType: string): string {
@@ -41,14 +42,20 @@ function highlightContent(content: string, span: string | null) {
   );
 }
 
-function EvidenceCard({ item }: { item: EvidenceItem }) {
+function EvidenceCard({
+  item,
+  credibilityScore,
+}: {
+  item: EvidenceItem;
+  credibilityScore?: number | null;
+}) {
   return (
     <div
       className="rounded-lg border border-border/60 bg-background/40 p-4"
       data-testid="provenance-evidence-card"
       data-source-type={item.source_type}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <FileText className="h-4 w-4 text-accent" />
         <span
           className="text-xs font-medium uppercase tracking-wide text-muted-foreground"
@@ -56,6 +63,22 @@ function EvidenceCard({ item }: { item: EvidenceItem }) {
         >
           {formatSourceType(item.source_type)}
         </span>
+        {item.stub && (
+          <span
+            data-testid="provenance-stub-badge"
+            className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-400 ring-1 ring-amber-500/30"
+          >
+            Stub
+          </span>
+        )}
+        {(credibilityScore ?? item.credibility_score) != null && (
+          <span
+            data-testid="provenance-credibility-badge"
+            className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent ring-1 ring-accent/25"
+          >
+            Credibility {Math.round((credibilityScore ?? item.credibility_score ?? 0) * 100)}%
+          </span>
+        )}
       </div>
       <p className="mt-2 truncate font-mono text-[11px] text-accent/90">{item.source_ref}</p>
       <div className="mt-3 rounded border border-dashed border-accent/30 bg-accent/5 p-3">
@@ -70,7 +93,13 @@ function EvidenceCard({ item }: { item: EvidenceItem }) {
   );
 }
 
-export function ProvenanceDrawer({ claim, open, onClose, ticker }: ProvenanceDrawerProps) {
+export function ProvenanceDrawer({
+  claim,
+  open,
+  onClose,
+  ticker,
+  credibilityScores = {},
+}: ProvenanceDrawerProps) {
   const evidenceIds = claim?.evidence_ids ?? [];
 
   const batchQuery = useQuery({
@@ -172,7 +201,13 @@ export function ProvenanceDrawer({ claim, open, onClose, ticker }: ProvenanceDra
               claim.evidence_ids.map((id) => {
                 const item = evidenceById.get(id);
                 if (item) {
-                  return <EvidenceCard key={id} item={item} />;
+                  return (
+                    <EvidenceCard
+                      key={id}
+                      item={item}
+                      credibilityScore={credibilityScores[id]}
+                    />
+                  );
                 }
                 return (
                   <div
