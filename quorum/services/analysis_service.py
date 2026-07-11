@@ -29,6 +29,7 @@ from quorum.services.analysis_helpers import (
     extract_run_metrics,
     extract_token_usage,
     extract_trust_payload,
+    format_agent_step_transcript,
 )
 from quorum.services.analysis_hitl import (
     HumanResumeInput,
@@ -270,6 +271,10 @@ class AnalysisService:
                     "agent": step.agent_name,
                     "step_order": step.step_order,
                     "status": step.status,
+                    "transcript": format_agent_step_transcript(
+                        step.agent_name,
+                        step.output if isinstance(step.output, dict) else None,
+                    ),
                 }
             )
 
@@ -457,6 +462,7 @@ class AnalysisService:
                                 "agent": node_name,
                                 "step_order": step_order,
                                 "status": "completed",
+                                "transcript": format_agent_step_transcript(node_name, update),
                             },
                         )
 

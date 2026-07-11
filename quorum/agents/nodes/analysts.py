@@ -13,7 +13,7 @@ from quorum.agents.state import (
     merge_cost,
     state_evidence_ids,
 )
-from quorum.ingestion.adapter import format_technical_context, get_technical_data_sync
+from quorum.ingestion.adapter import format_technical_context, get_technical_data
 
 _ANALYST_TEMPLATE = load_prompt_template("prompts/v1/analysts.md")
 
@@ -128,13 +128,13 @@ def news_analyst_node(state: AgentState) -> dict[str, Any]:
     return _run_analyst(state, "news_analyst")
 
 
-def technical_analyst_node(state: AgentState) -> dict[str, Any]:
+async def technical_analyst_node(state: AgentState) -> dict[str, Any]:
     ticker = state.get("ticker") or "UNKNOWN"
     trade_date = state.get("trade_date") or ""
     evidence_ids = state_evidence_ids(state, "yahoo_finance")
     if not evidence_ids:
         evidence_ids = state_evidence_ids(state, "yahoo_finance", "price", "market")
 
-    technical_data = get_technical_data_sync(ticker, trade_date)
+    technical_data = await get_technical_data(ticker, trade_date)
     extra_context = format_technical_context(technical_data, evidence_ids)
     return _run_analyst(state, "technical_analyst", extra_context=extra_context)

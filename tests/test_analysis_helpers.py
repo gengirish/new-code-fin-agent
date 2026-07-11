@@ -39,3 +39,44 @@ def test_serialize_update_rejects_non_dict() -> None:
     from quorum.services.analysis_helpers import serialize_update
 
     assert serialize_update(()) == {}
+
+
+@pytest.mark.unit
+def test_format_agent_step_transcript_analyst() -> None:
+    from quorum.services.analysis_helpers import format_agent_step_transcript
+
+    text = format_agent_step_transcript(
+        "fundamentals_analyst",
+        {"fundamentals_summary": "Revenue growth remains strong."},
+    )
+    assert text == "Revenue growth remains strong."
+
+
+@pytest.mark.unit
+def test_format_agent_step_transcript_trader() -> None:
+    from quorum.services.analysis_helpers import format_agent_step_transcript
+
+    text = format_agent_step_transcript(
+        "trader",
+        {"draft_decision": {"action": "buy", "reasoning": "Risk/reward favors entry."}},
+    )
+    assert text == "buy: Risk/reward favors entry."
+
+
+@pytest.mark.unit
+def test_format_agent_step_transcript_portfolio_manager() -> None:
+    from quorum.services.analysis_helpers import format_agent_step_transcript
+
+    text = format_agent_step_transcript(
+        "portfolio_manager",
+        {
+            "final_decision": {
+                "executive_summary": "Overweight on durable growth.",
+                "investment_thesis": "Margin expansion continues.",
+                "dissent_summary": "Valuation is stretched.",
+            }
+        },
+    )
+    assert "Overweight on durable growth." in text
+    assert "Investment thesis: Margin expansion continues." in text
+    assert "Dissent: Valuation is stretched." in text

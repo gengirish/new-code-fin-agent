@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
   CircleDashed,
   Loader2,
 } from "lucide-react";
@@ -22,6 +24,10 @@ function eventTimestamp(step: RunEvent): Date | null {
   return parseStreamTimestamp(step.id);
 }
 
+function stepKey(step: RunEvent, index: number): string {
+  return step.id ?? `${step.agent}-${step.step_order}-${index}`;
+}
+
 function StatusIcon({ status }: { status?: string }) {
   const normalized = status?.toLowerCase() ?? "completed";
   if (normalized === "failed" || normalized === "error") {
@@ -38,12 +44,19 @@ function StatusIcon({ status }: { status?: string }) {
 
 export function AgentStepFeed({ events, className }: AgentStepFeedProps) {
   const steps = events.filter((e) => e.type === "agent_step");
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+
+  function toggleStep(key: string) {
+    setExpandedKey((current) => (current === key ? null : key));
+  }
 
   return (
     <Panel padding={false} className={cn("overflow-hidden", className)}>
       <div className="border-b border-border/60 px-5 py-4">
         <h2 className="font-display text-lg font-medium">Agent pipeline</h2>
-        <p className="text-sm text-muted-foreground">Analyst progress in real time</p>
+        <p className="text-sm text-muted-foreground">
+          Analyst progress in real time — click a step to view model thinking
+        </p>
       </div>
       <ol className="max-h-[420px] overflow-y-auto">
         {steps.length === 0 ? (
@@ -52,35 +65,73 @@ export function AgentStepFeed({ events, className }: AgentStepFeedProps) {
           </li>
         ) : (
           steps.map((step, i) => {
+            const key = stepKey(step, i);
             const ts = eventTimestamp(step);
+            const isExpanded = expandedKey === key;
+            const hasTranscript = Boolean(step.transcript?.trim());
+
             return (
               <li
-                key={step.id ?? `${step.agent}-${step.step_order}-${i}`}
+                key={key}
                 data-testid="agent-step-item"
-                className="flex gap-4 border-b border-border/40 px-5 py-4 last:border-0"
+                className="border-b border-border/40 last:border-0"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/10 font-mono text-xs font-medium text-accent ring-1 ring-accent/20">
-                  {step.step_order ?? i + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-sm font-medium capitalize text-foreground">
-                      {step.agent?.replace(/_/g, " ")}
-                    </p>
-                    <time
-                      dateTime={ts?.toISOString()}
-                      className="shrink-0 font-mono text-[10px] tabular-nums text-muted"
-                    >
-                      {formatEventTime(ts)}
-                    </time>
+                <button
+                  type="button"
+                  data-testid="agent-step-toggle"
+                  aria-expanded={isExpanded}
+                  onClick={() => toggleStep(key)}
+                  className="flex w-full gap-4 px-5 py-4 text-left transition-colors hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/10 font-mono text-xs font-medium text-accent ring-1 ring-accent/20">
+                    {step.step_order ?? i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-sm font-medium capitalize text-foreground">
+                        {step.agent?.replace(/_/g, " ")}
+                      </p>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <time
+                          dateTime={ts?.toISOString()}
+                          className="font-mono text-[10px] tabular-nums text-muted"
+                        >
+                          {formatEventTime(ts)}
+                        </time>
+                        <ChevronDown
+                          className={cn(
+                            "h-4 w-4 text-muted-foreground transition-transform",
+                            isExpanded && "rotate-180",
+                          )}
+                        />
+                      </div>
+                    </div>
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <StatusIcon status={step.status} />
+                      <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                        {step.status ?? "completed"}
+                      </p>
+                    </div>
                   </div>
-                  <div className="mt-1 flex items-center gap-1.5">
-                    <StatusIcon status={step.status} />
-                    <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                      {step.status ?? "completed"}
-                    </p>
+                </button>
+                {isExpanded && (
+                  <div
+                    data-testid="agent-step-transcript"
+                    className="border-t border-border/30 bg-background/40 px-5 py-4"
+                  >
+                    {hasTranscript ? (
+                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
+                        {step.transcript}
+                      </p>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        {step.status === "running" || step.status === "pending"
+                          ? "Model thinking will appear when this step completes…"
+                          : "No thinking captured for this step."}
+                      </p>
+                    )}
                   </div>
-                </div>
+                )}
               </li>
             );
           })

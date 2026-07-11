@@ -465,8 +465,16 @@ async def get_sentiment_data(ticker: str, *, date: str | None = None) -> dict[st
 
 
 def get_technical_data_sync(ticker: str, date: str) -> dict[str, Any]:
-    """Sync wrapper for LangGraph analyst nodes."""
-    return asyncio.run(get_technical_data(ticker, date))
+    """Sync wrapper for scripts/tests only — never call from inside a running event loop."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(get_technical_data(ticker, date))
+    msg = (
+        "get_technical_data_sync cannot run inside an active event loop; "
+        "await get_technical_data instead"
+    )
+    raise RuntimeError(msg)
 
 
 def format_technical_context(

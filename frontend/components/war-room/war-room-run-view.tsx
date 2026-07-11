@@ -112,8 +112,9 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
 
   const displayEvents = useMemo((): RunEvent[] => {
     if (!isTerminal && !isAwaitingReview) return events;
-    if (events.length > 0) return events;
-    return timelineQuery.data ?? [];
+    const timeline = timelineQuery.data ?? [];
+    if (timeline.length > 0) return timeline;
+    return events;
   }, [events, timelineQuery.data, isTerminal, isAwaitingReview]);
 
   const completeEvent = displayEvents.find((e) => e.type === "run_complete");

@@ -204,5 +204,7 @@ async def test_list_analysis_runs_and_timeline(
     assert timeline_response.status_code == 200
     timeline = timeline_response.json()
     assert any(event["type"] == "agent_step" for event in timeline)
+    analyst_steps = [e for e in timeline if e["type"] == "agent_step"]
+    assert any(step.get("transcript") for step in analyst_steps)
     assert any(event["type"] == "debate" for event in timeline)
     assert timeline[-1]["type"] == "run_complete"

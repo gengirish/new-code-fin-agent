@@ -21,6 +21,12 @@ from quorum.domain.models import AnalysisRun, Evidence
 
 _RESEARCHER_AGENTS = frozenset({"bull_researcher", "bear_researcher"})
 _RISK_AGENTS = frozenset({"risk_aggressive", "risk_conservative", "risk_neutral"})
+_ANALYST_SUMMARY_KEYS: dict[str, str] = {
+    "fundamentals_analyst": "fundamentals_summary",
+    "sentiment_analyst": "sentiment_summary",
+    "news_analyst": "news_summary",
+    "technical_analyst": "technical_summary",
+}
 
 
 def debate_type_for_node(node_name: str, speaker: str) -> str:
@@ -67,6 +73,88 @@ def serialize_update(update: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(update, dict):
         return {}
     return {key: serialize_value(value) for key, value in update.items()}
+
+
+def _coerce_text(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    return text or None
+
+
+def format_agent_step_transcript(agent_name: str, output: dict[str, Any] | None) -> str | None:
+    """Build human-readable model reasoning from a persisted graph node update."""
+    if not output or not isinstance(output, dict):
+        return None
+
+    if summary_key := _ANALYST_SUMMARY_KEYS.get(agent_name):
+        if text := _coerce_text(output.get(summary_key)):
+            return text
+
+    if agent_name == "bull_researcher":
+        if text := _coerce_text(output.get("bull_thesis")):
+            return text
+    if agent_name == "bear_researcher":
+        if text := _coerce_text(output.get("bear_thesis")):
+            return text
+
+    if agent_name in _RISK_AGENTS:
+        if text := _coerce_text(output.get("risk_assessment")):
+            return text
+
+    if agent_name == "trader":
+        draft = output.get("draft_decision")
+        if isinstance(draft, dict):
+            reasoning = _coerce_text(draft.get("reasoning"))
+            if reasoning:
+                action = _coerce_text(str(draft.get("action") or ""))
+                return f"{action}: {reasoning}" if action else reasoning
+
+    if agent_name == "portfolio_manager":
+        final = output.get("final_decision")
+        if isinstance(final, dict):
+            sections: list[str] = []
+            if text := _coerce_text(final.get("executive_summary")):
+                sections.append(text)
+            if text := _coerce_text(final.get("investment_thesis")):
+                sections.append(f"Investment thesis: {text}")
+            if text := _coerce_text(final.get("dissent_summary")):
+                sections.append(f"Dissent: {text}")
+            if sections:
+                return "\n\n".join(sections)
+
+    if agent_name == "credibility_scorer":
+        scored = output.get("source_credibility") or []
+        lines: list[str] = []
+        aggregate = output.get("aggregate_credibility")
+        if aggregate is not None:
+            lines.append(f"Aggregate credibility: {float(aggregate):.2f}")
+        for row in scored[:8]:
+            if isinstance(row, dict):
+                source = row.get("source_type", "source")
+                score = row.get("credibility", 0)
+                lines.append(f"- {source}: {float(score):.2f}")
+        return "\n".join(lines) if lines else None
+
+    if agent_name == "contradiction_detector":
+        lines: list[str] = []
+        if band := _coerce_text(str(output.get("confidence_band") or "")):
+            lines.append(f"Confidence band: {band}")
+        for row in output.get("contradictions") or []:
+            if not isinstance(row, dict):
+                continue
+            topic = row.get("topic", "topic")
+            severity = row.get("severity", "low")
+            side_a = str(row.get("side_a", ""))[:120]
+            side_b = str(row.get("side_b", ""))[:120]
+            lines.append(f"- [{severity}] {topic}: {side_a} vs {side_b}")
+        return "\n".join(lines) if lines else None
+
+    for debate_round in parse_debate_rounds(output.get("debate_transcripts")):
+        if text := _coerce_text(debate_round.summary):
+            return text
+
+    return None
 
 
 def serialize_value(value: Any) -> Any:
