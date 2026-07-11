@@ -18,6 +18,33 @@ Project → Settings → Environment Variables:
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | From Clerk API Keys |
 | `CLERK_SECRET_KEY` | Server-side Clerk (middleware, SSR) |
 | `NEXT_PUBLIC_API_URL` | Fly/Railway API base URL, no trailing slash |
+| `NEXT_PUBLIC_SITE_URL` | Optional — canonical app URL (defaults to `https://quorum.research` in metadata) |
+
+Production app URL: `https://quorum-girish-hiremaths-projects.vercel.app`
+
+### Clerk CLI — allow the Vercel domain (dev instance)
+
+Install the CLI once: `npm install -g clerk`
+
+Then from the repo root (uses `CLERK_SECRET_KEY` from `frontend/.env.local`):
+
+```powershell
+.\scripts\clerk-setup-vercel-domain.ps1
+```
+
+Or manually:
+
+```powershell
+cd frontend
+$clerk = "$env:APPDATA\npm\clerk.cmd"
+$key = "<CLERK_SECRET_KEY>"
+@'
+{"development_origin":"https://quorum-girish-hiremaths-projects.vercel.app","allowed_origins":["https://quorum-girish-hiremaths-projects.vercel.app","https://new-code-fin-agent-girish-hiremaths-projects.vercel.app","http://localhost:3000"]}
+'@ | Set-Content -NoNewline clerk-domain.json
+& $clerk api /instance -X PATCH --file clerk-domain.json --secret-key $key --yes
+```
+
+For interactive dashboard access: `clerk auth login` (browser OAuth).
 
 Do **not** set `NEXT_PUBLIC_DEV_AUTH_TOKEN` in production.
 

@@ -65,6 +65,16 @@ class AnalysisRunRepository:
         await session.flush()
         return run
 
+    async def reset_for_retry(self, session: AsyncSession, run_id: UUID) -> AnalysisRun | None:
+        run = await self.get_by_id(session, run_id)
+        if run is None:
+            return None
+        run.status = "pending"
+        run.error_message = None
+        run.completed_at = None
+        await session.flush()
+        return run
+
     async def merge_config(
         self,
         session: AsyncSession,

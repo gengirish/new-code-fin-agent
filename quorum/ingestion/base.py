@@ -4,7 +4,8 @@ import hashlib
 import os
 import re
 from abc import ABC, abstractmethod
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -53,3 +54,18 @@ class Source(ABC):
 
     @abstractmethod
     async def fetch(self, ticker: str, *, since: datetime | None = None) -> SourceResult: ...
+
+
+def json_safe(obj: Any) -> Any:
+    """Recursively convert values for JSON/JSONB storage."""
+    if obj is None or isinstance(obj, (bool, int, float, str)):
+        return obj
+    if isinstance(obj, datetime):
+        return obj.isoformat()
+    if isinstance(obj, date):
+        return obj.isoformat()
+    if isinstance(obj, dict):
+        return {str(k): json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [json_safe(v) for v in obj]
+    return str(obj)

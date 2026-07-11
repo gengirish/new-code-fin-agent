@@ -89,6 +89,8 @@ async def ingest_ticker_task(
                 status = service._resolve_status(result, stats)
                 await run_repo.update_status(session, run_uuid, status=status, stats=stats)
             except Exception as exc:
+                await session.rollback()
+                await set_org_context(session, org_uuid)
                 await run_repo.update_status(
                     session,
                     run_uuid,
@@ -264,6 +266,8 @@ async def run_analysis_task(
             await service.execute_run(session, org_uuid, run_uuid)
             await _maybe_auto_resume_stub(session, service, org_uuid, run_uuid)
         except Exception as exc:
+            await session.rollback()
+            await set_org_context(session, org_uuid)
             run = await service.get_run(session, org_uuid, run_uuid)
             if run is not None and run.status not in ("completed", "failed", "cancelled"):
                 await service._run_repo.update_status(

@@ -241,7 +241,7 @@ class YahooFinanceSource(Source):
                     content=content,
                     metadata={
                         "ticker": ticker,
-                        "date": bar_date,
+                        "date": date_str,
                         "open": bar.get("open"),
                         "high": bar.get("high"),
                         "low": bar.get("low"),
@@ -276,7 +276,7 @@ class YahooFinanceSource(Source):
             ),
             metadata={
                 "ticker": ticker,
-                "date": stub_date,
+                "date": stub_date.isoformat(),
                 "open": round(price * 0.99, 2),
                 "high": round(price * 1.01, 2),
                 "low": round(price * 0.98, 2),

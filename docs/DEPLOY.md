@@ -98,6 +98,17 @@ Set in Vercel project settings (Environment Variables) — or use `frontend/verc
 
 Deploy: push to main or `vercel --prod`.
 
+**Production URL:** `https://quorum-girish-hiremaths-projects.vercel.app` (Vercel project name: `quorum`).
+
+For a clean branded URL (no `-girish-hiremaths-projects` suffix), add a custom domain in Vercel → **Domains** (e.g. `runquorum.app` or `quorumresearch.app` via [Vercel Domains](https://vercel.com/domains)). Then set `NEXT_PUBLIC_SITE_URL` and update Fly `CORS_ORIGINS` + Clerk allowed origins to match.
+
+```bash
+cd frontend
+vercel link --project quorum --scope girish-hiremaths-projects
+vercel env add NEXT_PUBLIC_SITE_URL production   # e.g. https://runquorum.app
+vercel deploy --prod
+```
+
 ## 5. Watchlist autopilot cron
 
 `watchlist_autopilot_task` is **not** auto-scheduled on Fly. Pick one:
@@ -149,7 +160,7 @@ API and worker **fail startup** if:
 Set CORS to your Vercel URL(s):
 
 ```bash
-fly secrets set CORS_ORIGINS='https://frontend-two-sage-74.vercel.app' -a new-code-fin-api
+fly secrets set CORS_ORIGINS='https://quorum-girish-hiremaths-projects.vercel.app' -a new-code-fin-api
 ```
 
 ### Enable live LLM + real market data (one-time)

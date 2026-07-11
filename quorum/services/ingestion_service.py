@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.models import Evidence, IngestionRun
 from quorum.infra.db import set_org_context
-from quorum.ingestion.base import SourceItem, ingestion_stub_enabled
+from quorum.ingestion.base import SourceItem, ingestion_stub_enabled, json_safe
 from quorum.ingestion.news import NewsSource
 from quorum.ingestion.orchestrator import (
     IngestionOrchestratorResult,
@@ -92,13 +92,15 @@ class IngestionService:
             await session.refresh(run)
             return run
         except Exception as exc:
+            await session.rollback()
+            await set_org_context(session, org_id)
             await self._run_repo.update_status(
                 session,
                 run.id,
                 status="failed",
                 error_message=str(exc),
             )
-            await session.refresh(run)
+            await session.commit()
             raise
 
     async def _persist_price_history(
@@ -234,7 +236,7 @@ class IngestionService:
             source_ref=item.source_ref,
             span=item.span,
             content=item.content,
-            metadata_=item.metadata,
+            metadata_=json_safe(item.metadata),
             retrieved_at=retrieved_at,
         )
 

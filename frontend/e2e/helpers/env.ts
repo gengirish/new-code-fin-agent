@@ -1,7 +1,7 @@
 /** Shared E2E environment helpers. */
 
 export const DEPLOYED_FRONTEND_URL =
-  process.env.PLAYWRIGHT_BASE_URL ?? "https://frontend-two-sage-74.vercel.app";
+  process.env.PLAYWRIGHT_BASE_URL ?? "https://quorum-girish-hiremaths-projects.vercel.app";
 
 export const DEPLOYED_API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "https://new-code-fin-api.fly.dev";

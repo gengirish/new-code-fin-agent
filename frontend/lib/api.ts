@@ -162,6 +162,12 @@ export async function getAnalysisRunInterrupt(runId: string): Promise<InterruptS
   return apiFetch(`/api/v1/analysis/runs/${runId}/interrupt`);
 }
 
+export async function retryAnalysisRun(runId: string): Promise<{ run_id: string }> {
+  return apiFetch(`/api/v1/analysis/runs/${runId}/retry`, {
+    method: "POST",
+  });
+}
+
 export async function resumeAnalysisRun(
   runId: string,
   body: ResumeRunRequest,

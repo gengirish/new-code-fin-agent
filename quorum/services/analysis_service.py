@@ -226,6 +226,26 @@ class AnalysisService:
         runs = await self._run_repo.list_for_org(session, org_id, limit=limit, offset=offset)
         return {"items": runs, "total": total, "limit": limit, "offset": offset}
 
+    async def prepare_run_retry(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        run_id: UUID,
+    ) -> AnalysisRun:
+        await set_org_context(session, org_id)
+        run = await self._run_repo.get_by_id(session, run_id)
+        if run is None or run.org_id != org_id:
+            msg = f"Analysis run {run_id} not found for org {org_id}"
+            raise ValueError(msg)
+        if run.status not in ("pending", "failed"):
+            msg = f"Run {run_id} cannot be retried from status {run.status!r}"
+            raise ValueError(msg)
+        reset = await self._run_repo.reset_for_retry(session, run_id)
+        if reset is None:
+            msg = f"Analysis run {run_id} not found for org {org_id}"
+            raise ValueError(msg)
+        return reset
+
     async def get_run_timeline(
         self,
         session: AsyncSession,

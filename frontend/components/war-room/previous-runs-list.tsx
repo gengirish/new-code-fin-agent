@@ -1,12 +1,12 @@
 "use client";
 
-import { useAuthReady } from "@/lib/auth-ready-context";
-import { useQuery } from "@tanstack/react-query";
+import { useApiReady, useAuthReady } from "@/lib/auth-ready-context";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { History } from "lucide-react";
 
 import { Panel } from "@/components/ui/panel";
-import { listAnalysisRuns } from "@/lib/api";
+import { ApiRequestError, listAnalysisRuns, retryAnalysisRun } from "@/lib/api";
 import { RUN_STATUS_PILL_STYLES } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -33,16 +33,39 @@ function formatRunDate(iso: string): string {
 }
 
 export function PreviousRunsList() {
-  const { isLoaded, isSignedIn } = useAuthReady();
+  const { isLoaded, isSignedIn, hasOrganization, clerkEnabled } = useAuthReady();
+  const apiReady = useApiReady();
+  const queryClient = useQueryClient();
 
   const runsQuery = useQuery({
     queryKey: ["analysis-runs"],
     queryFn: () => listAnalysisRuns({ limit: 50 }),
-    enabled: isLoaded && !!isSignedIn,
+    enabled: apiReady,
+    retry: 1,
+    refetchInterval: (query) => {
+      const items = query.state.data?.items ?? [];
+      const hasActive = items.some((run) =>
+        ["pending", "running", "awaiting_review"].includes(run.status),
+      );
+      return hasActive ? 5000 : false;
+    },
+  });
+
+  const retryMutation = useMutation({
+    mutationFn: (runId: string) => retryAnalysisRun(runId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["analysis-runs"] });
+    },
   });
 
   const runs = runsQuery.data?.items ?? [];
   const total = runsQuery.data?.total ?? 0;
+  const loadError =
+    runsQuery.error instanceof ApiRequestError
+      ? runsQuery.error.message
+      : runsQuery.error instanceof Error
+        ? runsQuery.error.message
+        : null;
 
   return (
     <Panel
@@ -75,7 +98,31 @@ export function PreviousRunsList() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border/40">
-            {runsQuery.isLoading ? (
+            {!isLoaded ? (
+              <tr>
+                <td colSpan={6} className="px-5 py-12 text-center text-muted-foreground">
+                  Loading account…
+                </td>
+              </tr>
+            ) : clerkEnabled && isSignedIn && !hasOrganization ? (
+              <tr>
+                <td colSpan={6} className="px-5 py-12 text-center">
+                  <p className="text-muted-foreground">Select an organization to view run history.</p>
+                  <p className="mt-1 text-xs text-muted">
+                    Use the org switcher in the sidebar — runs are scoped to your active Clerk org.
+                  </p>
+                </td>
+              </tr>
+            ) : clerkEnabled && !isSignedIn ? (
+              <tr>
+                <td colSpan={6} className="px-5 py-12 text-center">
+                  <p className="text-muted-foreground">Sign in to view your org&apos;s run history.</p>
+                  <Link href="/sign-in" className="mt-2 inline-block text-xs font-medium text-accent hover:underline">
+                    Sign in
+                  </Link>
+                </td>
+              </tr>
+            ) : runsQuery.isLoading ? (
               <tr>
                 <td colSpan={6} className="px-5 py-12 text-center text-muted-foreground">
                   Loading runs…
@@ -83,8 +130,11 @@ export function PreviousRunsList() {
               </tr>
             ) : runsQuery.isError ? (
               <tr>
-                <td colSpan={6} className="px-5 py-12 text-center text-muted-foreground">
-                  Could not load previous runs.
+                <td colSpan={6} className="px-5 py-12 text-center">
+                  <p className="text-muted-foreground">Could not load previous runs.</p>
+                  {loadError ? (
+                    <p className="mt-1 text-xs text-destructive/90">{loadError}</p>
+                  ) : null}
                 </td>
               </tr>
             ) : runs.length === 0 ? (
@@ -108,6 +158,14 @@ export function PreviousRunsList() {
                   </td>
                   <td className="px-5 py-4">
                     <StatusPill status={run.status} />
+                    {run.error_message ? (
+                      <p
+                        className="mt-1 max-w-xs truncate text-xs text-destructive/90"
+                        title={run.error_message}
+                      >
+                        {run.error_message}
+                      </p>
+                    ) : null}
                   </td>
                   <td className="px-5 py-4 font-mono tabular-nums text-muted-foreground">
                     {run.conviction != null ? `${Math.round(run.conviction * 100)}%` : "—"}
@@ -119,13 +177,26 @@ export function PreviousRunsList() {
                     {run.mode}
                   </td>
                   <td className="px-5 py-4 text-right">
-                    <Link
-                      href={`/war-room/${run.id}`}
-                      data-testid="previous-run-open"
-                      className="text-xs font-medium text-accent hover:underline"
-                    >
-                      Open
-                    </Link>
+                    <div className="flex items-center justify-end gap-3">
+                      {(run.status === "pending" || run.status === "failed") && (
+                        <button
+                          type="button"
+                          data-testid="previous-run-retry"
+                          disabled={retryMutation.isPending}
+                          onClick={() => retryMutation.mutate(run.id)}
+                          className="text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
+                        >
+                          Retry
+                        </button>
+                      )}
+                      <Link
+                        href={`/war-room/${run.id}`}
+                        data-testid="previous-run-open"
+                        className="text-xs font-medium text-accent hover:underline"
+                      >
+                        Open
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ))

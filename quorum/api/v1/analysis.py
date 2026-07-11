@@ -378,3 +378,36 @@ async def resume_analysis_run(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
     return _run_response(run)
+
+
+@router.post(
+    "/runs/{run_id}/retry",
+    response_model=CreateAnalysisRunResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def retry_analysis_run(
+    run_id: UUID,
+    org: AnalystOrAbove,
+    db: DbSession,
+    settings: SettingsDep,
+    service: Annotated[AnalysisService, Depends(_get_analysis_service)],
+) -> CreateAnalysisRunResponse:
+    try:
+        run = await service.prepare_run_retry(db, org.org_id, run_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+    try:
+        await enqueue_analysis_job(
+            settings,
+            run_id=run.id,
+            org_id=org.org_id,
+            ticker=run.ticker_symbol,
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Analysis queue unavailable",
+        ) from exc
+
+    return CreateAnalysisRunResponse(run_id=run.id)
