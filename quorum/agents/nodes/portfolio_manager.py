@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from quorum.agents.llm_gateway import LLMGateway, build_messages, load_prompt_template
+from quorum.agents.llm_gateway import build_messages, gateway_for_node, load_prompt_template
 from quorum.agents.schemas import PortfolioManagerOutput
 from quorum.agents.state import AgentState, DecisionDraft, FinalDecision, merge_cost
 from quorum.domain.contradictions import adjust_conviction_for_trust
@@ -71,7 +71,7 @@ def portfolio_manager_node(state: AgentState) -> dict[str, Any]:
         for row in scored_evidence[:8]
     ) or "(not scored)"
 
-    gateway = LLMGateway()
+    gateway = gateway_for_node("portfolio_manager")
     prompt = _PM_TEMPLATE.format(
         ticker=ticker,
         trade_date=trade_date,

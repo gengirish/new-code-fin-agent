@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from quorum.agents.llm_gateway import LLMGateway, build_messages, load_prompt_template
+from quorum.agents.llm_gateway import build_messages, gateway_for_node, load_prompt_template
 from quorum.agents.schemas import AnalystNodeOutput, ClaimDraft
 from quorum.agents.state import (
     AgentState,
@@ -83,7 +83,7 @@ def _run_analyst(
         msg = f"No ingested evidence for {ticker} — cannot produce cited claims"
         raise ValueError(msg)
 
-    gateway = LLMGateway()
+    gateway = gateway_for_node(node_name)
     evidence_block = evidence_snippet(state, evidence_ids)
     if extra_context:
         evidence_block = f"{extra_context}\n\n{evidence_block}"

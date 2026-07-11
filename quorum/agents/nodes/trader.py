@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from quorum.agents.llm_gateway import LLMGateway, build_messages
+from quorum.agents.llm_gateway import build_messages, gateway_for_node
 from quorum.agents.schemas import TraderNodeOutput
 from quorum.agents.state import AgentState, DecisionDraft, merge_cost
 
@@ -16,7 +16,7 @@ def trader_node(state: AgentState) -> dict[str, Any]:
     claims = state.get("claims") or []
     claims_text = "\n".join(f"- [{c.agent}] {c.text}" for c in claims[:12])
 
-    gateway = LLMGateway()
+    gateway = gateway_for_node("trader")
     user = (
         f"Ticker: {ticker}\n"
         f"Bull thesis: {bull}\n"

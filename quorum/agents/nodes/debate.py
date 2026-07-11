@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from quorum.agents.llm_gateway import LLMGateway, build_messages, load_prompt_template
+from quorum.agents.llm_gateway import build_messages, gateway_for_node, load_prompt_template
 from quorum.agents.schemas import (
     BearDebateOutput,
     BullDebateOutput,
@@ -69,7 +69,7 @@ def bull_researcher_node(state: AgentState) -> dict[str, Any]:
     max_rounds = int(state.get("max_debate_rounds") or 2)
     evidence_ids = _debate_evidence_ids(state)
 
-    gateway = LLMGateway()
+    gateway = gateway_for_node("bull_researcher")
     prompt = _DEBATE_TEMPLATE.format(
         role="Bull Researcher",
         ticker=ticker,
@@ -112,7 +112,7 @@ def bear_researcher_node(state: AgentState) -> dict[str, Any]:
     max_rounds = int(state.get("max_debate_rounds") or 2)
     evidence_ids = _debate_evidence_ids(state)
 
-    gateway = LLMGateway()
+    gateway = gateway_for_node("bear_researcher")
     prompt = _DEBATE_TEMPLATE.format(
         role="Bear Researcher",
         ticker=ticker,
@@ -159,7 +159,7 @@ def _run_risk_node(state: AgentState, node_name: str, risk_agent: str) -> dict[s
         draft_text = f"{draft.get('action')}: {draft.get('reasoning')}"
 
     evidence_ids = _debate_evidence_ids(state)
-    gateway = LLMGateway()
+    gateway = gateway_for_node(node_name)
     prompt = _DEBATE_TEMPLATE.format(
         role=f"Risk Analyst ({risk_agent})",
         ticker=ticker,
