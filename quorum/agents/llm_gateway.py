@@ -15,18 +15,19 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import BaseModel
 
+from quorum.agents.llm_tiers import (
+    MODEL_COSTS,
+    LLMTier,
+    ResolvedModel,
+    anthropic_api_keys,
+    resolve_tier,
+    tier_for_node,
+)
 from quorum.ingestion.base import deterministic_seed
 
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
-
-# Rough USD per 1M tokens (input, output) for cost estimation.
-_MODEL_COSTS: dict[str, tuple[float, float]] = {
-    "gpt-4o-mini": (0.15, 0.60),
-    "gpt-4o": (2.50, 10.00),
-    "default": (0.50, 1.50),
-}
 
 
 def stub_mode_enabled() -> bool:
@@ -49,14 +50,6 @@ def _has_api_keys() -> bool:
     return False
 
 
-def _llm_provider() -> str:
-    return (os.environ.get("LLM_PROVIDER") or "groq").strip().lower()
-
-
-def _llm_model(default: str) -> str:
-    return (os.environ.get("LLM_DEFAULT_MODEL") or default).strip()
-
-
 @dataclass
 class TokenUsage:
     prompt_tokens: int = 0
@@ -69,18 +62,36 @@ class TokenUsage:
 class LLMGateway:
     """Chat + structured output with stub fallback and cost metering."""
 
-    model: str = "gpt-4o-mini"
+    tier: LLMTier = "standard"
+    model: str = ""
+    provider: str = ""
     temperature: float = 0.1
     usage: TokenUsage = field(default_factory=TokenUsage)
     stub: bool = field(default_factory=stub_mode_enabled)
     _chat: BaseChatModel | None = field(default=None, repr=False)
+    _resolved: ResolvedModel | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if self.stub:
             self._chat = DeterministicStubChatModel(model_name="quorum-stub")
             logger.info("LLMGateway running in stub mode (QUORUM_LLM_STUB or no API keys)")
         else:
-            self._chat = _build_chat_model(self.model, self.temperature)
+            resolved = resolve_tier(self.tier)
+            self._resolved = resolved
+            self.provider = self.provider or resolved.provider
+            self.model = self.model or resolved.model
+            if resolved.provider == "stub":
+                self.stub = True
+                self._chat = DeterministicStubChatModel(model_name="quorum-stub")
+                logger.info("LLMGateway stub — no provider keys for tier=%s", self.tier)
+            else:
+                self._chat = _build_chat_model(resolved.provider, self.model, self.temperature)
+                logger.info(
+                    "LLMGateway tier=%s provider=%s model=%s",
+                    self.tier,
+                    self.provider,
+                    self.model,
+                )
 
     @property
     def is_stub(self) -> bool:
@@ -88,9 +99,13 @@ class LLMGateway:
 
     def chat(self, messages: list[BaseMessage]) -> str:
         assert self._chat is not None
-        result = self._chat.invoke(messages)
-        self._record_usage(result, messages, str(getattr(result, "content", "")))
-        return str(getattr(result, "content", ""))
+
+        def _run(chat: BaseChatModel) -> str:
+            result = chat.invoke(messages)
+            self._record_usage(result, messages, str(getattr(result, "content", "")))
+            return str(getattr(result, "content", ""))
+
+        return self._invoke_with_failover(_run)
 
     def structured(
         self,
@@ -102,17 +117,63 @@ class LLMGateway:
         if self.is_stub:
             return _deterministic_structured(schema, context or {})
         assert self._chat is not None
-        structured_llm = self._chat.with_structured_output(schema, include_raw=True)
-        payload = structured_llm.invoke(messages)
-        if isinstance(payload, dict):
-            parsed = payload.get("parsed")
-            raw = payload.get("raw")
-            if parsed is not None:
-                self._record_usage(raw, messages, parsed.model_dump_json())
-                return parsed
-        if isinstance(payload, schema):
-            return payload
-        return schema.model_validate(payload)
+
+        def _run(chat: BaseChatModel) -> T:
+            structured_llm = chat.with_structured_output(schema, include_raw=True)
+            payload = structured_llm.invoke(messages)
+            if isinstance(payload, dict):
+                parsed = payload.get("parsed")
+                raw = payload.get("raw")
+                if parsed is not None:
+                    self._record_usage(raw, messages, parsed.model_dump_json())
+                    return parsed
+                parsing_error = payload.get("parsing_error")
+                if parsing_error is not None:
+                    recovered = _recover_oversized_claims(schema, parsing_error)
+                    if recovered is not None:
+                        logger.warning(
+                            "Recovered %s from parsing_error (claims truncated)",
+                            schema.__name__,
+                        )
+                        self._record_usage(raw, messages, recovered.model_dump_json())
+                        return recovered
+            if isinstance(payload, schema):
+                return payload
+            return schema.model_validate(payload)
+
+        try:
+            return self._invoke_with_failover(_run)
+        except Exception as exc:
+            recovered = _recover_oversized_claims(schema, exc)
+            if recovered is not None:
+                logger.warning(
+                    "Recovered %s after tool schema overflow (claims truncated)",
+                    schema.__name__,
+                )
+                return recovered
+            raise
+
+    def _invoke_with_failover(self, invoke_fn: Any) -> Any:
+        assert self._chat is not None
+        try:
+            return invoke_fn(self._chat)
+        except Exception as exc:
+            if self.provider != "anthropic" or not _is_rate_limit_error(exc):
+                raise
+            for api_key in anthropic_api_keys()[1:]:
+                try:
+                    backup = _build_chat_model(
+                        "anthropic",
+                        self.model,
+                        self.temperature,
+                        api_key=api_key,
+                    )
+                    logger.warning("Anthropic rate limit — retrying with backup API key")
+                    return invoke_fn(backup)
+                except Exception as backup_exc:
+                    if not _is_rate_limit_error(backup_exc):
+                        raise
+            raise
 
     def _record_usage(
         self,
@@ -133,7 +194,7 @@ class LLMGateway:
             prompt_tokens = _estimate_tokens(" ".join(str(m.content) for m in messages))
             completion_tokens = _estimate_tokens(output_text)
         total = prompt_tokens + completion_tokens
-        in_rate, out_rate = _MODEL_COSTS.get(self.model, _MODEL_COSTS["default"])
+        in_rate, out_rate = MODEL_COSTS.get(self.model, MODEL_COSTS["default"])
         cost = (prompt_tokens * in_rate + completion_tokens * out_rate) / 1_000_000
         self.usage.prompt_tokens += prompt_tokens
         self.usage.completion_tokens += completion_tokens
@@ -175,35 +236,63 @@ class DeterministicStubChatModel(BaseChatModel):
         )
 
 
-def _build_chat_model(model: str, temperature: float) -> BaseChatModel:
-    provider = _llm_provider()
+def _is_rate_limit_error(exc: BaseException) -> bool:
+    msg = str(exc).lower()
+    return "429" in msg or "rate" in msg or "overloaded" in msg or "quota" in msg
+
+
+def gateway_for_node(node: str, *, temperature: float = 0.1) -> LLMGateway:
+    """Build a cost-optimized gateway for a LangGraph node name."""
+    return LLMGateway(tier=tier_for_node(node), temperature=temperature)
+
+
+def _build_chat_model(
+    provider: str,
+    model: str,
+    temperature: float,
+    *,
+    api_key: str | None = None,
+) -> BaseChatModel:
     try:
         if provider == "groq":
             from langchain_groq import ChatGroq
 
             return ChatGroq(
-                model=_llm_model(model or "llama-3.3-70b-versatile"),
+                model=model or "llama-3.3-70b-versatile",
                 temperature=temperature,
             )
         if provider in ("google", "gemini"):
             from langchain_google_genai import ChatGoogleGenerativeAI
 
             return ChatGoogleGenerativeAI(
-                model=_llm_model(model or "gemini-2.0-flash"),
+                model=model or "gemini-2.0-flash",
                 temperature=temperature,
             )
         if provider == "nim":
             from langchain_openai import ChatOpenAI
 
             return ChatOpenAI(
-                model=_llm_model(model or "meta/llama-3.1-8b-instruct"),
+                model=model or "meta/llama-3.1-8b-instruct",
                 temperature=temperature,
                 api_key=os.environ.get("NIM_API_KEY"),
                 base_url="https://integrate.api.nvidia.com/v1",
             )
+        if provider == "anthropic":
+            from langchain_anthropic import ChatAnthropic
+
+            keys = anthropic_api_keys()
+            return ChatAnthropic(
+                model=model or "claude-3-5-haiku-latest",
+                temperature=temperature,
+                api_key=api_key or (keys[0] if keys else None),
+            )
+        if provider == "openai":
+            from langchain_openai import ChatOpenAI
+
+            return ChatOpenAI(model=model or "gpt-4o-mini", temperature=temperature)
         from langchain_openai import ChatOpenAI
 
-        return ChatOpenAI(model=_llm_model(model), temperature=temperature)
+        return ChatOpenAI(model=model or "gpt-4o-mini", temperature=temperature)
     except ImportError as exc:
         logger.warning("LLM provider package missing (%s) — using stub model", exc)
         return DeterministicStubChatModel(model_name="stub-no-provider")
@@ -214,6 +303,60 @@ def _build_chat_model(model: str, temperature: float) -> BaseChatModel:
 
 def _estimate_tokens(text: str) -> int:
     return max(1, len(text) // 4)
+
+
+def _schema_max_claims(schema: type[BaseModel]) -> int | None:
+    """Return max claims allowed by schema, if the model defines a claims field."""
+    from pydantic.types import MaxLen
+
+    claims_field = schema.model_fields.get("claims")
+    if claims_field is None:
+        return None
+    for constraint in claims_field.metadata:
+        if isinstance(constraint, MaxLen):
+            return constraint.max_length
+    return None
+
+
+def _is_claims_overflow_error(text: str) -> bool:
+    lowered = text.lower()
+    return "claims" in lowered and "maximum" in lowered and "tool" in lowered
+
+
+def _parse_failed_generation(text: str) -> dict[str, Any] | None:
+    """Extract JSON object from provider tool-call validation error payloads."""
+    match = re.search(r"<function=\w+>(\{.*\})</function>", text, re.DOTALL)
+    if match is None:
+        match = re.search(r"'failed_generation':\s*'(?:<function=\w+>)?(\{.*?\})(?:</function>)?'", text, re.DOTALL)
+    if match is None:
+        return None
+    raw_json = match.group(1)
+    try:
+        return json.loads(raw_json)
+    except json.JSONDecodeError:
+        return None
+
+
+def _recover_oversized_claims(schema: type[T], exc: BaseException) -> T | None:
+    """Truncate extra claims when the LLM overshoots structured-output list limits."""
+    blob = str(exc)
+    if not _is_claims_overflow_error(blob):
+        return None
+    data = _parse_failed_generation(blob)
+    if not isinstance(data, dict):
+        return None
+    claims = data.get("claims")
+    if not isinstance(claims, list):
+        return None
+    max_claims = _schema_max_claims(schema)
+    if max_claims is None or len(claims) <= max_claims:
+        return None
+    trimmed = dict(data)
+    trimmed["claims"] = claims[:max_claims]
+    try:
+        return schema.model_validate(trimmed)
+    except Exception:
+        return None
 
 
 def _deterministic_structured[T: BaseModel](schema: type[T], context: dict[str, Any]) -> T:

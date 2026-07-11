@@ -63,7 +63,7 @@ class RiskCommitteeOutput(BaseModel):
 
     stance: RiskStance
     assessment: str = Field(description="Risk view in two to four sentences.")
-    claims: list[ClaimDraft] = Field(min_length=1, max_length=3)
+    claims: list[ClaimDraft] = Field(min_length=1, max_length=4)
 
 
 class TraderNodeOutput(BaseModel):
