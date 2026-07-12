@@ -14,6 +14,7 @@ from quorum.agents.llm_gateway import stub_mode_enabled
 from quorum.agents.state import AgentState
 from quorum.agents.stream import publish_run_event
 from quorum.config import Settings, get_settings
+from quorum.domain.enums import AuditAction, AuditResourceType
 from quorum.domain.models import AnalysisRun, Claim
 from quorum.infra.db import set_org_context
 from quorum.infra.redis_client import get_redis
@@ -39,6 +40,7 @@ from quorum.services.analysis_hitl import (
     summarize_interrupt_state,
 )
 from quorum.services.analysis_persistence import AnalysisPersistence
+from quorum.services.audit_service import AuditService
 from quorum.services.billing_service import BillingService
 from quorum.services.memory_service import MemoryService
 
@@ -56,6 +58,7 @@ class AnalysisService:
         evidence_repo: EvidenceRepository | None = None,
         memory_service: MemoryService | None = None,
         billing_service: BillingService | None = None,
+        audit_service: AuditService | None = None,
         redis_client: redis.Redis | None = None,
         settings: Settings | None = None,
     ) -> None:
@@ -66,6 +69,7 @@ class AnalysisService:
         self._evidence_repo = evidence_repo or EvidenceRepository()
         self._memory_service = memory_service or MemoryService()
         self._billing_service = billing_service or BillingService()
+        self._audit_service = audit_service or AuditService()
         self._settings = settings or get_settings()
         self._redis = redis_client
         self._persistence = AnalysisPersistence(
@@ -90,6 +94,8 @@ class AnalysisService:
         config: dict | None = None,
         *,
         run_id: UUID | None = None,
+        actor_user_id: UUID | None = None,
+        source: str = "api",
     ) -> tuple[UUID, str]:
         await set_org_context(session, org_id)
         run_config = apply_fast_demo_rounds(dict(config or {}), self._settings)
@@ -103,6 +109,15 @@ class AnalysisService:
             prompt_version=prompt_version,
             mode=mode,
             run_id=run_id or uuid4(),
+        )
+        await self._audit_service.record(
+            session,
+            org_id,
+            AuditAction.ANALYSIS_RUN_CREATED,
+            AuditResourceType.ANALYSIS_RUN,
+            actor_user_id=actor_user_id,
+            resource_id=run.id,
+            metadata={"ticker": ticker, "mode": mode, "source": source},
         )
         return run.id, run.status
 
@@ -505,13 +520,29 @@ class AnalysisService:
             mode="stub" if final_values.get("stub_mode") else run.mode,
         )
         final_decision = final_values.get("final_decision")
+        decision_id: UUID | None = None
         if final_decision is not None:
-            await self._memory_service.create_decision_from_run(
+            decision_id = await self._memory_service.create_decision_from_run(
                 session,
                 org_id,
                 run_id,
                 final_decision,
                 ticker=run.ticker_symbol,
+            )
+        if decision_id is not None:
+            rating = _decision_rating(final_decision)
+            await self._audit_service.record(
+                session,
+                org_id,
+                AuditAction.DECISION_FINALIZED,
+                AuditResourceType.DECISION,
+                resource_id=decision_id,
+                metadata={
+                    "run_id": str(run_id),
+                    "ticker": run.ticker_symbol,
+                    "action": rating,
+                    "conviction": conviction,
+                },
             )
         log_run_cost(run_id, cost_usd, tokens)
         await self._billing_service.record_usage(session, org_id, "analysis_run", 1)
@@ -528,3 +559,10 @@ class AnalysisService:
             )
         assert updated is not None
         return updated
+
+
+def _decision_rating(final_decision: object) -> str:
+    if isinstance(final_decision, dict):
+        return str(final_decision.get("rating") or final_decision.get("action") or "unknown")
+    rating = getattr(final_decision, "rating", None)
+    return str(rating or "unknown")

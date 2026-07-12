@@ -98,9 +98,9 @@ Set in Vercel project settings (Environment Variables) — or use `frontend/verc
 
 Deploy: push to main or `vercel --prod`.
 
-**Production URL:** `https://quorum-girish-hiremaths-projects.vercel.app` (Vercel project name: `quorum`).
+**Production URL:** `https://quorum.intelliforge.tech` (custom domain on Vercel; project name: `quorum`).
 
-For a clean branded URL (no `-girish-hiremaths-projects` suffix), add a custom domain in Vercel → **Domains** (e.g. `runquorum.app` or `quorumresearch.app` via [Vercel Domains](https://vercel.com/domains)). Then set `NEXT_PUBLIC_SITE_URL` and update Fly `CORS_ORIGINS` + Clerk allowed origins to match.
+Set `NEXT_PUBLIC_SITE_URL=https://quorum.intelliforge.tech` in Vercel production env. Ensure Fly `CORS_ORIGINS` and Clerk allowed origins include this domain.
 
 ```bash
 cd frontend

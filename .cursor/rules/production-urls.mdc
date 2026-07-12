@@ -1,0 +1,18 @@
+---
+description: Quorum production URLs and custom domain (configured)
+alwaysApply: true
+---
+
+# Production URLs
+
+**Production frontend (custom domain):** https://quorum.intelliforge.tech/
+
+Configured by Girish on Vercel. Use this as the canonical app URL in docs, CORS, Clerk allowed origins, and `NEXT_PUBLIC_SITE_URL`.
+
+| Surface | URL |
+|---------|-----|
+| Frontend | `https://quorum.intelliforge.tech` |
+| API (Fly) | `https://new-code-fin-api.fly.dev` |
+| AgentMail domain | `intelliforge.tech` (e.g. `alerts@intelliforge.tech`) |
+
+When changing auth, billing redirects, or OpenGraph metadata, prefer `quorum.intelliforge.tech` over the default Vercel preview URL or placeholder `quorum.research`.

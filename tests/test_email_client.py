@@ -18,8 +18,17 @@ def test_provider_agentmail_when_configured() -> None:
     assert client.provider == "agentmail"
 
 
+def test_provider_webhook_when_agentmail_unset() -> None:
+    settings = Settings(
+        agentmail_api_key="",
+        alert_webhook_url="https://hooks.example.com/slack",
+    )
+    client = EmailClient(settings=settings)
+    assert client.provider == "webhook"
+
+
 def test_provider_stub_when_unconfigured() -> None:
-    settings = Settings()
+    settings = Settings(agentmail_api_key="", alert_webhook_url="")
     client = EmailClient(settings=settings)
     assert client.provider == "stub"
 
@@ -50,8 +59,34 @@ async def test_send_report_uses_agentmail_when_configured() -> None:
 
 
 @pytest.mark.asyncio
+async def test_send_report_uses_webhook_when_agentmail_unset() -> None:
+    settings = Settings(
+        agentmail_api_key="",
+        alert_webhook_url="https://hooks.example.com/slack",
+    )
+    client = EmailClient(settings=settings)
+
+    with patch.object(
+        client,
+        "_send_via_webhook",
+        return_value=EmailResult(provider="webhook", message_id="webhook"),
+    ) as mock_send:
+        result = await client.send_report(
+            to_email="analyst@firm.com",
+            subject="Quorum report — AAPL",
+            html_body="<p>Report attached.</p>",
+            pdf_bytes=b"%PDF-1.4",
+            filename="quorum-report-aapl.pdf",
+            download_url="https://api.example.com/reports/1/download",
+        )
+
+    mock_send.assert_awaited_once()
+    assert result.provider == "webhook"
+
+
+@pytest.mark.asyncio
 async def test_send_report_stub_when_no_keys() -> None:
-    client = EmailClient(settings=Settings())
+    client = EmailClient(settings=Settings(agentmail_api_key="", alert_webhook_url=""))
     result = await client.send_report(
         to_email="analyst@firm.com",
         subject="Test",

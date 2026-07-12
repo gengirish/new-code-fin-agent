@@ -19,12 +19,12 @@ class AuditLogRepository:
         *,
         limit: int = 50,
         offset: int = 0,
+        action: str | None = None,
     ) -> list[AuditLog]:
+        query = select(AuditLog).where(AuditLog.org_id == org_id)
+        if action:
+            query = query.where(AuditLog.action == action)
         result = await session.execute(
-            select(AuditLog)
-            .where(AuditLog.org_id == org_id)
-            .order_by(AuditLog.created_at.desc())
-            .limit(limit)
-            .offset(offset)
+            query.order_by(AuditLog.created_at.desc()).limit(limit).offset(offset)
         )
         return list(result.scalars().all())

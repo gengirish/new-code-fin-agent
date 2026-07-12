@@ -381,6 +381,7 @@ async def send_report_email_task(
     service = ReportService()
     email_client = get_email_client()
 
+    download_url = ""
     async with factory() as session:
         await set_org_context(session, org_uuid)
         payload = await service.build_email_payload(session, org_uuid, report_uuid)
@@ -388,6 +389,9 @@ async def send_report_email_task(
             msg = f"Report {report_id} not found for email send"
             raise ValueError(msg)
         subject, html_body, pdf_bytes, filename = payload
+        report_row = await service.get_report(session, org_uuid, report_uuid)
+        if report_row is not None:
+            download_url = report_row[1]
 
     result = await email_client.send_report(
         to_email=to_email,
@@ -395,6 +399,7 @@ async def send_report_email_task(
         html_body=html_body,
         pdf_bytes=pdf_bytes,
         filename=filename,
+        download_url=download_url or None,
     )
     logger.info(
         "send_report_email_task completed",

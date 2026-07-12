@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
 from arq import create_pool
@@ -12,7 +12,9 @@ from pydantic import BaseModel, ConfigDict
 from quorum.api.deps import CurrentAuth, CurrentOrg, DbSession, SettingsDep, require_role
 from quorum.config import Settings
 from quorum.domain.auth import OrgContext
-from quorum.domain.enums import Role
+from quorum.domain.enums import AuditAction, AuditResourceType, Role
+from quorum.infra.email_client import get_email_client
+from quorum.services.audit_service import AuditService
 from quorum.services.report_service import ReportFormat, ReportService
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -56,6 +58,10 @@ def _get_report_service() -> ReportService:
     return ReportService()
 
 
+def _get_audit_service() -> AuditService:
+    return AuditService()
+
+
 def _normalize_email(value: str) -> str:
     try:
         return validate_email(value, check_deliverability=False).normalized
@@ -94,6 +100,7 @@ async def generate_report(
     db: DbSession,
     settings: SettingsDep,
     service: Annotated[ReportService, Depends(_get_report_service)],
+    audit: Annotated[AuditService, Depends(_get_audit_service)],
 ) -> ReportResponse:
     try:
         report = await service.generate_report(
@@ -101,6 +108,7 @@ async def generate_report(
             org.org_id,
             run_id,
             format=body.format,
+            actor_user_id=org.user_id,
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
@@ -114,7 +122,16 @@ async def generate_report(
             org_id=org.org_id,
             to_email=to_email,
         )
-        email_status = "queued"
+        await audit.record(
+            db,
+            org.org_id,
+            AuditAction.REPORT_SHARED,
+            AuditResourceType.REPORT,
+            actor_user_id=org.user_id,
+            resource_id=report.id,
+            metadata={"email": to_email, "channel": "email"},
+        )
+        email_status = f"queued:{get_email_client().provider}"
 
     result = await service.get_report(db, org.org_id, report.id)
     if result is None:
@@ -135,7 +152,11 @@ async def generate_report(
     )
 
 
-@router.post("/{report_id}/send", response_model=SendReportResponse, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/{report_id}/send",
+    response_model=SendReportResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
 async def send_report(
     report_id: UUID,
     body: SendReportRequest,
@@ -144,6 +165,7 @@ async def send_report(
     db: DbSession,
     settings: SettingsDep,
     service: Annotated[ReportService, Depends(_get_report_service)],
+    audit: Annotated[AuditService, Depends(_get_audit_service)],
 ) -> SendReportResponse:
     report = await service.get_report(db, org.org_id, report_id)
     if report is None:
@@ -156,7 +178,20 @@ async def send_report(
         org_id=org.org_id,
         to_email=to_email,
     )
-    return SendReportResponse(status="queued", email=to_email)
+    await audit.record(
+        db,
+        org.org_id,
+        AuditAction.REPORT_SHARED,
+        AuditResourceType.REPORT,
+        actor_user_id=org.user_id,
+        resource_id=report_id,
+        metadata={"email": to_email, "channel": "email"},
+    )
+    return SendReportResponse(
+        status="queued",
+        email=to_email,
+        provider=get_email_client().provider,
+    )
 
 
 @router.get("/{report_id}/download")

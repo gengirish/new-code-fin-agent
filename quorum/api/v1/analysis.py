@@ -178,7 +178,12 @@ async def create_analysis_run(
     settings: SettingsDep,
     service: Annotated[AnalysisService, Depends(_get_analysis_service)],
 ) -> CreateAnalysisRunResponse:
-    run_id, _status = await service.create_run(db, org.org_id, body.ticker)
+    run_id, _status = await service.create_run(
+        db,
+        org.org_id,
+        body.ticker,
+        actor_user_id=org.user_id,
+    )
 
     try:
         await enqueue_analysis_job(

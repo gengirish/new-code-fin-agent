@@ -42,6 +42,27 @@ interface WarRoomRunViewProps {
   runId: string;
 }
 
+function reportDeliveryMessage(provider: string | null | undefined, email: string): string {
+  if (provider === "agentmail") {
+    return `Report email queued to ${email} via AgentMail.`;
+  }
+  if (provider === "webhook") {
+    return `Report notification queued to your alert webhook for ${email}. Download link included.`;
+  }
+  if (provider === "stub") {
+    return `Email delivery is not configured. Download the PDF above, or set AGENTMAIL_API_KEY (shared with CampaignForge).`;
+  }
+  return `Report email queued to ${email}.`;
+}
+
+function parseQueuedEmailStatus(emailStatus: string | null | undefined): string | null {
+  if (!emailStatus?.startsWith("queued")) {
+    return null;
+  }
+  const [, provider] = emailStatus.split(":", 2);
+  return provider || null;
+}
+
 function StatusPill({ status }: { status: string }) {
   return (
     <span
@@ -107,8 +128,11 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
     mutationFn: () => generateReport(runId, { format: "pdf" }),
     onSuccess: (data) => {
       setReport(data);
-      if (data.email_status === "queued") {
-        setReportEmailStatus("Report email queued for delivery.");
+      if (data.email_status?.startsWith("queued")) {
+        const provider = parseQueuedEmailStatus(data.email_status);
+        setReportEmailStatus(
+          reportDeliveryMessage(provider, "your inbox"),
+        );
       }
     },
   });
@@ -315,8 +339,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
                   Download PDF
                 </button>
                 <Button
-                  variant="outline"
-                  size="sm"
+                  variant="secondary"
                   data-testid="send-report-button"
                   disabled={sendEmailPending}
                   onClick={async () => {
@@ -325,9 +348,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
                     try {
                       const result = await sendReport(report.id);
                       setReportEmailStatus(
-                        result.status === "queued"
-                          ? `Report email queued to ${result.email}.`
-                          : `Report sent to ${result.email}.`,
+                        reportDeliveryMessage(result.provider, result.email),
                       );
                     } catch (error) {
                       setReportEmailStatus(

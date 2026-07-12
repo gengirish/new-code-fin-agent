@@ -11,6 +11,7 @@ import type {
   CheckoutResponse,
   Claim,
   DataDeletionResponse,
+  AuditLogEntry,
   InterruptState,
   ResumeRunRequest,
   Decision,
@@ -359,6 +360,21 @@ export function getAnalysisStreamUrl(runId: string): string {
 
 export async function exportOrgData(): Promise<Record<string, unknown>> {
   return apiFetch<Record<string, unknown>>("/api/v1/compliance/export");
+}
+
+export async function getAuditLog(params?: {
+  limit?: number;
+  offset?: number;
+  action?: string;
+}): Promise<AuditLogEntry[]> {
+  const search = new URLSearchParams();
+  if (params?.limit != null) search.set("limit", String(params.limit));
+  if (params?.offset != null) search.set("offset", String(params.offset));
+  if (params?.action) search.set("action", params.action);
+  const query = search.toString();
+  return apiFetch<AuditLogEntry[]>(
+    `/api/v1/admin/audit-log${query ? `?${query}` : ""}`,
+  );
 }
 
 export async function requestDataDeletion(reason?: string): Promise<DataDeletionResponse> {

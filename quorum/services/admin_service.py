@@ -47,6 +47,7 @@ class AdminService:
         *,
         limit: int = 50,
         offset: int = 0,
+        action: str | None = None,
     ) -> list[dict[str, object]]:
         await set_org_context(session, org_id)
         entries = await self._audit_repo.list_by_org(
@@ -54,6 +55,7 @@ class AdminService:
             org_id,
             limit=limit,
             offset=offset,
+            action=action,
         )
         return [
             {

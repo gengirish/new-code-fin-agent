@@ -7,9 +7,9 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from quorum.domain.enums import AuditAction, AuditResourceType
 from quorum.domain.models import (
     AnalysisRun,
-    AuditLog,
     Decision,
     Membership,
     Organization,
@@ -17,12 +17,12 @@ from quorum.domain.models import (
     Watchlist,
 )
 from quorum.infra.db import set_org_context
-from quorum.repositories.audit_log import AuditLogRepository
+from quorum.services.audit_service import AuditService
 
 
 class ComplianceService:
-    def __init__(self, *, audit_repo: AuditLogRepository | None = None) -> None:
-        self._audit_repo = audit_repo or AuditLogRepository()
+    def __init__(self, *, audit_service: AuditService | None = None) -> None:
+        self._audit_service = audit_service or AuditService()
 
     async def export_org_data(
         self,
@@ -36,16 +36,14 @@ class ComplianceService:
         if org is None:
             return {"org_id": str(org_id), "found": False}
 
-        await self._audit_repo.append(
+        await self._audit_service.record(
             session,
-            AuditLog(
-                org_id=org_id,
-                actor_user_id=actor_user_id,
-                action="data_export",
-                resource_type="organization",
-                resource_id=org_id,
-                metadata_={"format": "json"},
-            ),
+            org_id,
+            AuditAction.DATA_EXPORT,
+            AuditResourceType.ORGANIZATION,
+            actor_user_id=actor_user_id,
+            resource_id=org_id,
+            metadata={"format": "json"},
         )
 
         memberships = await self._list_memberships(session, org_id)
@@ -83,16 +81,14 @@ class ComplianceService:
         reason: str | None = None,
     ) -> dict[str, object]:
         await set_org_context(session, org_id)
-        entry = await self._audit_repo.append(
+        entry = await self._audit_service.record(
             session,
-            AuditLog(
-                org_id=org_id,
-                actor_user_id=actor_user_id,
-                action="data_deletion_requested",
-                resource_type="organization",
-                resource_id=org_id,
-                metadata_={"reason": reason or "", "status": "pending_manual_review"},
-            ),
+            org_id,
+            AuditAction.DATA_DELETION_REQUESTED,
+            AuditResourceType.ORGANIZATION,
+            actor_user_id=actor_user_id,
+            resource_id=org_id,
+            metadata={"reason": reason or "", "status": "pending_manual_review"},
         )
         return {
             "request_id": str(entry.id),

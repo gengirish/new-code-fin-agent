@@ -18,9 +18,9 @@ Project → Settings → Environment Variables:
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | From Clerk API Keys |
 | `CLERK_SECRET_KEY` | Server-side Clerk (middleware, SSR) |
 | `NEXT_PUBLIC_API_URL` | Fly/Railway API base URL, no trailing slash |
-| `NEXT_PUBLIC_SITE_URL` | Optional — canonical app URL (defaults to `https://quorum.research` in metadata) |
+| `NEXT_PUBLIC_SITE_URL` | Canonical app URL — `https://quorum.intelliforge.tech` in production |
 
-Production app URL: `https://quorum-girish-hiremaths-projects.vercel.app`
+Production app URL: `https://quorum.intelliforge.tech`
 
 ### Clerk CLI — allow the Vercel domain (dev instance)
 

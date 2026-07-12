@@ -1,4 +1,4 @@
-"""Transactional email — AgentMail when configured, stub otherwise."""
+"""Transactional email — AgentMail (social-media-agency), webhook fallback, stub."""
 
 from __future__ import annotations
 
@@ -7,6 +7,8 @@ import base64
 import logging
 from dataclasses import dataclass
 from functools import lru_cache
+
+import httpx
 
 from quorum.config import Settings, get_settings
 
@@ -31,6 +33,8 @@ class EmailClient:
     def provider(self) -> str:
         if self._agentmail_configured():
             return "agentmail"
+        if self._webhook_configured():
+            return "webhook"
         return "stub"
 
     @property
@@ -40,6 +44,9 @@ class EmailClient:
     def _agentmail_configured(self) -> bool:
         return bool((self._settings.agentmail_api_key or "").strip())
 
+    def _webhook_configured(self) -> bool:
+        return bool((self._settings.alert_webhook_url or "").strip())
+
     async def send_report(
         self,
         *,
@@ -48,6 +55,7 @@ class EmailClient:
         html_body: str,
         pdf_bytes: bytes,
         filename: str,
+        download_url: str | None = None,
     ) -> EmailResult:
         if self._agentmail_configured():
             return await self._send_via_agentmail(
@@ -58,6 +66,14 @@ class EmailClient:
                 filename=filename,
             )
 
+        if self._webhook_configured():
+            return await self._send_via_webhook(
+                to_email=to_email,
+                subject=subject,
+                filename=filename,
+                download_url=download_url,
+            )
+
         logger.info(
             "email stub: would send report to=%s subject=%s attachment=%s bytes=%d",
             to_email,
@@ -66,6 +82,41 @@ class EmailClient:
             len(pdf_bytes),
         )
         return EmailResult(provider="stub", message_id="stub")
+
+    async def _send_via_webhook(
+        self,
+        *,
+        to_email: str,
+        subject: str,
+        filename: str,
+        download_url: str | None,
+    ) -> EmailResult:
+        webhook_url = (self._settings.alert_webhook_url or "").strip()
+        link = download_url or "(download via Quorum War Room)"
+        text = (
+            f"{subject}\n"
+            f"Requested for: {to_email}\n"
+            f"Attachment: {filename}\n"
+            f"Download: {link}"
+        )
+        payload = {
+            "text": text,
+            "event": "report_delivery",
+            "to_email": to_email,
+            "subject": subject,
+            "filename": filename,
+            "download_url": download_url,
+        }
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.post(webhook_url, json=payload)
+                response.raise_for_status()
+        except httpx.HTTPError:
+            logger.exception("report webhook delivery failed to=%s", to_email)
+            raise
+
+        logger.info("report webhook delivered to=%s", to_email)
+        return EmailResult(provider="webhook", message_id="webhook")
 
     async def _send_via_agentmail(
         self,

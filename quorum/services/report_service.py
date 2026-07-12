@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.enums import AuditAction, AuditResourceType
-from quorum.domain.models import AnalysisRun, Claim, Evidence, Report
+from quorum.domain.models import AnalysisRun, Claim, ClaimEvidence, Evidence, Report
 from quorum.infra.db import set_org_context
 from quorum.infra.storage import DISCLAIMER_WATERMARK, StorageClient, get_storage_client
 from quorum.repositories.analysis_run import AnalysisRunRepository
@@ -44,6 +44,7 @@ class ReportService:
         evidence_repo: EvidenceRepository | None = None,
         debate_repo: DebateRepository | None = None,
         storage: StorageClient | None = None,
+        audit_service: AuditService | None = None,
     ) -> None:
         self._report_repo = report_repo or ReportRepository()
         self._run_repo = run_repo or AnalysisRunRepository()
@@ -51,6 +52,7 @@ class ReportService:
         self._evidence_repo = evidence_repo or EvidenceRepository()
         self._debate_repo = debate_repo or DebateRepository()
         self._storage = storage or get_storage_client()
+        self._audit_service = audit_service or AuditService()
 
     async def generate_report(
         self,
@@ -59,6 +61,7 @@ class ReportService:
         run_id: UUID,
         *,
         format: ReportFormat = "pdf",
+        actor_user_id: UUID | None = None,
     ) -> Report:
         await set_org_context(session, org_id)
         run = await self._run_repo.get_by_id(session, run_id)
@@ -89,7 +92,7 @@ class ReportService:
         storage_url = await self._storage.upload(key, body, content_type=content_type)
         expires_at = datetime.now(UTC) + timedelta(days=REPORT_TTL_DAYS)
 
-        return await self._report_repo.create(
+        report = await self._report_repo.create(
             session,
             org_id=org_id,
             analysis_run_id=run_id,
@@ -97,6 +100,37 @@ class ReportService:
             format=format,
             expires_at=expires_at,
             watermark=DISCLAIMER_WATERMARK,
+        )
+        await self._audit_report_generated(
+            session,
+            org_id,
+            report,
+            ticker=run.ticker_symbol,
+            actor_user_id=actor_user_id,
+        )
+        return report
+
+    async def _audit_report_generated(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        report: Report,
+        *,
+        ticker: str,
+        actor_user_id: UUID | None = None,
+    ) -> None:
+        await self._audit_service.record(
+            session,
+            org_id,
+            AuditAction.REPORT_GENERATED,
+            AuditResourceType.REPORT,
+            actor_user_id=actor_user_id,
+            resource_id=report.id,
+            metadata={
+                "run_id": str(report.analysis_run_id),
+                "ticker": ticker,
+                "format": report.format,
+            },
         )
 
     async def get_report(
@@ -376,4 +410,6 @@ def _debate_block(debates: list) -> str:
     for row in debates:
         parts.append(
             f"<p><strong>{html.escape(row.speaker)}</strong> "
-            f"(round {row.round}): {html.escape(ro
+            f"(round {row.round}): {html.escape(row.content)}</p>"
+        )
+    return "\n".join(parts)

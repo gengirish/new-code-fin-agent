@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     cron_secret: str | None = None
     alert_webhook_url: str | None = None
 
-    # AgentMail — report email (see social-media-agency / financial-data-ingestion)
+    # AgentMail — report email (same pattern as social-media-agency / CampaignForge)
     agentmail_api_key: str | None = None
     agentmail_domain: str = "agentmail.to"
     agentmail_inbox_id: str | None = None

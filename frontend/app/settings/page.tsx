@@ -24,6 +24,7 @@ import {
   ApiRequestError,
   createBillingCheckout,
   exportOrgData,
+  getAuditLog,
   getAuthMe,
   getBillingUsage,
   requestDataDeletion,
@@ -70,6 +71,13 @@ function SettingsContent() {
   const billingQuery = useQuery({
     queryKey: ["billing", "usage"],
     queryFn: getBillingUsage,
+    enabled: isAdmin,
+    retry: false,
+  });
+
+  const auditLogQuery = useQuery({
+    queryKey: ["admin", "audit-log"],
+    queryFn: () => getAuditLog({ limit: 25 }),
     enabled: isAdmin,
     retry: false,
   });
@@ -276,6 +284,81 @@ function SettingsContent() {
             </div>
           </div>
         </Panel>
+
+        {isAdmin && (
+          <Panel>
+            <div className="flex items-start gap-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 ring-1 ring-accent/20">
+                <Shield className="h-5 w-5 text-accent" />
+              </div>
+              <div className="flex-1">
+                <h2 className="font-display text-base font-medium text-foreground">Audit trail</h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  Immutable log of compliance-sensitive actions — exports, decisions, reports, and
+                  API keys.
+                </p>
+
+                {auditLogQuery.isLoading ? (
+                  <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Loading audit log…
+                  </p>
+                ) : auditLogQuery.isError ? (
+                  <p className="mt-4 text-sm text-destructive">
+                    {auditLogQuery.error instanceof Error
+                      ? auditLogQuery.error.message
+                      : "Could not load audit log."}
+                  </p>
+                ) : (auditLogQuery.data?.length ?? 0) === 0 ? (
+                  <p className="mt-4 rounded-lg border border-dashed border-border/60 bg-background/50 px-4 py-3 text-sm text-muted-foreground">
+                    No audit events yet.
+                  </p>
+                ) : (
+                  <div className="mt-4 overflow-x-auto rounded-lg border border-border/60">
+                    <table className="w-full min-w-[640px] text-left text-sm">
+                      <thead className="border-b border-border/60 bg-background/50 text-xs uppercase tracking-wide text-muted-foreground">
+                        <tr>
+                          <th className="px-4 py-2 font-medium">Time</th>
+                          <th className="px-4 py-2 font-medium">Action</th>
+                          <th className="px-4 py-2 font-medium">Resource</th>
+                          <th className="px-4 py-2 font-medium">Details</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {auditLogQuery.data?.map((entry) => (
+                          <tr
+                            key={entry.id}
+                            className="border-b border-border/40 last:border-0"
+                          >
+                            <td className="whitespace-nowrap px-4 py-2 font-mono text-xs text-muted-foreground">
+                              {new Date(entry.created_at).toLocaleString()}
+                            </td>
+                            <td className="px-4 py-2 font-medium text-foreground">
+                              {entry.action.replaceAll("_", " ")}
+                            </td>
+                            <td className="px-4 py-2 text-muted-foreground">
+                              {entry.resource_type}
+                              {entry.resource_id ? (
+                                <span className="ml-1 font-mono text-xs">
+                                  {entry.resource_id.slice(0, 8)}…
+                                </span>
+                              ) : null}
+                            </td>
+                            <td className="max-w-[280px] truncate px-4 py-2 font-mono text-xs text-muted-foreground">
+                              {Object.keys(entry.metadata).length > 0
+                                ? JSON.stringify(entry.metadata)
+                                : "—"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          </Panel>
+        )}
 
         {isAdmin && (
           <Panel>

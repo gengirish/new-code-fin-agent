@@ -67,8 +67,15 @@ async def list_audit_log(
     service: Annotated[AdminService, Depends(_get_admin_service)],
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    action: str | None = Query(default=None, max_length=100),
 ) -> list[AuditLogEntryResponse]:
-    rows = await service.list_audit_log(db, org.org_id, limit=limit, offset=offset)
+    rows = await service.list_audit_log(
+        db,
+        org.org_id,
+        limit=limit,
+        offset=offset,
+        action=action,
+    )
     return [
         AuditLogEntryResponse(
             id=UUID(str(row["id"])),

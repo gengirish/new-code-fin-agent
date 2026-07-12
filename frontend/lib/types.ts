@@ -280,3 +280,13 @@ export interface DataDeletionResponse {
   status: string;
   message: string;
 }
+
+export interface AuditLogEntry {
+  id: string;
+  actor_user_id: string | null;
+  action: string;
+  resource_type: string;
+  resource_id: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
