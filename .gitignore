@@ -25,6 +25,7 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+*.pptx
 
 # Docker
 postgres_data/

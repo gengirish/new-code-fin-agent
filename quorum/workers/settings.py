@@ -12,6 +12,7 @@ from quorum.workers.tasks import (
     measure_outcomes_task,
     run_analysis_task,
     schedule_due_outcome_measurements_task,
+    send_report_email_task,
     watchlist_autopilot_task,
     watchlist_item_reanalyze_task,
 )
@@ -32,6 +33,7 @@ class WorkerSettings:
         run_analysis_task,
         measure_outcomes_task,
         generate_lesson_task,
+        send_report_email_task,
         watchlist_item_reanalyze_task,
         watchlist_autopilot_task,
         schedule_due_outcome_measurements_task,

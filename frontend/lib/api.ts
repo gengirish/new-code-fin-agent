@@ -17,8 +17,10 @@ import type {
   DecisionDetail,
   DecisionListResponse,
   EvidenceItem,
+  GenerateReportOptions,
   Report,
   RunEvent,
+  SendReportResponse,
   Watchlist,
   WatchlistItem,
 } from "./types";
@@ -280,8 +282,28 @@ export async function removeWatchlistTicker(
   });
 }
 
-export async function generateReport(runId: string): Promise<Report> {
-  return apiFetch(`/api/v1/reports/${runId}`, { method: "POST" });
+export async function generateReport(
+  runId: string,
+  options: GenerateReportOptions = {},
+): Promise<Report> {
+  return apiFetch(`/api/v1/reports/${runId}`, {
+    method: "POST",
+    body: JSON.stringify({
+      format: options.format ?? "pdf",
+      send_email: options.send_email ?? false,
+      email: options.email ?? null,
+    }),
+  });
+}
+
+export async function sendReport(
+  reportId: string,
+  email?: string,
+): Promise<SendReportResponse> {
+  return apiFetch(`/api/v1/reports/${reportId}/send`, {
+    method: "POST",
+    body: JSON.stringify({ email: email ?? null }),
+  });
 }
 
 export async function getReport(reportId: string): Promise<Report> {
@@ -322,7 +344,9 @@ export async function downloadReport(report: Report, ticker?: string): Promise<v
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = objectUrl;
-  anchor.download = `quorum-report-${(ticker ?? report.analysis_run_id).toLowerCase()}.html`;
+  anchor.download = `quorum-report-${(ticker ?? report.analysis_run_id).toLowerCase()}.${
+    report.format === "pdf" ? "pdf" : "html"
+  }`;
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);

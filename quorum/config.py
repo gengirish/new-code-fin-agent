@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     sentry_dsn: str | None = None
     sentry_environment: str = "development"
 
+    otel_enabled: bool = False
+    otel_service_name: str = "quorum-api"
+    otel_exporter_otlp_endpoint: str | None = None
+    log_json: bool = False
+
     stripe_secret_key: str | None = None
     stripe_webhook_secret: str | None = None
     stripe_price_id_pro: str | None = None
@@ -50,8 +55,20 @@ class Settings(BaseSettings):
     cron_secret: str | None = None
     alert_webhook_url: str | None = None
 
+    # AgentMail — report email (see social-media-agency / financial-data-ingestion)
+    agentmail_api_key: str | None = None
+    agentmail_domain: str = "agentmail.to"
+    agentmail_inbox_id: str | None = None
+
     # When APP_ENV=production and DEMO_FAST_RUNS=1, analysis runs use one debate/risk round.
     demo_fast_runs: bool = False
+
+    @field_validator("otel_enabled", "log_json", mode="before")
+    @classmethod
+    def _coerce_bool_flags(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip().lower() in {"1", "true", "yes", "on"}
+        return value
 
     @field_validator("demo_fast_runs", mode="before")
     @classmethod

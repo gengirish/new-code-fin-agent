@@ -196,6 +196,19 @@ export interface Report {
   watermark: string;
   created_at: string;
   download_url: string;
+  email_status?: string | null;
+}
+
+export interface GenerateReportOptions {
+  format?: "html" | "pdf";
+  send_email?: boolean;
+  email?: string;
+}
+
+export interface SendReportResponse {
+  status: string;
+  email: string;
+  provider?: string | null;
 }
 
 export interface PmDecision {

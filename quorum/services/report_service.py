@@ -1,16 +1,18 @@
-"""Generate cited HTML investment thesis reports and upload to R2."""
+"""Generate cited HTML/PDF investment thesis reports and upload to R2."""
 
 from __future__ import annotations
 
 import html
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from quorum.domain.models import AnalysisRun, Claim, ClaimEvidence, Evidence, Report
+from quorum.domain.enums import AuditAction, AuditResourceType
+from quorum.domain.models import AnalysisRun, Claim, Evidence, Report
 from quorum.infra.db import set_org_context
 from quorum.infra.storage import DISCLAIMER_WATERMARK, StorageClient, get_storage_client
 from quorum.repositories.analysis_run import AnalysisRunRepository
@@ -18,9 +20,13 @@ from quorum.repositories.claim import ClaimRepository
 from quorum.repositories.debate import DebateRepository
 from quorum.repositories.evidence import EvidenceRepository
 from quorum.repositories.report import ReportRepository
+from quorum.services.audit_service import AuditService
+from quorum.services.report_pdf import html_to_pdf
 
 REPORT_TTL_DAYS = 7
 SIGNED_URL_TTL_SECONDS = 3600
+REPORTABLE_STATUSES = frozenset({"completed", "awaiting_review"})
+ReportFormat = Literal["html", "pdf"]
 
 
 @dataclass
@@ -51,26 +57,36 @@ class ReportService:
         session: AsyncSession,
         org_id: UUID,
         run_id: UUID,
+        *,
+        format: ReportFormat = "pdf",
     ) -> Report:
         await set_org_context(session, org_id)
         run = await self._run_repo.get_by_id(session, run_id)
         if run is None or run.org_id != org_id:
             msg = f"Analysis run {run_id} not found"
             raise ValueError(msg)
-        if run.status != "completed":
-            msg = f"Analysis run {run_id} is not completed"
+        if run.status not in REPORTABLE_STATUSES:
+            msg = (
+                f"Analysis run {run_id} is not reportable "
+                f"(status={run.status}; need completed or awaiting_review)"
+            )
             raise ValueError(msg)
 
         claims_with_evidence = await self._load_claims_with_evidence(session, run_id)
         debates = await self._debate_repo.list_by_run(session, run_id)
         report_html = _render_html(run, claims_with_evidence, debates)
 
-        key = f"{org_id}/{run_id}/report.html"
-        storage_url = await self._storage.upload(
-            key,
-            report_html.encode("utf-8"),
-            content_type="text/html; charset=utf-8",
-        )
+        if format == "pdf":
+            body = await html_to_pdf(report_html)
+            content_type = "application/pdf"
+            ext = "pdf"
+        else:
+            body = report_html.encode("utf-8")
+            content_type = "text/html; charset=utf-8"
+            ext = "html"
+
+        key = f"{org_id}/{run_id}/report.{ext}"
+        storage_url = await self._storage.upload(key, body, content_type=content_type)
         expires_at = datetime.now(UTC) + timedelta(days=REPORT_TTL_DAYS)
 
         return await self._report_repo.create(
@@ -78,7 +94,7 @@ class ReportService:
             org_id=org_id,
             analysis_run_id=run_id,
             storage_url=storage_url,
-            format="html",
+            format=format,
             expires_at=expires_at,
             watermark=DISCLAIMER_WATERMARK,
         )
@@ -103,6 +119,21 @@ class ReportService:
         report_id: UUID,
     ) -> tuple[Report, str] | None:
         """Return report row and HTML content (regenerated from run data for stub storage)."""
+        content = await self.get_report_content(session, org_id, report_id)
+        if content is None:
+            return None
+        report_row, body, _media_type, _filename = content
+        if report_row.format == "pdf":
+            return None
+        return report_row, body.decode("utf-8")
+
+    async def get_report_content(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        report_id: UUID,
+    ) -> tuple[Report, bytes, str, str] | None:
+        """Return report row, body bytes, media type, and download filename."""
         await set_org_context(session, org_id)
         report = await self._report_repo.get_by_id(session, report_id)
         if report is None or report.org_id != org_id:
@@ -116,7 +147,66 @@ class ReportService:
 
         claims_with_evidence = await self._load_claims_with_evidence(session, report.analysis_run_id)
         debates = await self._debate_repo.list_by_run(session, report.analysis_run_id)
-        return report, _render_html(run, claims_with_evidence, debates)
+        report_html = _render_html(run, claims_with_evidence, debates)
+        ticker = run.ticker_symbol.lower()
+
+        if report.format == "pdf":
+            body = await html_to_pdf(report_html)
+            return (
+                report,
+                body,
+                "application/pdf",
+                f"quorum-report-{ticker}.pdf",
+            )
+
+        return (
+            report,
+            report_html.encode("utf-8"),
+            "text/html; charset=utf-8",
+            f"quorum-report-{ticker}.html",
+        )
+
+    async def build_email_payload(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        report_id: UUID,
+    ) -> tuple[str, str, bytes, str] | None:
+        """Return subject, html body, pdf attachment bytes, and filename for email send."""
+        content = await self.get_report_content(session, org_id, report_id)
+        if content is None:
+            return None
+        report, body, media_type, filename = content
+        run = await self._run_repo.get_by_id(session, report.analysis_run_id)
+        if run is None:
+            return None
+
+        draft_note = ""
+        if run.status == "awaiting_review":
+            draft_note = (
+                "<p><strong>Draft report</strong> — this thesis is awaiting human review "
+                "and is not a final investment committee recommendation.</p>"
+            )
+
+        subject = f"Quorum report — {run.ticker_symbol}"
+        if run.status == "awaiting_review":
+            subject = f"[Draft] {subject}"
+
+        html_body = (
+            f"<p>Your Quorum investment thesis report for "
+            f"<strong>{html.escape(run.ticker_symbol)}</strong> is attached.</p>"
+            f"{draft_note}"
+            f"<p style='color:#666;font-size:12px;'>{html.escape(DISCLAIMER_WATERMARK)}. "
+            "This is research tooling, not investment advice.</p>"
+        )
+
+        if media_type == "application/pdf":
+            pdf_bytes = body
+        else:
+            pdf_bytes = await html_to_pdf(body.decode("utf-8"))
+            filename = filename.replace(".html", ".pdf")
+
+        return subject, html_body, pdf_bytes, filename
 
     def _download_url(self, report: Report) -> str:
         if report.storage_url.startswith("stub://") or not self._storage.is_configured:
@@ -176,6 +266,15 @@ def _render_html(
     risk_debates = [d for d in debates if d.debate_type == "risk"]
     pm_claims = [c for c in claims if c.claim.agent.lower() in {"portfolio_manager", "pm"}]
 
+    draft_banner = ""
+    if run.status == "awaiting_review":
+        draft_banner = (
+            '<div class="draft-banner">'
+            "<strong>DRAFT</strong> — Pending human review. "
+            "Not a final investment committee recommendation."
+            "</div>"
+        )
+
     sections = [
         _section("Executive Summary", _executive_summary(run, pm_claims)),
         _section("Bull Case", _claims_block(bull_claims)),
@@ -210,10 +309,15 @@ def _render_html(
     .claim {{ margin-bottom: 1rem; padding-left: 1rem; border-left: 3px solid #ccc; }}
     .evidence {{ font-size: 0.85rem; color: #444; margin-left: 1rem; }}
     .watermark {{ color: #888; font-size: 0.9rem; }}
+    .draft-banner {{
+      background: #fff3cd; border: 1px solid #f0c36d; color: #664d03;
+      padding: 0.75rem 1rem; margin-bottom: 1.5rem; border-radius: 4px;
+    }}
     footer {{ margin-top: 2rem; font-size: 0.75rem; color: #666; }}
   </style>
 </head>
 <body>
+  {draft_banner}
   <h1>Investment Thesis — {html.escape(run.ticker_symbol)}</h1>
   {body}
   <footer>Run {html.escape(str(run.id))} · Prompt {html.escape(run.prompt_version)}</footer>
@@ -272,6 +376,4 @@ def _debate_block(debates: list) -> str:
     for row in debates:
         parts.append(
             f"<p><strong>{html.escape(row.speaker)}</strong> "
-            f"(round {row.round}): {html.escape(row.content)}</p>"
-        )
-    return "\n".join(parts)
+            f"(round {row.round}): {html.escape(ro

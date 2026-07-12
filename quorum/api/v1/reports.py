@@ -1,15 +1,19 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
+from arq import create_pool
+from arq.connections import RedisSettings
+from email_validator import EmailNotValidError, validate_email
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict
 
-from quorum.api.deps import CurrentOrg, DbSession, require_role
+from quorum.api.deps import CurrentAuth, CurrentOrg, DbSession, SettingsDep, require_role
+from quorum.config import Settings
 from quorum.domain.auth import OrgContext
 from quorum.domain.enums import Role
-from quorum.services.report_service import ReportService
+from quorum.services.report_service import ReportFormat, ReportService
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
@@ -17,6 +21,12 @@ AnalystOrAbove = Annotated[
     OrgContext,
     Depends(require_role(Role.ANALYST, Role.MANAGER, Role.ADMIN)),
 ]
+
+
+class GenerateReportRequest(BaseModel):
+    format: ReportFormat = "pdf"
+    send_email: bool = False
+    email: str | None = None
 
 
 class ReportResponse(BaseModel):
@@ -29,23 +39,82 @@ class ReportResponse(BaseModel):
     watermark: str
     created_at: datetime
     download_url: str
+    email_status: str | None = None
+
+
+class SendReportRequest(BaseModel):
+    email: str | None = None
+
+
+class SendReportResponse(BaseModel):
+    status: str
+    email: str
+    provider: str | None = None
 
 
 def _get_report_service() -> ReportService:
     return ReportService()
 
 
+def _normalize_email(value: str) -> str:
+    try:
+        return validate_email(value, check_deliverability=False).normalized
+    except EmailNotValidError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Invalid email: {value}",
+        ) from exc
+
+
+async def _enqueue_report_email(
+    settings: Settings,
+    *,
+    report_id: UUID,
+    org_id: UUID,
+    to_email: str,
+) -> None:
+    pool = await create_pool(RedisSettings.from_dsn(settings.redis_url))
+    try:
+        await pool.enqueue_job(
+            "send_report_email_task",
+            str(report_id),
+            str(org_id),
+            to_email,
+        )
+    finally:
+        await pool.aclose()
+
+
 @router.post("/{run_id}", response_model=ReportResponse, status_code=status.HTTP_201_CREATED)
 async def generate_report(
     run_id: UUID,
+    body: GenerateReportRequest,
     org: AnalystOrAbove,
+    auth: CurrentAuth,
     db: DbSession,
+    settings: SettingsDep,
     service: Annotated[ReportService, Depends(_get_report_service)],
 ) -> ReportResponse:
     try:
-        report = await service.generate_report(db, org.org_id, run_id)
+        report = await service.generate_report(
+            db,
+            org.org_id,
+            run_id,
+            format=body.format,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    email_status: str | None = None
+    if body.send_email:
+        to_email = _normalize_email(body.email or auth.email)
+        await _enqueue_report_email(
+            settings,
+            report_id=report.id,
+            org_id=org.org_id,
+            to_email=to_email,
+        )
+        email_status = "queued"
 
     result = await service.get_report(db, org.org_id, report.id)
     if result is None:
@@ -62,7 +131,32 @@ async def generate_report(
         watermark=report_row.watermark,
         created_at=report_row.created_at,
         download_url=download_url,
+        email_status=email_status,
     )
+
+
+@router.post("/{report_id}/send", response_model=SendReportResponse, status_code=status.HTTP_202_ACCEPTED)
+async def send_report(
+    report_id: UUID,
+    body: SendReportRequest,
+    org: AnalystOrAbove,
+    auth: CurrentAuth,
+    db: DbSession,
+    settings: SettingsDep,
+    service: Annotated[ReportService, Depends(_get_report_service)],
+) -> SendReportResponse:
+    report = await service.get_report(db, org.org_id, report_id)
+    if report is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
+
+    to_email = _normalize_email(body.email or auth.email)
+    await _enqueue_report_email(
+        settings,
+        report_id=report_id,
+        org_id=org.org_id,
+        to_email=to_email,
+    )
+    return SendReportResponse(status="queued", email=to_email)
 
 
 @router.get("/{report_id}/download")
@@ -72,14 +166,13 @@ async def download_report(
     db: DbSession,
     service: Annotated[ReportService, Depends(_get_report_service)],
 ) -> Response:
-    result = await service.get_report_html(db, org.org_id, report_id)
+    result = await service.get_report_content(db, org.org_id, report_id)
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
-    report_row, html = result
-    filename = f"quorum-report-{report_row.analysis_run_id}.html"
+    report_row, body, media_type, filename = result
     return Response(
-        content=html.encode("utf-8"),
-        media_type="text/html; charset=utf-8",
+        content=body,
+        media_type=media_type,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 

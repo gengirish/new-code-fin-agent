@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
@@ -130,3 +131,66 @@ def test_download_report_endpoint_returns_html(
     assert "text/html" in response.headers["content-type"]
     assert "Investment Thesis" in response.text
     assert "attachment" in response.headers.get("content-disposition", "")
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_generate_report_allows_awaiting_review() -> None:
+    org_id = uuid4()
+    run_id = uuid4()
+    now = datetime.now(UTC)
+    run = AnalysisRun(
+        id=run_id,
+        org_id=org_id,
+        ticker_symbol="AAPL",
+        status="awaiting_review",
+        mode="live",
+        prompt_version="v1",
+        conviction=0.65,
+        completed_at=None,
+    )
+
+    session = AsyncMock()
+    session.execute = AsyncMock(return_value=MagicMock(all=lambda: []))
+    run_repo = MagicMock()
+    run_repo.get_by_id = AsyncMock(return_value=run)
+    claim_repo = MagicMock()
+    claim_repo.list_by_run = AsyncMock(return_value=[])
+    debate_repo = MagicMock()
+    debate_repo.list_by_run = AsyncMock(return_value=[])
+    report_repo = MagicMock()
+    report_repo.create = AsyncMock(
+        return_value=Report(
+            id=uuid4(),
+            org_id=org_id,
+            analysis_run_id=run_id,
+            storage_url="stub://local/x/report.pdf",
+            format="pdf",
+            expires_at=now + timedelta(days=7),
+            watermark="Not investment advice",
+            created_at=now,
+        )
+    )
+
+    storage = _StubStorage()
+    storage.upload = AsyncMock(return_value="stub://local/x/report.pdf")  # type: ignore[method-assign]
+
+    service = ReportService(
+        report_repo=report_repo,
+        run_repo=run_repo,
+        claim_repo=claim_repo,
+        debate_repo=debate_repo,
+        storage=storage,
+    )
+
+    report = await service.generate_report(session, org_id, run_id, format="pdf")
+
+    assert report.format == "pdf"
+    report_repo.create.assert_awaited_once()
+    assert "DRAFT" in _render_html_for_test(run)
+
+
+def _render_html_for_test(run: AnalysisRun) -> str:
+    from quorum.services.report_service import _render_html
+
+    return _render_html(run, [], [])

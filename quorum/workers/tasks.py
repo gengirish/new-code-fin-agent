@@ -21,7 +21,9 @@ from quorum.services.alert_service import AlertService
 from quorum.services.analysis_service import AnalysisService
 from quorum.services.ingestion_service import IngestionService
 from quorum.services.memory_service import MemoryService
+from quorum.services.report_service import ReportService
 from quorum.services.watchlist_service import WatchlistService
+from quorum.infra.email_client import get_email_client
 
 logger = logging.getLogger(__name__)
 
@@ -146,7 +148,13 @@ async def watchlist_item_reanalyze_task(
             DEFAULT_SOURCES,
             run_id=ingestion_run_id,
         )
-        await analysis_service.create_run(session, org_uuid, symbol, run_id=analysis_run_id)
+        await analysis_service.create_run(
+            session,
+            org_uuid,
+            symbol,
+            run_id=analysis_run_id,
+            source="watchlist_autopilot",
+        )
         await session.commit()
 
     await run_analysis_task(ctx, str(analysis_run_id), org_id, symbol)
@@ -356,3 +364,45 @@ async def generate_lesson_task(
         extra={"decision_id": decision_id, "org_id": org_id, "lesson_id": lesson_id},
     )
     return {"status": "ok", "decision_id": decision_id, "lesson_id": lesson_id or ""}
+
+
+async def send_report_email_task(
+    ctx: dict,
+    report_id: str,
+    org_id: str,
+    to_email: str,
+) -> dict[str, str]:
+    """Email a generated report PDF to the requesting analyst."""
+    settings = get_settings()
+    factory = get_session_factory(settings)
+    report_uuid = UUID(report_id)
+    org_uuid = UUID(org_id)
+
+    service = ReportService()
+    email_client = get_email_client()
+
+    async with factory() as session:
+        await set_org_context(session, org_uuid)
+        payload = await service.build_email_payload(session, org_uuid, report_uuid)
+        if payload is None:
+            msg = f"Report {report_id} not found for email send"
+            raise ValueError(msg)
+        subject, html_body, pdf_bytes, filename = payload
+
+    result = await email_client.send_report(
+        to_email=to_email,
+        subject=subject,
+        html_body=html_body,
+        pdf_bytes=pdf_bytes,
+        filename=filename,
+    )
+    logger.info(
+        "send_report_email_task completed",
+        extra={
+            "report_id": report_id,
+            "org_id": org_id,
+            "to_email": to_email,
+            "provider": result.provider,
+        },
+    )
+    return {"status": "ok", "provider": result.provider, "to_email": to_email}

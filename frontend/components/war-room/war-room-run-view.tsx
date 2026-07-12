@@ -3,7 +3,7 @@
 import { useAuthReady } from "@/lib/auth-ready-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { ArrowLeft, Download, FileText, Loader2, Radio } from "lucide-react";
+import { ArrowLeft, Download, FileText, Loader2, Mail, Radio } from "lucide-react";
 import { useMemo, useRef, useState, useEffect } from "react";
 
 import { ConfidenceMeter } from "@/components/confidence-meter";
@@ -23,6 +23,7 @@ import {
   getAnalysisRunClaims,
   getAnalysisRunTimeline,
   getJournalDecisions,
+  sendReport,
 } from "@/lib/api";
 import { useRunStream } from "@/hooks/use-run-stream";
 import { ShippedToIcButton } from "@/components/war-room/shipped-to-ic-button";
@@ -65,6 +66,8 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
   const [drawerClaim, setDrawerClaim] = useState<Claim | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [reportDownloadError, setReportDownloadError] = useState<string | null>(null);
+  const [reportEmailStatus, setReportEmailStatus] = useState<string | null>(null);
+  const [sendEmailPending, setSendEmailPending] = useState(false);
   const completedTracked = useRef(false);
 
   const runQuery = useQuery({
@@ -101,14 +104,21 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
   });
 
   const reportMutation = useMutation({
-    mutationFn: () => generateReport(runId),
-    onSuccess: (data) => setReport(data),
+    mutationFn: () => generateReport(runId, { format: "pdf" }),
+    onSuccess: (data) => {
+      setReport(data);
+      if (data.email_status === "queued") {
+        setReportEmailStatus("Report email queued for delivery.");
+      }
+    },
   });
 
   const run = runQuery.data;
   const isStub = run?.mode === "stub";
   const isTerminal = run?.status === "completed" || run?.status === "failed";
   const isAwaitingReview = run?.status === "awaiting_review";
+  const isReportable =
+    run?.status === "completed" || run?.status === "awaiting_review";
 
   const displayEvents = useMemo((): RunEvent[] => {
     if (!isTerminal && !isAwaitingReview) return events;
@@ -266,41 +276,76 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
         </Panel>
       )}
 
-      {isTerminal && run?.status === "completed" && (
+      {isReportable && (
         <Panel className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <FileText className="mt-0.5 h-5 w-5 text-accent" />
             <div>
               <h2 className="font-display text-base font-medium">Investment report</h2>
               <p className="text-sm text-muted-foreground">
-                Generate a cited HTML report with watermark for audit trail.
+                {isAwaitingReview
+                  ? "Generate a draft PDF thesis while awaiting PM review — watermarked and evidence-cited."
+                  : "Generate a cited PDF report with watermark for audit trail."}
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {report && (
-              <button
-                type="button"
-                data-testid="download-report-link"
-                onClick={async () => {
-                  setReportDownloadError(null);
-                  try {
-                    await downloadReport(report, run.ticker_symbol);
-                    trackReportDownloaded({
-                      run_id: runId,
-                      ticker: run.ticker_symbol,
-                    });
-                  } catch (error) {
-                    setReportDownloadError(
-                      error instanceof Error ? error.message : "Report download failed",
-                    );
-                  }
-                }}
-                className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline"
-              >
-                <Download className="h-4 w-4" />
-                Download report
-              </button>
+              <>
+                <button
+                  type="button"
+                  data-testid="download-report-link"
+                  onClick={async () => {
+                    setReportDownloadError(null);
+                    try {
+                      await downloadReport(report, run.ticker_symbol);
+                      trackReportDownloaded({
+                        run_id: runId,
+                        ticker: run.ticker_symbol,
+                      });
+                    } catch (error) {
+                      setReportDownloadError(
+                        error instanceof Error ? error.message : "Report download failed",
+                      );
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline"
+                >
+                  <Download className="h-4 w-4" />
+                  Download PDF
+                </button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  data-testid="send-report-button"
+                  disabled={sendEmailPending}
+                  onClick={async () => {
+                    setReportEmailStatus(null);
+                    setSendEmailPending(true);
+                    try {
+                      const result = await sendReport(report.id);
+                      setReportEmailStatus(
+                        result.status === "queued"
+                          ? `Report email queued to ${result.email}.`
+                          : `Report sent to ${result.email}.`,
+                      );
+                    } catch (error) {
+                      setReportEmailStatus(
+                        error instanceof Error ? error.message : "Failed to queue report email",
+                      );
+                    } finally {
+                      setSendEmailPending(false);
+                    }
+                  }}
+                >
+                  {sendEmailPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Mail className="h-4 w-4" />
+                  )}
+                  Email PDF
+                </Button>
+              </>
             )}
             <Button
               variant="secondary"
@@ -325,7 +370,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
               ) : report ? (
                 "Report ready"
               ) : (
-                "Generate report"
+                "Generate PDF"
               )}
             </Button>
           </div>
@@ -338,6 +383,9 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
           )}
           {reportDownloadError && (
             <p className="w-full text-sm text-destructive">{reportDownloadError}</p>
+          )}
+          {reportEmailStatus && (
+            <p className="w-full text-sm text-muted-foreground">{reportEmailStatus}</p>
           )}
         </Panel>
       )}
