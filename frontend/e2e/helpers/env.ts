@@ -20,3 +20,7 @@ export function apiBaseUrl(): string {
 export function devAuthToken(): string {
   return process.env.E2E_DEV_AUTH_TOKEN ?? process.env.NEXT_PUBLIC_DEV_AUTH_TOKEN ?? "";
 }
+
+export function adminAuthToken(): string {
+  return process.env.E2E_ADMIN_AUTH_TOKEN ?? "";
+}

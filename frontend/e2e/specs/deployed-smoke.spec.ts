@@ -78,4 +78,11 @@ test.describe("Deployed API smoke", () => {
     });
     expect(response.status()).toBe(401);
   });
+
+  test("protected reports endpoint requires auth", async ({ request }) => {
+    const response = await request.post(`${DEPLOYED_API_URL}/api/v1/reports/00000000-0000-4000-8000-000000000001`, {
+      data: { format: "pdf" },
+    });
+    expect(response.status()).toBe(401);
+  });
 });

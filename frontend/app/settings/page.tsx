@@ -286,7 +286,7 @@ function SettingsContent() {
         </Panel>
 
         {isAdmin && (
-          <Panel>
+          <Panel data-testid="settings-audit-trail">
             <div className="flex items-start gap-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 ring-1 ring-accent/20">
                 <Shield className="h-5 w-5 text-accent" />

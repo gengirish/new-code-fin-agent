@@ -32,6 +32,7 @@ test.describe("War Room completion flows", () => {
     const { runDetail } = await completeStubRun(page, ticker);
 
     await expect(runDetail.page.getByRole("heading", { name: "Investment report" })).toBeVisible();
+    await expect(runDetail.generateReportButton).toHaveText(/Generate PDF/i);
 
     const reportResponse = page.waitForResponse(
       (res) =>
@@ -39,8 +40,10 @@ test.describe("War Room completion flows", () => {
     );
     await runDetail.generateReportButton.click();
     const response = await reportResponse;
-    const body = (await response.json()) as { download_url: string };
+    const body = (await response.json()) as { format: string; download_url: string };
+    expect(body.format).toBe("pdf");
     expect(body.download_url).toMatch(/\/api\/v1\/reports\/[^/]+\/download$/);
-    await expect(runDetail.downloadReportLink).toBeVisible();
+    await expect(runDetail.downloadReportLink).toHaveText(/Download PDF/i);
+    await expect(runDetail.sendReportButton).toBeVisible();
   });
 });

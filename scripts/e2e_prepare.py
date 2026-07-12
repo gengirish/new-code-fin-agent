@@ -24,9 +24,11 @@ _FRONTEND_ENV = _REPO_ROOT / "frontend" / ".env.e2e.local"
 E2E_ORG_ID = UUID("e1111111-1111-4111-8111-111111111111")
 E2E_ANALYST_SUB = UUID("e2222222-2222-4222-8222-222222222222")
 E2E_VIEWER_SUB = UUID("e3333333-3333-4333-8333-333333333333")
+E2E_ADMIN_SUB = UUID("e4444444-4444-4444-8444-444444444444")
 E2E_ORG_SLUG = "e2e-org"
 E2E_ANALYST_EMAIL = "analyst@e2e.quorum.local"
 E2E_VIEWER_EMAIL = "viewer@e2e.quorum.local"
+E2E_ADMIN_EMAIL = "admin@e2e.quorum.local"
 
 
 def make_dev_token(
@@ -76,14 +78,22 @@ async def seed() -> dict[str, str]:
             email=E2E_VIEWER_EMAIL,
             full_name="E2E Viewer",
         )
+        admin = await _upsert_user(
+            session,
+            clerk_user_id=str(E2E_ADMIN_SUB),
+            email=E2E_ADMIN_EMAIL,
+            full_name="E2E Admin",
+        )
         await _upsert_membership(session, org.id, analyst.id, Role.ANALYST)
         await _upsert_membership(session, org.id, viewer.id, Role.VIEWER)
+        await _upsert_membership(session, org.id, admin.id, Role.ADMIN)
 
         await session.commit()
 
     tokens = {
         "analyst": make_dev_token(org.id, E2E_ANALYST_SUB, Role.ANALYST, E2E_ANALYST_EMAIL),
         "viewer": make_dev_token(org.id, E2E_VIEWER_SUB, Role.VIEWER, E2E_VIEWER_EMAIL),
+        "admin": make_dev_token(org.id, E2E_ADMIN_SUB, Role.ADMIN, E2E_ADMIN_EMAIL),
     }
     print(f"E2E org_id={org.id}")
     return tokens
@@ -139,6 +149,7 @@ def write_env_file(tokens: dict[str, str], api_url: str) -> Path:
             f"NEXT_PUBLIC_DEV_AUTH_TOKEN={tokens['analyst']}",
             f"E2E_DEV_AUTH_TOKEN={tokens['analyst']}",
             f"E2E_VIEWER_AUTH_TOKEN={tokens['viewer']}",
+            f"E2E_ADMIN_AUTH_TOKEN={tokens['admin']}",
             "",
         ]
     )
@@ -159,7 +170,7 @@ async def run(*, write_env: bool, token_role: str | None, api_url: str) -> int:
         print(tokens[token_role])
         return 0
 
-    print("E2E tokens ready (analyst + viewer).")
+    print("E2E tokens ready (analyst + viewer + admin).")
     return 0
 
 
@@ -172,7 +183,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--token",
-        choices=("analyst", "viewer"),
+        choices=("analyst", "viewer", "admin"),
         help="Print a single token to stdout (for CI export)",
     )
     parser.add_argument(

@@ -14,6 +14,8 @@ export class RunDetailPage {
   readonly shipDone: Locator;
   readonly generateReportButton: Locator;
   readonly downloadReportLink: Locator;
+  readonly sendReportButton: Locator;
+  readonly reportEmailStatus: Locator;
   readonly provenanceDrawer: Locator;
 
   constructor(readonly page: Page) {
@@ -30,6 +32,8 @@ export class RunDetailPage {
     this.shipDone = page.getByTestId("shipped-to-ic-done");
     this.generateReportButton = page.getByTestId("generate-report-button");
     this.downloadReportLink = page.getByTestId("download-report-link");
+    this.sendReportButton = page.getByTestId("send-report-button");
+    this.reportEmailStatus = page.getByTestId("report-email-status");
     this.provenanceDrawer = page.getByTestId("provenance-drawer");
   }
 
@@ -55,6 +59,12 @@ export class RunDetailPage {
     await this.generateReportButton.click();
     await expect(this.generateReportButton).toHaveText(/Report ready/i, { timeout: 30_000 });
     await expect(this.downloadReportLink).toBeVisible();
+    await expect(this.sendReportButton).toBeVisible();
+  }
+
+  async emailReport() {
+    await this.sendReportButton.click();
+    await expect(this.reportEmailStatus).toBeVisible({ timeout: 15_000 });
   }
 
   async openProvenanceForFirstClaim() {

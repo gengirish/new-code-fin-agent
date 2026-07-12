@@ -406,7 +406,12 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
             <p className="w-full text-sm text-destructive">{reportDownloadError}</p>
           )}
           {reportEmailStatus && (
-            <p className="w-full text-sm text-muted-foreground">{reportEmailStatus}</p>
+            <p
+              data-testid="report-email-status"
+              className="w-full text-sm text-muted-foreground"
+            >
+              {reportEmailStatus}
+            </p>
           )}
         </Panel>
       )}
