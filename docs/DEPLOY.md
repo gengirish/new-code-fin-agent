@@ -157,10 +157,18 @@ API and worker **fail startup** if:
 - Clerk auth not configured
 - `CORS_ORIGINS` is empty
 
-Set CORS to your Vercel URL(s):
+Set CORS to the **canonical custom domain the browser actually loads** (`https://quorum.intelliforge.tech`). Missing this is the #1 cause of `Disallowed CORS origin` (HTTP 400, no `access-control-allow-origin`) blocking every API call. Include the raw Vercel URL too if you still hit previews via it — comma-separated, no spaces, no trailing slash:
 
 ```bash
-fly secrets set CORS_ORIGINS='https://quorum-girish-hiremaths-projects.vercel.app' -a new-code-fin-api
+fly secrets set CORS_ORIGINS='https://quorum.intelliforge.tech,https://quorum-girish-hiremaths-projects.vercel.app' -a new-code-fin-api
+```
+
+Verify after deploy (should return `200` and echo `access-control-allow-origin`):
+
+```bash
+curl -si -X OPTIONS https://new-code-fin-api.fly.dev/api/v1/analysis/runs \
+  -H 'origin: https://quorum.intelliforge.tech' \
+  -H 'access-control-request-method: POST' | grep -i 'access-control-allow-origin'
 ```
 
 ### Enable live LLM + real market data (one-time)
