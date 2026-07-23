@@ -14,6 +14,8 @@ from quorum.api.v1 import journal as journal_router
 from quorum.api.v1 import keys as keys_router
 from quorum.api.v1 import reports as reports_router
 from quorum.api.v1 import watchlists as watchlists_router
+from quorum.agents.llm_gateway import stub_mode_enabled
+from quorum.ingestion.base import ingestion_stub_enabled
 from quorum.infra.db import get_engine
 from quorum.infra.redis_client import ping_redis
 
@@ -35,6 +37,11 @@ class HealthResponse(BaseModel):
     status: str
     db: str
     redis: str
+    # "live" only when neither LLM nor ingestion runs in stub mode — the guarantee
+    # a demo needs (no stub banner, real market data). "stub" otherwise.
+    mode: str
+    llm: str
+    ingestion: str
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -53,5 +60,15 @@ async def health(settings: SettingsDep) -> HealthResponse:
     if await ping_redis(settings):
         redis_status = "up"
 
+    llm_mode = "stub" if stub_mode_enabled() else "live"
+    ingestion_mode = "stub" if ingestion_stub_enabled() else "live"
     overall = "ok" if db_status == "up" and redis_status == "up" else "degraded"
-    return HealthResponse(status=overall, db=db_status, redis=redis_status)
+    mode = "live" if llm_mode == "live" and ingestion_mode == "live" else "stub"
+    return HealthResponse(
+        status=overall,
+        db=db_status,
+        redis=redis_status,
+        mode=mode,
+        llm=llm_mode,
+        ingestion=ingestion_mode,
+    )

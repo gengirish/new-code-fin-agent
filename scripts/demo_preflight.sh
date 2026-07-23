@@ -31,6 +31,14 @@ echo "  $health"
 echo "$health" | grep -q '"status":"ok"' && echo "  OK   status ok" || { echo "  FAIL status not ok"; fail=1; }
 echo "$health" | grep -q '"db":"up"'      && echo "  OK   db up"      || { echo "  FAIL db down"; fail=1; }
 echo "$health" | grep -q '"redis":"up"'   && echo "  OK   redis up"   || { echo "  FAIL redis down"; fail=1; }
+# Live-mode assertion — the demo must NOT run in stub mode (no stub banner, real data).
+if echo "$health" | grep -q '"mode":"live"'; then
+  echo "  OK   mode live (no stub)"
+elif echo "$health" | grep -q '"mode":"stub"'; then
+  echo "  FAIL mode STUB — LLM/ingestion keys missing; demo would show stub banner"; fail=1
+else
+  echo "  WARN mode field absent — deploy latest API to enable live-mode check"
+fi
 echo
 
 echo "[2] Reachability + warm-up (second call should be faster)"

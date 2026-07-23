@@ -10,6 +10,21 @@ def test_health_returns_ok(client: TestClient) -> None:
     assert body["status"] in {"ok", "degraded"}
     assert "db" in body
     assert "redis" in body
+    assert body["mode"] in {"live", "stub"}
+    assert body["llm"] in {"live", "stub"}
+    assert body["ingestion"] in {"live", "stub"}
+    # mode is "live" only when both LLM and ingestion are live.
+    assert (body["mode"] == "live") == (body["llm"] == "live" and body["ingestion"] == "live")
+
+
+def test_health_mode_stub_when_llm_stub_enabled(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("QUORUM_LLM_STUB", "1")
+    body = client.get("/api/v1/health").json()
+    assert body["llm"] == "stub"
+    assert body["mode"] == "stub"
 
 
 @pytest.mark.integration
