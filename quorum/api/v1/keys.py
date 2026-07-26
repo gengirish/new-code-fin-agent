@@ -68,7 +68,8 @@ async def create_api_key(
         resource_id=api_key.id,
         metadata={"name": body.name, "scopes": body.scopes, "key_prefix": api_key.key_prefix},
     )
-    return CreateApiKeyResponse.model_validate(api_key, update={"key": raw_key})
+    base = ApiKeyResponse.model_validate(api_key)
+    return CreateApiKeyResponse(**base.model_dump(), key=raw_key)
 
 
 @router.get("", response_model=list[ApiKeyResponse])
