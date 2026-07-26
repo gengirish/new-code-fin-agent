@@ -19,7 +19,7 @@
 |------|--------|
 | Core platform (Phases 0–6) | Shipped — API, RLS, ingestion, LangGraph, flywheel, War Room, billing scaffold |
 | Salvage A–E | Done — social, news breadth, SEC depth, adapter, credibility + contradictions |
-| Salvage F–H | Pending — rating utils, benchmark outcomes, eval backtest |
+| Salvage F–H | Done — rating utils, benchmark-aware outcomes, risk math + eval backtest |
 | Production | Fly API + worker, Vercel frontend — see [`DEPLOY.md`](DEPLOY.md) |
 
 Update this table when a phase or salvage tranche completes.

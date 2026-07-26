@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     # When APP_ENV=production and DEMO_FAST_RUNS=1, analysis runs use one debate/risk round.
     demo_fast_runs: bool = False
 
+    # Default benchmark symbol for alpha computation when a ticker has no
+    # recognized international suffix (see quorum.domain.benchmarks.benchmark_for).
+    DEFAULT_BENCHMARK: str = "SPY"
+
     @field_validator("otel_enabled", "log_json", mode="before")
     @classmethod
     def _coerce_bool_flags(cls, value: object) -> object:

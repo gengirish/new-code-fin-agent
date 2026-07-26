@@ -368,9 +368,9 @@ Do NOT start Phase E until Phases A–D provide real evidence metadata for credi
 | C | SEC depth | ✅ Done | Citation-grade filing spans, optional R2 |
 | D | Yahoo / technical adapter | ✅ Done | OHLCV, RSI/SMA, adapter.py |
 | E | Credibility + contradictions | ✅ Done | Trust panel, confidence band, PM calibration |
-| F | Rating / schema utilities | ⬜ Not started | parse_rating, PMDecision |
-| G | Benchmark-aware outcomes | ⬜ Not started | benchmark_for(ticker) |
-| H | Risk math + eval backtest | ⬜ Optional | CI eval harness only |
+| F | Rating / schema utilities | ✅ Done | domain/rating.py (parse_rating, rating_to_action); TraderProposal/PMDecision schemas; PM node recovers valid rating. rating_tier DB column deferred |
+| G | Benchmark-aware outcomes | ✅ Done | domain/benchmarks.py benchmark_for(ticker); memory_service per-ticker benchmark; outcomes.benchmark_symbol column (migration 009) |
+| H | Risk math + eval backtest | ✅ Done | domain/risk.py (VaR/Sharpe/Sortino/beta/drawdown); evals/backtest.py decision_accuracy_5d; analysts.py enrichment deferred |
 
 Update the Status column as work progresses: ⬜ Not started · 🟡 In progress · ✅ Done · ⏸ Deferred
 

@@ -8,11 +8,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from quorum.evals.backtest import BACKTEST_METRIC_REGISTRY
 from quorum.evals.metrics import METRIC_REGISTRY
 
 logger = logging.getLogger(__name__)
 
 _GOLDEN_DIR = Path(__file__).resolve().parent / "golden"
+
+# Additive scorer lookup: base agent-output metrics plus the CI backtest
+# metric(s). Backtest metrics are only ever applied when a fixture requests
+# them explicitly (see `_resolve_metrics`), so existing fixtures are untouched.
+_SCORERS = {**METRIC_REGISTRY, **BACKTEST_METRIC_REGISTRY}
 
 
 @dataclass
@@ -75,7 +81,7 @@ def score_fixture(fixture: dict[str, Any], *, fixture_id: str) -> list[EvalResul
 
     results: list[EvalResult] = []
     for metric_name in _resolve_metrics(fixture):
-        scorer = METRIC_REGISTRY.get(metric_name)
+        scorer = _SCORERS.get(metric_name)
         if scorer is None:
             results.append(
                 EvalResult(

@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.agents.state import FinalDecision
 from quorum.config import Settings, get_settings
+from quorum.domain.benchmarks import benchmark_for
 from quorum.domain.models import Decision, Organization
 from quorum.infra.db import get_session_factory, set_org_context
 from quorum.repositories.decision import DecisionRepository
@@ -99,6 +100,9 @@ class MemoryService:
         decided_date = decision.decided_at.date()
         now = datetime.now(UTC)
 
+        settings = self._settings or get_settings()
+        benchmark_symbol = benchmark_for(decision.ticker, default=settings.DEFAULT_BENCHMARK)
+
         for horizon, delta in HORIZON_DELTAS.items():
             existing = await self._outcome_repo.get_by_decision_and_horizon(
                 session, decision_id, horizon
@@ -114,13 +118,13 @@ class MemoryService:
                 session, org_id, decision.ticker, decided_date, horizon
             )
             benchmark_raw, benchmark_start, benchmark_end = await self._return_for_horizon(
-                session, org_id, BENCHMARK_SYMBOL, decided_date, horizon
+                session, org_id, benchmark_symbol, decided_date, horizon
             )
             realized, realized_source = _resolve_return(
                 realized_raw, decision.ticker, horizon, kind="realized"
             )
             benchmark, benchmark_source = _resolve_return(
-                benchmark_raw, BENCHMARK_SYMBOL, horizon, kind="benchmark"
+                benchmark_raw, benchmark_symbol, horizon, kind="benchmark"
             )
             stub_used = realized_source == "stub" or benchmark_source == "stub"
 
@@ -160,6 +164,7 @@ class MemoryService:
                 horizon=horizon,
                 realized_return=realized,
                 benchmark_return=benchmark,
+                benchmark_symbol=benchmark_symbol,
                 was_correct=was_correct,
             )
             created.append(outcome.id)
@@ -241,13 +246,14 @@ class MemoryService:
             raise ValueError(msg)
 
         outcomes = await self._outcome_repo.list_by_decision(session, decision_id)
+        settings = self._settings or get_settings()
+        benchmark_symbol = benchmark_for(decision.ticker, default=settings.DEFAULT_BENCHMARK)
         has_ticker_prices = await self._market_repo.has_price_data(session, org_id, decision.ticker)
         has_benchmark_prices = await self._market_repo.has_price_data(
-            session, org_id, BENCHMARK_SYMBOL
+            session, org_id, benchmark_symbol
         )
         returns_source = "price_series" if has_ticker_prices and has_benchmark_prices else "stub"
         text = _build_lesson_text(decision, outcomes, returns_source=returns_source)
-        settings = self._settings or get_settings()
         embedding, embed_source = await embed_text(text, settings=settings)
         if embed_source == "stub":
             logger.info(

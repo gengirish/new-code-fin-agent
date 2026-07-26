@@ -18,6 +18,7 @@ class OutcomeRepository:
         realized_return: float,
         benchmark_return: float,
         was_correct: bool,
+        benchmark_symbol: str | None = None,
         measured_at: datetime | None = None,
     ) -> Outcome:
         from datetime import UTC
@@ -28,6 +29,7 @@ class OutcomeRepository:
             horizon=horizon,
             realized_return=realized_return,
             benchmark_return=benchmark_return,
+            benchmark_symbol=benchmark_symbol,
             was_correct=was_correct,
             measured_at=measured_at or datetime.now(UTC),
         )

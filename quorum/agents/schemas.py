@@ -90,3 +90,71 @@ class PortfolioManagerOutput(BaseModel):
     )
     price_target: float | None = None
     time_horizon: str | None = None
+
+
+class TraderProposal(BaseModel):
+    """Structured transaction proposal produced by the trader.
+
+    The trader turns the debate synthesis into a concrete transaction: which
+    3-tier action to take, the reasoning, and practical entry / stop / sizing
+    levels. Reuses :class:`TraderAction` so the direction vocabulary stays
+    single-sourced with :class:`TraderNodeOutput`.
+    """
+
+    action: TraderAction = Field(
+        description="Transaction direction. Exactly one of buy / hold / sell.",
+    )
+    reasoning: str = Field(
+        description=(
+            "The case for this action, anchored in the analysts' reports and the "
+            "debate synthesis. Two to four sentences."
+        ),
+    )
+    confidence: float = Field(ge=0.0, le=1.0, default=0.5)
+    entry_price: float | None = Field(
+        default=None,
+        description="Optional entry price target in the instrument's quote currency.",
+    )
+    stop_loss: float | None = Field(
+        default=None,
+        description="Optional stop-loss price in the instrument's quote currency.",
+    )
+    position_sizing: str | None = Field(
+        default=None,
+        description="Optional sizing guidance, e.g. '5% of portfolio'.",
+    )
+
+
+class PMDecision(BaseModel):
+    """Structured final decision produced by the Portfolio Manager.
+
+    A leaner sibling of :class:`PortfolioManagerOutput`: it carries the 5-tier
+    :class:`PortfolioRating` plus the action plan and thesis, and is the shape
+    ``parse_rating`` recovery targets when a provider omits a clean rating.
+    Reuses :class:`PortfolioRating` — the tier vocabulary is not duplicated.
+    """
+
+    rating: PortfolioRating = Field(
+        description=(
+            "Final position rating. Exactly one of buy / overweight / hold / "
+            "underweight / sell, chosen from the analysts' debate."
+        ),
+    )
+    executive_summary: str = Field(
+        description=(
+            "Concise action plan covering entry strategy, position sizing, key "
+            "risk levels, and time horizon. Two to four sentences."
+        ),
+    )
+    investment_thesis: str = Field(
+        description="Detailed reasoning anchored in specific evidence from the debate.",
+    )
+    conviction: float = Field(ge=0.0, le=1.0, default=0.5)
+    price_target: float | None = Field(
+        default=None,
+        description="Optional target price in the instrument's quote currency.",
+    )
+    time_horizon: str | None = Field(
+        default=None,
+        description="Optional recommended holding period, e.g. '3-6 months'.",
+    )

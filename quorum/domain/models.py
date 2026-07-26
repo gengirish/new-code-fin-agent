@@ -447,6 +447,7 @@ class Outcome(Base):
     horizon: Mapped[str] = mapped_column(String(10), nullable=False)
     realized_return: Mapped[float] = mapped_column(Float, nullable=False)
     benchmark_return: Mapped[float] = mapped_column(Float, nullable=False)
+    benchmark_symbol: Mapped[str | None] = mapped_column(String(20), nullable=True)
     was_correct: Mapped[bool] = mapped_column(Boolean, nullable=False)
     measured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 

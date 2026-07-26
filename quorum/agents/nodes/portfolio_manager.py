@@ -2,14 +2,36 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from quorum.agents.llm_gateway import build_messages, gateway_for_node, load_prompt_template
 from quorum.agents.schemas import PortfolioManagerOutput
 from quorum.agents.state import AgentState, DecisionDraft, FinalDecision, merge_cost
 from quorum.domain.contradictions import adjust_conviction_for_trust
+from quorum.domain.rating import RATINGS_5_TIER, parse_rating, rating_to_action
+
+logger = logging.getLogger(__name__)
 
 _PM_TEMPLATE = load_prompt_template("prompts/v1/pm.md")
+
+_VALID_RATINGS = {r.lower() for r in RATINGS_5_TIER}
+
+
+def _resolve_final_rating(output: PortfolioManagerOutput) -> str:
+    """Return a validated lowercase 5-tier rating for the final decision.
+
+    The structured schema normally yields a clean :class:`PortfolioRating` enum,
+    but a weak/malformed provider response can leave it missing or off-scale.
+    When that happens we recover a rating from the prose via ``parse_rating`` so
+    the node never emits an unparseable action string downstream.
+    """
+    raw = getattr(output.rating, "value", output.rating)
+    candidate = str(raw).strip().lower()
+    if candidate in _VALID_RATINGS:
+        return candidate
+    prose = f"{output.executive_summary}\n{output.investment_thesis}"
+    return parse_rating(prose).lower()
 
 
 def _hitl_final_decision(state: AgentState) -> FinalDecision | None:
@@ -98,8 +120,17 @@ def portfolio_manager_node(state: AgentState) -> dict[str, Any]:
         confidence_band=confidence_band,
         contradictions=contradictions,
     )
+    rating = _resolve_final_rating(output)
+    action = rating_to_action(rating)
+    logger.info(
+        "portfolio_manager decision ticker=%s rating=%s action=%s conviction=%.2f",
+        ticker,
+        rating,
+        action,
+        adjusted_conviction,
+    )
     final = FinalDecision(
-        rating=output.rating.value,
+        rating=rating,
         executive_summary=output.executive_summary,
         investment_thesis=output.investment_thesis,
         conviction=adjusted_conviction,
