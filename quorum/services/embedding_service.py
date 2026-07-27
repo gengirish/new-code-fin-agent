@@ -16,7 +16,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 EMBEDDING_DIM = 1536
-_GOOGLE_EMBED_MODEL = "models/text-embedding-004"
+# gemini-embedding-001 (GA) — text-embedding-004 is no longer served on v1beta.
+# MRL: request EMBEDDING_DIM directly so vectors match the vector(1536) column.
+_GOOGLE_EMBED_MODEL = "models/gemini-embedding-001"
 
 
 def _google_api_key(_settings: Settings | None) -> str | None:
@@ -47,9 +49,9 @@ def stub_embed(text: str, dim: int = EMBEDDING_DIM) -> list[float]:
 
 
 def _fit_dimension(vector: list[float], dim: int = EMBEDDING_DIM) -> list[float]:
-    if len(vector) == dim:
-        return vector
     trimmed = vector[:dim] if len(vector) > dim else vector + [0.0] * (dim - len(vector))
+    # Always unit-normalize: gemini-embedding-001 returns unnormalized vectors for
+    # output_dimensionality < 3072, and stub_embed is normalized — keep them consistent.
     norm = math.sqrt(sum(v * v for v in trimmed)) or 1.0
     return [round(v / norm, 8) for v in trimmed]
 
@@ -62,6 +64,7 @@ def _google_embed_sync(text: str, api_key: str) -> list[float]:
         model=_GOOGLE_EMBED_MODEL,
         content=text,
         task_type="retrieval_document",
+        output_dimensionality=EMBEDDING_DIM,
     )
     embedding = result.get("embedding")
     if embedding is None:
