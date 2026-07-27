@@ -14,7 +14,8 @@ Locked choices from `MASTER_PROMPT.md`. Do not swap without explicit user approv
 | Cache / queue | Upstash Redis |
 | Background jobs | Arq (async) |
 | Agents | LangGraph + `langgraph-checkpoint-postgres` |
-| LLM | Gateway adapter (Vercel AI Gateway / LiteLLM / OpenRouter) |
+| LLM | Cost-tier gateway — NIM / Groq / Gemini / OpenAI / Anthropic with ordered fallback |
+| Embeddings | Google `gemini-embedding-001` (1536-dim via MRL `output_dimensionality`), deterministic stub fallback |
 | Object storage | Cloudflare R2 |
 | Observability | LangSmith, OpenTelemetry, Sentry |
 

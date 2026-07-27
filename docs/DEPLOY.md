@@ -146,7 +146,31 @@ Manual checklist:
 3. Worker running: `fly machine list -a quorum-worker`
 4. Create analysis run for `AAPL` → reaches **awaiting review** at PM (HITL), no stub banner
 5. **Generate report** → **Download** returns HTML (R2 optional; API serves when unconfigured)
-6. Optional: `python scripts/seed_demo_journal.py` for flywheel demo data
+6. Optional: seed flywheel demo data — see below
+
+### Seeding the demo journal in production
+
+`scripts/seed_demo_journal.py` locally seeds an org with slug `demo` against `DATABASE_URL`. In production two things differ:
+
+- **No `demo` org** — orgs use Clerk-generated slugs. List them and pass the target explicitly: `--org-slug <clerk-slug>`.
+- **`scripts/` is not in the Fly image** (`/app` has only the installed package), so `fly ssh … python scripts/…` fails. Run against Neon **locally** with the prod `DATABASE_URL`, or ship the script to the machine first:
+
+```bash
+# 1. Find the org slug (Clerk-generated). List them from the running machine:
+fly ssh console -a new-code-fin-api -C \
+  'python -c "import asyncio;from sqlalchemy import select;from quorum.config import get_settings;from quorum.domain.models import Organization;from quorum.infra.db import get_session_factory
+async def m():
+    async with get_session_factory(get_settings())() as s:
+        [print(slug,name) for slug,name in (await s.execute(select(Organization.slug,Organization.name))).all()]
+asyncio.run(m())"'
+
+# 2. Ship the script (scripts/ is not in the image) and run it — --dry-run first.
+B64=$(base64 -w0 scripts/seed_demo_journal.py)
+fly ssh console -a new-code-fin-api -C \
+  "sh -c \"printf '%s' '$B64' | base64 -d > /tmp/seed.py && python /tmp/seed.py --org-slug <clerk-slug> --dry-run\""
+```
+
+The script is idempotent (fixed UUIDs) — re-running will not duplicate. Lessons embed via `gemini-embedding-001`; they fall back to stub vectors only if `GOOGLE_API_KEY` is unset.
 
 ### Production guardrails (APP_ENV=production)
 
