@@ -28,12 +28,12 @@ Long runs: API enqueues Arq job ──► worker ──► LangGraph (Postgres c
 quorum/
 ├── api/           # FastAPI routers + deps (auth, RLS context)
 ├── services/      # analysis, ingestion, evidence, memory, report, billing
-├── domain/        # enums, models, credibility, contradictions (pure)
+├── domain/        # enums, models, credibility, contradictions, rating, benchmarks, risk (pure)
 ├── repositories/  # one aggregate per repo
 ├── agents/        # LangGraph graph, nodes, prompts, state
 ├── ingestion/     # Source interface + yahoo, sec, news, social, adapter
 ├── workers/       # Arq tasks
-├── evals/         # CI harness + golden fixtures
+├── evals/         # CI harness + golden fixtures + backtest (decision_accuracy_5d)
 └── alembic/       # schema authority
 ```
 
@@ -61,6 +61,15 @@ Every node emits **typed claims** with `evidence_ids` (min 1). Stub mode when no
 
 Persisted on run completion: `analysis_runs.config.trust`. Exposed on `GET /analysis/runs/{id}`.
 
+## Flywheel math (Salvage Phases F–H)
+
+| Concern | Module | Behavior |
+|---------|--------|----------|
+| Rating parse | `domain/rating.py` | `parse_rating` + `rating_to_action` — PM node recovers a valid 5-tier rating when structured output is off-scale, so `memory_service` never gets an unparseable action |
+| Benchmark routing | `domain/benchmarks.py` | `benchmark_for(ticker)` — `.T→^N225`, `.L→^FTSE`, `.HK→^HSI`, `.DE→^GDAXI`, else `DEFAULT_BENCHMARK` (SPY). Outcome alpha = realized − per-ticker benchmark; the resolved symbol persists on `outcomes.benchmark_symbol` |
+| Risk metrics | `domain/risk.py` | Pure VaR / Sharpe / Sortino / beta / max-drawdown (numpy only, no plotting) for optional technical enrichment |
+| Backtest eval | `evals/backtest.py` | `decision_accuracy_5d` — action vs forward return on a fixed series; stub-graph only, no live LLM/network in CI |
+
 ## Core data model (tenant-scoped, RLS on `org_id`)
 
 | Table | Role |
@@ -68,7 +77,7 @@ Persisted on run completion: `analysis_runs.config.trust`. Exposed on `GET /anal
 | `evidence` | Provenance spans + metadata + optional embedding |
 | `claims` / `claim_evidence` | Agent outputs cite evidence |
 | `analysis_runs` / `agent_steps` | Durable run + per-node output |
-| `decisions` / `outcomes` / `lessons` | Flywheel + pgvector retrieval |
+| `decisions` / `outcomes` / `lessons` | Flywheel + pgvector retrieval; `outcomes.benchmark_symbol` records the per-ticker benchmark used for alpha |
 | `audit_logs` | Append-only compliance trail |
 
 ## Frontend surfaces

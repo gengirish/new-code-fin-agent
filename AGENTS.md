@@ -47,7 +47,7 @@ agents/ + workers/ (LangGraph + Arq) — never in request path for long runs
 | 7 | Evals + observability |
 | 8 | Deploy + compliance |
 
-**Current status:** Phases 0–6 shipped; Salvage A–E complete (ingestion depth + trust layer). See `docs/README.md`.
+**Current status:** Phases 0–6 shipped; Salvage A–H complete (ingestion depth, trust layer, flywheel math). Live in production. See `docs/README.md`.
 
 ## Key differentiators (must be first-class)
 

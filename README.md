@@ -4,7 +4,7 @@ AI research team for boutique investment firms — defensible, auditable investm
 
 ## Status
 
-**Salvage A–E shipped** — multi-source ingestion, market adapter, credibility + contradictions in graph and War Room. Core platform Phases 0–6 live. Production: [`docs/DEPLOY.md`](docs/DEPLOY.md).
+**Salvage A–H shipped** — multi-source ingestion, market adapter, credibility + contradictions, plus rating utils, benchmark-aware outcomes, and risk math + eval backtest. Core platform Phases 0–6 live in production ([`quorum.intelliforge.tech`](https://quorum.intelliforge.tech)). Production runbook: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ```bash
 docker compose up -d postgres redis
