@@ -2,6 +2,23 @@ import pytest
 from fastapi.testclient import TestClient
 
 
+def test_health_live_never_touches_db(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Liveness must stay DB-free — a polled SELECT 1 blocks Neon autosuspend."""
+
+    def _fail(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("liveness probe must not open a database connection")
+
+    monkeypatch.setattr("quorum.api.v1.router.get_engine", _fail)
+
+    response = client.get("/api/v1/health/live")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
 def test_health_returns_ok(client: TestClient) -> None:
     response = client.get("/api/v1/health")
 

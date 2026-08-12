@@ -44,6 +44,21 @@ class HealthResponse(BaseModel):
     ingestion: str
 
 
+class LivenessResponse(BaseModel):
+    status: str
+
+
+@router.get("/health/live", response_model=LivenessResponse)
+async def health_live() -> LivenessResponse:
+    """Process liveness only — never touches Postgres or Redis.
+
+    Platform health checks (Fly, load balancers, uptime monitors) must poll this,
+    not `/health`. A timer-driven `SELECT 1` keeps a serverless Postgres compute
+    (Neon) from ever autosuspending, which bills 24/7 compute on an idle database.
+    """
+    return LivenessResponse(status="ok")
+
+
 @router.get("/health", response_model=HealthResponse)
 async def health(settings: SettingsDep) -> HealthResponse:
     db_status = "down"

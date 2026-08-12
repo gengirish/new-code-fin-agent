@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     app_env: str = "development"
     debug: bool = False
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/quorum"
+    # Scale-to-zero Postgres billed by compute uptime (Neon). Auto-detected from the
+    # URL; set DATABASE_SERVERLESS=false to keep a warm pool on a dedicated instance.
+    database_serverless: bool | None = None
     redis_url: str = "redis://localhost:6379/0"
     api_host: str = "0.0.0.0"
     api_port: int = Field(default=8000, validation_alias=AliasChoices("PORT", "API_PORT"))
@@ -105,6 +108,12 @@ class Settings(BaseSettings):
             ]
             url = base + ("?" + "&".join(kept) if kept else "")
         return url
+
+    @property
+    def database_is_serverless(self) -> bool:
+        if self.database_serverless is not None:
+            return self.database_serverless
+        return "neon.tech" in self.database_url
 
     @property
     def database_connect_args(self) -> dict[str, bool]:

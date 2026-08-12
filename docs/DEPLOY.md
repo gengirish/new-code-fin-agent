@@ -126,6 +126,35 @@ Schedule via GitHub Actions, cron-job.org, or Fly scheduled machine hitting this
 
 **C. Fly scheduled machine** — see comments in `fly.worker.toml`.
 
+## 5b. Neon compute cost (autosuspend)
+
+Neon bills **compute-hours**, not storage. A ~56 MB database can bill $39/mo if its
+compute never suspends. The compute only suspends when **zero client connections are
+open** and no query has arrived for the autosuspend window — so any always-on
+connection or any polling query pins it at 100% uptime.
+
+Three things must all hold:
+
+1. **Autosuspend enabled on the Neon endpoint.** In the Neon console the project row
+   must not read `always on`. Set it under Branch → Compute → Edit → *Scale to zero
+   after 5 minutes*, or via API:
+   ```bash
+   curl -X PATCH "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/endpoints/$ENDPOINT_ID" \
+     -H "Authorization: Bearer $NEON_API_KEY" -H "Content-Type: application/json" \
+     -d '{"endpoint": {"suspend_timeout_seconds": 300}}'
+   ```
+   `suspend_timeout_seconds: 0` (or `-1`) is the "always on" setting that disables it.
+2. **Health checks must not query the DB.** `fly.toml` polls `/api/v1/health/live`
+   (process liveness, no DB/Redis). The deep `/api/v1/health` runs `SELECT 1` — never
+   put it behind a timer, uptime monitor, or load-balancer check.
+3. **No pool holds an idle connection.** When `DATABASE_URL` points at Neon, the
+   SQLAlchemy engine uses `NullPool` and the LangGraph checkpointer pool runs
+   `min_size=0` — both drain to zero between requests. Override with
+   `DATABASE_SERVERLESS=false` only on a dedicated (non-metered) Postgres.
+
+Check for leftover cost after deploying: extra Neon **branches** each get their own
+compute and bill separately — delete stale ones (`neon branches list`).
+
 ## 6. Post-deploy smoke
 
 ```bash

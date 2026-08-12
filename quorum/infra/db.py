@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.pool import NullPool
 
 from quorum.config import Settings, get_settings
 
@@ -18,12 +19,20 @@ _session_factory: async_sessionmaker[AsyncSession] | None = None
 def get_engine(settings: Settings) -> AsyncEngine:
     global _engine
     if _engine is None:
-        _engine = create_async_engine(
-            settings.database_url,
-            echo=settings.debug,
-            pool_pre_ping=True,
-            connect_args=settings.database_connect_args,
-        )
+        kwargs: dict[str, object] = {
+            "echo": settings.debug,
+            "connect_args": settings.database_connect_args,
+        }
+        if settings.database_is_serverless:
+            # Serverless Postgres (Neon) bills by compute uptime and only suspends
+            # once every client connection is closed. QueuePool never evicts idle
+            # connections (pool_recycle only acts on checkout), so a single request
+            # would pin the compute at 100% forever. NullPool closes on release.
+            kwargs["poolclass"] = NullPool
+        else:
+            kwargs["pool_pre_ping"] = True
+            kwargs["pool_recycle"] = 1800
+        _engine = create_async_engine(settings.database_url, **kwargs)
     return _engine
 
 

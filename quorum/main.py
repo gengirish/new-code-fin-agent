@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
-from quorum.agents.graph_runtime import init_analysis_graph_runtime, shutdown_analysis_graph_runtime
+from quorum.agents.graph_runtime import shutdown_analysis_graph_runtime
 from quorum.api.middleware import ComplianceDisclaimerMiddleware, ObservabilityMiddleware
 from quorum.api.v1.router import router as v1_router
 from quorum.config import get_settings
@@ -21,7 +21,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     validate_production_settings(settings)
     init_telemetry(settings)
     get_engine(settings)
-    await init_analysis_graph_runtime()
+    # The graph runtime (and its Postgres checkpointer pool) is initialized lazily by
+    # get_or_init_compiled_graph(). Opening it at boot would hold a DB connection for
+    # the machine's whole lifetime; analysis runs happen in the worker, not here.
     try:
         yield
     finally:

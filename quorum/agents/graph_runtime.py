@@ -73,11 +73,15 @@ async def init_analysis_graph_runtime() -> None:
             from psycopg.rows import dict_row
             from psycopg_pool import AsyncConnectionPool
 
+            # min_size=0 + short max_idle: the pool must drain to zero connections
+            # when no run is in flight, otherwise it holds a serverless Postgres
+            # (Neon) compute awake 24/7 for the life of the process.
             _pool = AsyncConnectionPool(
                 conninfo=conninfo,
                 kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
-                min_size=1,
+                min_size=0,
                 max_size=10,
+                max_idle=60.0,
                 open=False,
                 timeout=60.0,
             )
