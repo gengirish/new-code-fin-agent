@@ -133,27 +133,35 @@ compute never suspends. The compute only suspends when **zero client connections
 open** and no query has arrived for the autosuspend window — so any always-on
 connection or any polling query pins it at 100% uptime.
 
-Three things must all hold:
+The autosuspend window is already at its floor and is **not** the lever: the
+`new-fin-agent` endpoint runs `suspend_timeout_seconds: 300`, and the `launch_v3`
+plan rejects anything shorter (60s and 120s both return *"suspend interval is too
+short for your plan"*). So the only way to burn compute-hours is for the app to keep
+the compute awake. Two things must hold:
 
-1. **Autosuspend enabled on the Neon endpoint.** In the Neon console the project row
-   must not read `always on`. Set it under Branch → Compute → Edit → *Scale to zero
-   after 5 minutes*, or via API:
-   ```bash
-   curl -X PATCH "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/endpoints/$ENDPOINT_ID" \
-     -H "Authorization: Bearer $NEON_API_KEY" -H "Content-Type: application/json" \
-     -d '{"endpoint": {"suspend_timeout_seconds": 300}}'
-   ```
-   `suspend_timeout_seconds: 0` (or `-1`) is the "always on" setting that disables it.
-2. **Health checks must not query the DB.** `fly.toml` polls `/api/v1/health/live`
+1. **Health checks must not query the DB.** `fly.toml` polls `/api/v1/health/live`
    (process liveness, no DB/Redis). The deep `/api/v1/health` runs `SELECT 1` — never
-   put it behind a timer, uptime monitor, or load-balancer check.
-3. **No pool holds an idle connection.** When `DATABASE_URL` points at Neon, the
+   put it behind a timer, uptime monitor, or load-balancer check. A 30s probe against
+   a 300s suspend window means the compute can *never* reach idle.
+2. **No pool holds an idle connection.** When `DATABASE_URL` points at Neon, the
    SQLAlchemy engine uses `NullPool` and the LangGraph checkpointer pool runs
    `min_size=0` — both drain to zero between requests. Override with
    `DATABASE_SERVERLESS=false` only on a dedicated (non-metered) Postgres.
 
-Check for leftover cost after deploying: extra Neon **branches** each get their own
-compute and bill separately — delete stale ones (`neon branches list`).
+Inspect the live state with the Neon CLI (`neonctl` v3 dropped `endpoints`; use the
+authenticated passthrough). On Git Bash prefix `MSYS_NO_PATHCONV=1` or the leading
+`/` gets rewritten to a Windows path:
+
+```bash
+neonctl api /projects/lucky-king-10086082/endpoints    # current_state, last_active
+neonctl branches list --project-id lucky-king-10086082  # compute_time_seconds
+```
+
+`current_state: idle` with a stale `last_active` is the healthy steady state. If
+`last_active` keeps advancing with no traffic, something is polling the DB.
+
+Extra **branches** each get their own billable compute — delete stale ones
+(`neonctl branches list`). This project has only the `production` branch.
 
 ## 6. Post-deploy smoke
 
