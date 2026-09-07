@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import pytest
-
 from quorum.agents.llm_tiers import (
+    TIER_ROUTES,
     anthropic_api_keys,
     provider_available,
     resolve_tier,
     tier_for_node,
+    tier_route_candidates,
 )
 
 pytestmark = pytest.mark.unit
@@ -23,12 +24,25 @@ def test_tier_for_node_pm_is_premium() -> None:
     assert tier_for_node("portfolio_manager") == "premium"
 
 
-def test_resolve_fast_tier_prefers_nim(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_resolve_fast_tier_prefers_groq_over_nim(monkeypatch: pytest.MonkeyPatch) -> None:
+    """NIM retired llama-3.1-8b (410 Gone); its catalog churns, so it ranks last."""
     monkeypatch.setenv("NIM_API_KEY", "nvapi-test")
     monkeypatch.setenv("GROQ_API_KEY", "gsk_test")
     resolved = resolve_tier("fast")
-    assert resolved.provider == "nim"
-    assert resolved.model == "meta/llama-3.1-8b-instruct"
+    assert resolved.provider == "groq"
+    assert resolved.model == "llama-3.1-8b-instant"
+
+
+def test_no_tier_routes_a_retired_model() -> None:
+    routed = {model for routes in TIER_ROUTES.values() for _, model in routes}
+    assert "meta/llama-3.1-8b-instruct" not in routed
+
+
+def test_tier_route_candidates_filters_missing_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in ("NIM_API_KEY", "OPENAI_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test")
+    assert tier_route_candidates("fast") == [("groq", "llama-3.1-8b-instant")]
 
 
 def test_resolve_standard_tier_prefers_groq(monkeypatch: pytest.MonkeyPatch) -> None:

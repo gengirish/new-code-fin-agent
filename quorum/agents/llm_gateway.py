@@ -17,11 +17,13 @@ from pydantic import BaseModel
 
 from quorum.agents.llm_tiers import (
     MODEL_COSTS,
+    NIM_DEFAULT_MODEL,
     LLMTier,
     ResolvedModel,
     anthropic_api_keys,
     resolve_tier,
     tier_for_node,
+    tier_route_candidates,
 )
 from quorum.ingestion.base import deterministic_seed
 
@@ -158,6 +160,8 @@ class LLMGateway:
         try:
             return invoke_fn(self._chat)
         except Exception as exc:
+            if _is_model_unavailable_error(exc):
+                return self._invoke_on_next_route(invoke_fn, exc)
             if self.provider != "anthropic" or not _is_rate_limit_error(exc):
                 raise
             for api_key in anthropic_api_keys()[1:]:
@@ -174,6 +178,31 @@ class LLMGateway:
                     if not _is_rate_limit_error(backup_exc):
                         raise
             raise
+
+    def _invoke_on_next_route(self, invoke_fn: Any, original: Exception) -> Any:
+        """A retired/unknown model must not kill the run — walk the tier's remaining routes."""
+        for provider, model in tier_route_candidates(self.tier):
+            if (provider, model) == (self.provider, self.model):
+                continue
+            try:
+                chat = _build_chat_model(provider, model, self.temperature)
+                logger.warning(
+                    "Model %s/%s unavailable (%s) — failing over to %s/%s",
+                    self.provider,
+                    self.model,
+                    original,
+                    provider,
+                    model,
+                )
+                result = invoke_fn(chat)
+            except Exception as next_exc:
+                if _is_model_unavailable_error(next_exc):
+                    continue
+                raise
+            # Pin the working route so later calls on this gateway skip the dead model.
+            self.provider, self.model, self._chat = provider, model, chat
+            return result
+        raise original
 
     def _record_usage(
         self,
@@ -236,6 +265,28 @@ class DeterministicStubChatModel(BaseChatModel):
         )
 
 
+_MODEL_GONE_MARKERS = (
+    "end of life",
+    "no longer available",
+    "model_not_found",
+    "model not found",
+    "does not exist",
+    "decommissioned",
+    "deprecated",
+    "has been retired",
+)
+
+
+def _is_model_unavailable_error(exc: BaseException) -> bool:
+    """True for permanent model-level failures (410 Gone, 404 unknown model)."""
+    msg = str(exc).lower()
+    if "error code: 410" in msg or "'status': 410" in msg:
+        return True
+    if "error code: 404" in msg or "'status': 404" in msg:
+        return True
+    return any(marker in msg for marker in _MODEL_GONE_MARKERS)
+
+
 def _is_rate_limit_error(exc: BaseException) -> bool:
     msg = str(exc).lower()
     return "429" in msg or "rate" in msg or "overloaded" in msg or "quota" in msg
@@ -272,7 +323,7 @@ def _build_chat_model(
             from langchain_openai import ChatOpenAI
 
             return ChatOpenAI(
-                model=model or "meta/llama-3.1-8b-instruct",
+                model=model or NIM_DEFAULT_MODEL,
                 temperature=temperature,
                 api_key=os.environ.get("NIM_API_KEY"),
                 base_url="https://integrate.api.nvidia.com/v1",
@@ -327,7 +378,11 @@ def _parse_failed_generation(text: str) -> dict[str, Any] | None:
     """Extract JSON object from provider tool-call validation error payloads."""
     match = re.search(r"<function=\w+>(\{.*\})</function>", text, re.DOTALL)
     if match is None:
-        match = re.search(r"'failed_generation':\s*'(?:<function=\w+>)?(\{.*?\})(?:</function>)?'", text, re.DOTALL)
+        match = re.search(
+            r"'failed_generation':\s*'(?:<function=\w+>)?(\{.*?\})(?:</function>)?'",
+            text,
+            re.DOTALL,
+        )
     if match is None:
         return None
     raw_json = match.group(1)

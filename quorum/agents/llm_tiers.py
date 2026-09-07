@@ -17,9 +17,14 @@ _PROVIDER_KEYS: dict[str, tuple[str, ...]] = {
     "anthropic": ("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY_BACKUP"),
 }
 
+# NVIDIA NIM retires model endpoints on a published EOL date (410 Gone afterwards).
+# Keep this pointing at a currently-served model; NIM is last in every tier route
+# because its catalog churns faster than the other providers'.
+NIM_DEFAULT_MODEL = "meta/llama-3.3-70b-instruct"
+
 # USD per 1M tokens (input, output) — used for run cost metering.
 MODEL_COSTS: dict[str, tuple[float, float]] = {
-    "meta/llama-3.1-8b-instruct": (0.05, 0.05),
+    "meta/llama-3.3-70b-instruct": (0.20, 0.20),
     "llama-3.1-8b-instant": (0.05, 0.08),
     "llama-3.3-70b-versatile": (0.59, 0.79),
     "gemini-2.0-flash": (0.10, 0.40),
@@ -52,17 +57,17 @@ TIER_NODE_DEFAULTS: dict[str, LLMTier] = {
 # Preferred provider + model per tier, then cheaper fallbacks when a key is missing.
 TIER_ROUTES: dict[LLMTier, list[tuple[str, str]]] = {
     "fast": [
-        ("nim", "meta/llama-3.1-8b-instruct"),
         ("groq", "llama-3.1-8b-instant"),
         ("google", "gemini-2.0-flash-lite"),
         ("openai", "gpt-4o-mini"),
+        ("nim", NIM_DEFAULT_MODEL),
     ],
     "standard": [
         ("groq", "llama-3.3-70b-versatile"),
         ("google", "gemini-2.0-flash"),
         ("anthropic", "claude-3-5-haiku-latest"),
         ("openai", "gpt-4o-mini"),
-        ("nim", "meta/llama-3.1-8b-instruct"),
+        ("nim", NIM_DEFAULT_MODEL),
     ],
     "premium": [
         ("google", "gemini-2.0-flash"),
@@ -122,7 +127,7 @@ def resolve_tier(tier: LLMTier) -> ResolvedModel:
             "groq": "llama-3.3-70b-versatile",
             "google": "gemini-2.0-flash",
             "gemini": "gemini-2.0-flash",
-            "nim": "meta/llama-3.1-8b-instruct",
+            "nim": NIM_DEFAULT_MODEL,
             "openai": "gpt-4o-mini",
             "anthropic": "claude-3-5-haiku-latest",
         }
@@ -130,3 +135,8 @@ def resolve_tier(tier: LLMTier) -> ResolvedModel:
         return ResolvedModel(legacy_provider, model, tier)
 
     return ResolvedModel("stub", "quorum-stub", tier)
+
+
+def tier_route_candidates(tier: LLMTier) -> list[tuple[str, str]]:
+    """Available (provider, model) routes for a tier, in preference order."""
+    return [(p, m) for p, m in TIER_ROUTES[tier] if provider_available(p)]
