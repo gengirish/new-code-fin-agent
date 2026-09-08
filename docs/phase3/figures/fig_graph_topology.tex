@@ -1,0 +1,82 @@
+% Agent graph topology — mirrors quorum/agents/graph.py exactly.
+% Node order, bounded loops and the interrupt point must stay in sync with that file.
+% Rows are grouped by stage so each bounded loop stays a local arc.
+\begin{figure}[h!]
+    \centering
+    \begin{tikzpicture}[x=24mm, y=13mm]
+
+        % ================= row 1: analysts -> credibility ===================
+        \node[analyst] (fund) at (0,0) {fundamentals};
+        \node[analyst] (sent) at (1,0) {sentiment};
+        \node[analyst] (news) at (2,0) {news};
+        \node[analyst] (tech) at (3,0) {technical};
+        \node[trust]   (cred) at (4,0) {credibility\\scorer};
+
+        \draw[flow] (fund) -- (sent);
+        \draw[flow] (sent) -- (news);
+        \draw[flow] (news) -- (tech);
+        \draw[flow] (tech) -- (cred);
+
+        % ================= row 2: bounded bull/bear debate ==================
+        \node[debate] (bull) at (0,-1.9) {bull\\researcher};
+        \node[debate] (bear) at (1,-1.9) {bear\\researcher};
+        \node[qnode, fill=yellow!12, draw=yellow!70!black] (trader) at (2,-1.9) {trader};
+
+        \draw[flow] (bull) -- (bear);
+        \draw[flow] (bear) -- (trader);
+        \draw[backflow] (bear.north) to[out=102,in=78]
+              node[lbl, above, pos=0.5, inner sep=1pt]{$\leq 2$ rounds} (bull.north);
+
+        % wrap 1: credibility down the left margin into bull
+        \draw[flow] (cred.south) -- ++(0,-4mm)
+              -| ($(bull.west)+(-10mm,0)$) -- (bull.west);
+
+        % ================= row 3: bounded risk committee ====================
+        \node[risk] (ragg) at (0,-3.8) {risk\\aggressive};
+        \node[risk] (rcon) at (1,-3.8) {risk\\conservative};
+        \node[risk] (rneu) at (2,-3.8) {risk\\neutral};
+
+        \draw[flow] (ragg) -- (rcon);
+        \draw[flow] (rcon) -- (rneu);
+        \draw[backflow] (rneu.north) to[out=102,in=78]
+              node[lbl, above, pos=0.5, inner sep=1pt]{$\leq 1$ round} (ragg.north);
+
+        % wrap 2: trader down the left margin into the risk committee
+        \draw[flow] (trader.south) -- ++(0,-4mm)
+              -| ($(ragg.west)+(-10mm,0)$) -- (ragg.west);
+
+        % ================= row 4: contradiction -> PM -> END ================
+        \node[trust] (contra) at (0,-5.5) {contradiction\\detector};
+        \node[pm]    (pm)     at (1,-5.5) {portfolio\\manager};
+        \node[qnode, draw=black!55, fill=black!5] (end) at (2,-5.5) {END};
+
+        \draw[flow] (contra) -- (pm);
+        \draw[flow] (pm) -- (end);
+
+        % wrap 3: risk neutral down the left margin into the contradiction detector
+        \draw[flow] (rneu.south) -- ++(0,-4mm)
+              -| ($(contra.west)+(-10mm,0)$) -- (contra.west);
+
+        % ================= human-in-the-loop interrupt ======================
+        \draw[dashed, draw=violet!75, thick]
+            ($(pm.north west)+(-3mm,3mm)$) -- ($(pm.south west)+(-3mm,-3mm)$);
+        \node[font=\tiny\bfseries, text=violet!75, anchor=south]
+            at ($(pm.north west)+(-3mm,3.5mm)$) {HITL interrupt};
+
+        % ================= legend ===========================================
+        \begin{scope}[shift={(0,-6.8)}, every node/.style={font=\tiny}]
+            \node[analyst, minimum width=13mm, minimum height=3.4mm] at (0,0)    {analyst};
+            \node[trust,   minimum width=13mm, minimum height=3.4mm] at (0.62,0) {trust};
+            \node[debate,  minimum width=13mm, minimum height=3.4mm] at (1.24,0) {debate};
+            \node[risk,    minimum width=13mm, minimum height=3.4mm] at (1.86,0) {risk};
+            \node[pm,      minimum width=13mm, minimum height=3.4mm] at (2.48,0) {decision};
+        \end{scope}
+
+    \end{tikzpicture}
+    \caption{The fixed thirteen-node analysis topology, grouped by stage and wrapping at
+    each row end. Every node emits typed claims carrying at least one evidence reference.
+    The debate and the risk committee each iterate a bounded number of rounds (dashed
+    returns); execution pauses at the violet boundary for human review before any decision
+    is committed.}
+    \label{fig:graph_topology}
+\end{figure}

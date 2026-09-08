@@ -1,0 +1,544 @@
+[
+  {
+    "id": "cat-yahoo_finance-000",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:quote:CAT",
+    "content": "CAT last price 813.94 USD.",
+    "span": "Yahoo Finance quote \u00b7 NYSE \u00b7 USD",
+    "metadata": {
+      "ticker": "CAT",
+      "price": 813.94,
+      "previous_close": 800.14,
+      "open": null,
+      "day_high": 821.0,
+      "day_low": 801.0,
+      "volume": 1991495,
+      "pe_ratio": null,
+      "eps": null,
+      "market_cap": null,
+      "dividend_yield": null,
+      "beta": null,
+      "fifty_two_week_high": 1073.46,
+      "fifty_two_week_low": 416.44,
+      "currency": "USD",
+      "exchange": "NYSE",
+      "short_name": "Caterpillar, Inc.",
+      "sector": null,
+      "industry": null,
+      "retrieved_at": "2026-09-08T01:19:50.520871+00:00"
+    }
+  },
+  {
+    "id": "cat-yahoo_finance-001",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:CAT:2026-08-31",
+    "content": "CAT daily OHLCV 2026-08-31: O=800.0 H=802.9000244140625 L=789.0499877929688 C=797.469970703125 V=3071400.",
+    "span": "Yahoo Finance daily \u00b7 2026-08-31",
+    "metadata": {
+      "ticker": "CAT",
+      "date": "2026-08-31",
+      "open": 800.0,
+      "high": 802.9000244140625,
+      "low": 789.0499877929688,
+      "close": 797.469970703125,
+      "price": 797.469970703125,
+      "volume": 3071400,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:50.520871+00:00"
+    }
+  },
+  {
+    "id": "cat-yahoo_finance-002",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:CAT:2026-09-01",
+    "content": "CAT daily OHLCV 2026-09-01: O=788.8800048828125 H=790.219970703125 L=774.5499877929688 C=779.1599731445312 V=2946600.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-01",
+    "metadata": {
+      "ticker": "CAT",
+      "date": "2026-09-01",
+      "open": 788.8800048828125,
+      "high": 790.219970703125,
+      "low": 774.5499877929688,
+      "close": 779.1599731445312,
+      "price": 779.1599731445312,
+      "volume": 2946600,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:50.520871+00:00"
+    }
+  },
+  {
+    "id": "cat-yahoo_finance-003",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:CAT:2026-09-02",
+    "content": "CAT daily OHLCV 2026-09-02: O=778.510009765625 H=793.9400024414062 L=771.3900146484375 C=792.280029296875 V=2507600.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-02",
+    "metadata": {
+      "ticker": "CAT",
+      "date": "2026-09-02",
+      "open": 778.510009765625,
+      "high": 793.9400024414062,
+      "low": 771.3900146484375,
+      "close": 792.280029296875,
+      "price": 792.280029296875,
+      "volume": 2507600,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:50.520871+00:00"
+    }
+  },
+  {
+    "id": "cat-yahoo_finance-004",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:CAT:2026-09-03",
+    "content": "CAT daily OHLCV 2026-09-03: O=796.9000244140625 H=803.9199829101562 L=781.489990234375 C=800.1400146484375 V=2351900.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-03",
+    "metadata": {
+      "ticker": "CAT",
+      "date": "2026-09-03",
+      "open": 796.9000244140625,
+      "high": 803.9199829101562,
+      "low": 781.489990234375,
+      "close": 800.1400146484375,
+      "price": 800.1400146484375,
+      "volume": 2351900,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:50.520871+00:00"
+    }
+  },
+  {
+    "id": "cat-yahoo_finance-005",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:CAT:2026-09-04",
+    "content": "CAT daily OHLCV 2026-09-04: O=802.3800048828125 H=821.0 L=801.0 C=813.9400024414062 V=2149500.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-04",
+    "metadata": {
+      "ticker": "CAT",
+      "date": "2026-09-04",
+      "open": 802.3800048828125,
+      "high": 821.0,
+      "low": 801.0,
+      "close": 813.9400024414062,
+      "price": 813.9400024414062,
+      "volume": 2149500,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:50.520871+00:00"
+    }
+  },
+  {
+    "id": "cat-sec_edgar-000",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0001104659-26-104197:8-K:1.01:p1",
+    "content": "Agreement Creation of Revolving Credit Facility On August 27, 2026, Caterpillar Inc. (\u201cCaterpillar\u201d) entered into a Credit Agreement (2026 364-Day Facility) (the \u201c364-Day Credit Agreement\u201d) among Caterpillar, Caterpillar Financial",
+    "span": "8-K FY2026 \u00b7 Item 1.01 \u00b7 paragraph 1",
+    "metadata": {
+      "ticker": "CAT",
+      "cik": "0000018230",
+      "form_type": "8-K",
+      "filing_date": "2026-09-01",
+      "report_date": "2026-08-27",
+      "accession_number": "0001104659-26-104197",
+      "accession_slug": "000110465926104197",
+      "primary_document": "tm2624321d1_8k.htm",
+      "description": "FORM 8-K",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/18230/000110465926104197/tm2624321d1_8k.htm",
+      "item_code": "1.01",
+      "paragraph_index": 1,
+      "content_kind": "filing_8k_item",
+      "retrieved_at": "2026-09-08T01:19:50.015907+00:00"
+    }
+  },
+  {
+    "id": "cat-sec_edgar-001",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0001104659-26-104197:8-K:1.01:p2",
+    "content": "Services Corporation (\u201cCat Financial\u201d), Caterpillar International Finance Designated Activity Company (\u201cCIF\u201d),",
+    "span": "8-K FY2026 \u00b7 Item 1.01 \u00b7 paragraph 2",
+    "metadata": {
+      "ticker": "CAT",
+      "cik": "0000018230",
+      "form_type": "8-K",
+      "filing_date": "2026-09-01",
+      "report_date": "2026-08-27",
+      "accession_number": "0001104659-26-104197",
+      "accession_slug": "000110465926104197",
+      "primary_document": "tm2624321d1_8k.htm",
+      "description": "FORM 8-K",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/18230/000110465926104197/tm2624321d1_8k.htm",
+      "item_code": "1.01",
+      "paragraph_index": 2,
+      "content_kind": "filing_8k_item",
+      "retrieved_at": "2026-09-08T01:19:50.015907+00:00"
+    }
+  },
+  {
+    "id": "cat-sec_edgar-002",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0000018230-26-000046:10-Q:Item 2:p1",
+    "content": "The following Management\u2019s Discussion and Analysis of Financial Condition and Results of Operations (MD&A) is intended to provide information that will assist the reader in understanding the company\u2019s Consolidated Financial Statements, the changes in certain key items in those financial statements between select periods and the primary factors that accounted for those changes. In addition, we discuss how certain accounting principles, policies and critical estimates affect our Consolidated Fi...",
+    "span": "10-Q Q2 2026 \u00b7 Item 2 \u00b7 paragraph 1",
+    "metadata": {
+      "ticker": "CAT",
+      "cik": "0000018230",
+      "form_type": "10-Q",
+      "filing_date": "2026-08-05",
+      "report_date": "2026-06-30",
+      "accession_number": "0000018230-26-000046",
+      "accession_slug": "000001823026000046",
+      "primary_document": "cat-20260630.htm",
+      "description": "10-Q",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/18230/000001823026000046/cat-20260630.htm",
+      "storage_key": "sec-filings/0000018230/000001823026000046/cat-20260630.htm.txt",
+      "full_text_bytes": 328301,
+      "section": "Item 2",
+      "paragraph_index": 1,
+      "content_kind": "filing_section",
+      "retrieved_at": "2026-09-08T01:19:50.015907+00:00"
+    }
+  },
+  {
+    "id": "cat-sec_edgar-003",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0000018230-26-000046:10-Q:Item 2:p2",
+    "content": "\u2022 Total sales and revenues for the second quarter of 2026 were $20.543 billion, an increase of $3.974 billion, or 24 percent, compared with $16.569 billion in the second quarter of 2025. Sales were higher across the three primary segments.",
+    "span": "10-Q Q2 2026 \u00b7 Item 2 \u00b7 paragraph 2",
+    "metadata": {
+      "ticker": "CAT",
+      "cik": "0000018230",
+      "form_type": "10-Q",
+      "filing_date": "2026-08-05",
+      "report_date": "2026-06-30",
+      "accession_number": "0000018230-26-000046",
+      "accession_slug": "000001823026000046",
+      "primary_document": "cat-20260630.htm",
+      "description": "10-Q",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/18230/000001823026000046/cat-20260630.htm",
+      "storage_key": "sec-filings/0000018230/000001823026000046/cat-20260630.htm.txt",
+      "full_text_bytes": 328301,
+      "section": "Item 2",
+      "paragraph_index": 2,
+      "content_kind": "filing_section",
+      "retrieved_at": "2026-09-08T01:19:50.015907+00:00"
+    }
+  },
+  {
+    "id": "cat-sec_edgar-004",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0000018230-26-000040:8-K:2.02:p1",
+    "content": "On August 4, 2026, Caterpillar Inc. issued a press release reporting its financial results for the quarter ended June 30, 2026. A copy of the press release is attached hereto as Exhibit 99.1 and incorporated into this",
+    "span": "8-K FY2026 \u00b7 Item 2.02 \u00b7 paragraph 1",
+    "metadata": {
+      "ticker": "CAT",
+      "cik": "0000018230",
+      "form_type": "8-K",
+      "filing_date": "2026-08-04",
+      "report_date": "2026-08-04",
+      "accession_number": "0000018230-26-000040",
+      "accession_slug": "000001823026000040",
+      "primary_document": "cat-20260804.htm",
+      "description": "8-K",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/18230/000001823026000040/cat-20260804.htm",
+      "item_code": "2.02",
+      "paragraph_index": 1,
+      "content_kind": "filing_8k_item",
+      "retrieved_at": "2026-09-08T01:19:50.015907+00:00"
+    }
+  },
+  {
+    "id": "cat-news-000",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:CAT:e99c20f5-7235-3567-bf80-2609755f580d",
+    "content": "Caterpillar vs. Corning: Which Stock Is a Better Buy in 2026?. Caterpillar's margins compressed while Corning's surged, yet the machinery maker trades at a cheaper multiple, a tension that shapes the investment case.",
+    "span": "Yahoo! Finance: CAT News \u00b7 2026-09-07T17:09:19Z",
+    "metadata": {
+      "ticker": "CAT",
+      "title": "Caterpillar vs. Corning: Which Stock Is a Better Buy in 2026?",
+      "url": "https://www.fool.com/coverage/better-buy/2026/09/07/caterpillar-vs-corning-which-stock-is-a-better-buy-in-2026/?.tsrc=rss",
+      "outlet": "Yahoo! Finance: CAT News",
+      "published_at": "2026-09-07T17:09:19Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:49.603779+00:00"
+    }
+  },
+  {
+    "id": "cat-news-001",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:CAT:121e5e87-068c-39fb-b1b4-d24b9d583d28",
+    "content": "Caterpillar's Power Generation Backlog Just Hit $72 Billion. The Construction Cycle Barely Matters Anymore.. The construction industry giant has become a compelling AI-driven winning stock.",
+    "span": "Yahoo! Finance: CAT News \u00b7 2026-09-07T15:05:00Z",
+    "metadata": {
+      "ticker": "CAT",
+      "title": "Caterpillar's Power Generation Backlog Just Hit $72 Billion. The Construction Cycle Barely Matters Anymore.",
+      "url": "https://www.fool.com/investing/2026/09/07/caterpillars-power-generation-backlog-just-hit-72/?.tsrc=rss",
+      "outlet": "Yahoo! Finance: CAT News",
+      "published_at": "2026-09-07T15:05:00Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:49.603779+00:00"
+    }
+  },
+  {
+    "id": "cat-news-002",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:CAT:7d747514-69c8-30a8-bb3c-e0fb892f6761",
+    "content": "CAT Has Left Its Peers Behind. Or Has It?. Caterpillar's stock is the undisputed champion of its group, but its business performance isn't. The market is betting on a future that hasn't fully arrived.",
+    "span": "Yahoo! Finance: CAT News \u00b7 2026-09-04T18:56:14Z",
+    "metadata": {
+      "ticker": "CAT",
+      "title": "CAT Has Left Its Peers Behind. Or Has It?",
+      "url": "https://www.trefis.com/articles/614382/cat-has-left-its-peers-behind-or-has-it/2026-09-04?.tsrc=rss",
+      "outlet": "Yahoo! Finance: CAT News",
+      "published_at": "2026-09-04T18:56:14Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:49.603779+00:00"
+    }
+  },
+  {
+    "id": "cat-news-003",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:CAT:c5ded31d-3d94-3eb6-9fc2-bcfcc0408751",
+    "content": "Caterpillar (CAT) Upgraded to Strong Buy: What Does It Mean for the Stock?. Caterpillar (CAT) might move higher on growing optimism about its earnings prospects, which is reflected by its upgrade to a Zacks Rank #1 (Strong Buy).",
+    "span": "Yahoo! Finance: CAT News \u00b7 2026-09-04T16:00:03Z",
+    "metadata": {
+      "ticker": "CAT",
+      "title": "Caterpillar (CAT) Upgraded to Strong Buy: What Does It Mean for the Stock?",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/caterpillar-cat-upgraded-strong-buy-160003617.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: CAT News",
+      "published_at": "2026-09-04T16:00:03Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:49.603779+00:00"
+    }
+  },
+  {
+    "id": "cat-news-004",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:CAT:4478af9c-748d-39cf-8ca2-c2813c6c790c",
+    "content": "Caterpillar partners with FieldAI for equipment automation. The heavy equipment manufacturer will combine its construction industry expertise with the startup\u2019s tech to enable autonomous capabilities for its machines.",
+    "span": "Yahoo! Finance: CAT News \u00b7 2026-09-04T12:46:15Z",
+    "metadata": {
+      "ticker": "CAT",
+      "title": "Caterpillar partners with FieldAI for equipment automation",
+      "url": "https://www.constructiondive.com/news/caterpillar-partners-fieldai-equipment-automation/829708/?.tsrc=rss",
+      "outlet": "Yahoo! Finance: CAT News",
+      "published_at": "2026-09-04T12:46:15Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:49.603779+00:00"
+    }
+  },
+  {
+    "id": "cat-news-005",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:CAT:cc105c15-827e-3fe0-99b8-3bb21b345d5f",
+    "content": "Heavy Machinery Q2 Earnings: Caterpillar (NYSE:CAT) is the Best in the Biz. The end of the earnings season is always a good time to take a step back and see who shined (and who didn\u2019t). Let\u2019s take a look at how heavy machinery stocks fared in Q2, starting with Caterpillar (NYSE:CAT).",
+    "span": "Yahoo! Finance: CAT News \u00b7 2026-09-03T22:31:18Z",
+    "metadata": {
+      "ticker": "CAT",
+      "title": "Heavy Machinery Q2 Earnings: Caterpillar (NYSE:CAT) is the Best in the Biz",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/heavy-machinery-q2-earnings-caterpillar-223118847.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: CAT News",
+      "published_at": "2026-09-03T22:31:18Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:49.603779+00:00"
+    }
+  },
+  {
+    "id": "cat-news-006",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:CAT:b1eb006c-3bba-38e3-a75e-6569f0817589",
+    "content": "That Dip In Caterpillar Stock Looks Tempting, But Don't Ignore The Catch. The heavy-equipment giant is firing on all cylinders, so a recent pullback has investors asking if this is the moment to pounce.",
+    "span": "Yahoo! Finance: CAT News \u00b7 2026-09-03T18:18:03Z",
+    "metadata": {
+      "ticker": "CAT",
+      "title": "That Dip In Caterpillar Stock Looks Tempting, But Don't Ignore The Catch",
+      "url": "https://www.trefis.com/articles/614213/that-dip-in-caterpillar-stock-looks-tempting-but-dont-ignore-the-catch/2026-09-03?.tsrc=rss",
+      "outlet": "Yahoo! Finance: CAT News",
+      "published_at": "2026-09-03T18:18:03Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:49.603779+00:00"
+    }
+  },
+  {
+    "id": "cat-news-007",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:CAT:e6e13f7b-7cb1-3fcf-b854-92c43fa170c7",
+    "content": "Caterpillar (CAT) Down 9.1% Since Last Earnings Report: Can It Rebound?. Caterpillar (CAT) reported earnings 30 days ago. What's next for the stock? We take a look at earnings estimates for some clues.",
+    "span": "Yahoo! Finance: CAT News \u00b7 2026-09-03T15:30:10Z",
+    "metadata": {
+      "ticker": "CAT",
+      "title": "Caterpillar (CAT) Down 9.1% Since Last Earnings Report: Can It Rebound?",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/caterpillar-cat-down-9-1-153010287.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: CAT News",
+      "published_at": "2026-09-03T15:30:10Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:49.603779+00:00"
+    }
+  },
+  {
+    "id": "cat-news-008",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:CAT:003d798f-61c3-343c-9dd4-d7d660cde146",
+    "content": "Does Caterpillar\u2019s AI Robotics Push with FieldAI and NVIDIA Reshape the Bull Case for CAT?. Caterpillar Inc. recently announced a collaboration with FieldAI to deploy physical AI, autonomy, robotics and NVIDIA-powered digital twins across complex jobsites and factories to improve safety, visibility and operational efficiency. This move highlights how traditional heavy equipment and engine suppliers are increasingly embedding AI-driven automation into their equipment and services to reshape industrial operations. Next, we\u2019ll explore how Caterpillar\u2019s push into AI-powered autonomy...",
+    "span": "Yahoo! Finance: CAT News \u00b7 2026-09-03T03:26:47Z",
+    "metadata": {
+      "ticker": "CAT",
+      "title": "Does Caterpillar\u2019s AI Robotics Push with FieldAI and NVIDIA Reshape the Bull Case for CAT?",
+      "url": "https://finance.yahoo.com/technology/ai/articles/does-caterpillar-ai-robotics-push-032647238.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: CAT News",
+      "published_at": "2026-09-03T03:26:47Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:49.603779+00:00"
+    }
+  },
+  {
+    "id": "cat-news-009",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:CAT:3107339e-8615-3f3a-8add-f668ebbeaede",
+    "content": "Can CAT Stock Compound Its Way Higher?. In the second quarter of 2026, Caterpillar's retail sales to users in power generation surged 72% year-over-year, a pace that looks more like a high-growth tech supplier than a traditional industrial giant. This growth is not from traditional sources but from the immense energy needs of new data centers. Caterpillar is quietly becoming a critical infrastructure provider for cloud computing and generative AI.",
+    "span": "Yahoo! Finance: CAT News \u00b7 2026-09-02T19:49:52Z",
+    "metadata": {
+      "ticker": "CAT",
+      "title": "Can CAT Stock Compound Its Way Higher?",
+      "url": "https://www.trefis.com/articles/613965/can-cat-stock-compound-its-way-higher/2026-09-02?.tsrc=rss",
+      "outlet": "Yahoo! Finance: CAT News",
+      "published_at": "2026-09-02T19:49:52Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:49.603779+00:00"
+    }
+  },
+  {
+    "id": "cat-social-000",
+    "source_type": "social",
+    "source_ref": "reddit:wallstreetbets:stub364419670",
+    "content": "[STUB] Discussion thread about CAT in r/wallstreetbets. Synthetic Reddit post mentioning CAT. Score 170. Stub social data (no_social_posts).",
+    "span": "Reddit r/wallstreetbets \u00b7 score 170 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "CAT",
+      "post_id": "stub364419670",
+      "subreddit": "wallstreetbets",
+      "title": "[STUB] Discussion thread about CAT in r/wallstreetbets",
+      "score": 170,
+      "created_utc": 2064419670,
+      "created_at": "2035-06-02T17:54:30+00:00",
+      "posted_at": "2035-06-02T17:54:30+00:00",
+      "url": "https://reddit.com/r/wallstreetbets/comments/stub364419670",
+      "selftext_excerpt": "Synthetic Reddit post mentioning CAT. Score 170. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:50.984564+00:00"
+    }
+  },
+  {
+    "id": "cat-social-001",
+    "source_type": "social",
+    "source_ref": "reddit:stocks:stub364419671",
+    "content": "[STUB] Discussion thread about CAT in r/stocks. Synthetic Reddit post mentioning CAT. Score 187. Stub social data (no_social_posts).",
+    "span": "Reddit r/stocks \u00b7 score 187 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "CAT",
+      "post_id": "stub364419671",
+      "subreddit": "stocks",
+      "title": "[STUB] Discussion thread about CAT in r/stocks",
+      "score": 187,
+      "created_utc": 2064419671,
+      "created_at": "2035-06-02T17:54:31+00:00",
+      "posted_at": "2035-06-02T17:54:31+00:00",
+      "url": "https://reddit.com/r/stocks/comments/stub364419671",
+      "selftext_excerpt": "Synthetic Reddit post mentioning CAT. Score 187. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:50.984564+00:00"
+    }
+  },
+  {
+    "id": "cat-social-002",
+    "source_type": "social",
+    "source_ref": "reddit:investing:stub364419672",
+    "content": "[STUB] Discussion thread about CAT in r/investing. Synthetic Reddit post mentioning CAT. Score 204. Stub social data (no_social_posts).",
+    "span": "Reddit r/investing \u00b7 score 204 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "CAT",
+      "post_id": "stub364419672",
+      "subreddit": "investing",
+      "title": "[STUB] Discussion thread about CAT in r/investing",
+      "score": 204,
+      "created_utc": 2064419672,
+      "created_at": "2035-06-02T17:54:32+00:00",
+      "posted_at": "2035-06-02T17:54:32+00:00",
+      "url": "https://reddit.com/r/investing/comments/stub364419672",
+      "selftext_excerpt": "Synthetic Reddit post mentioning CAT. Score 204. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:50.984564+00:00"
+    }
+  },
+  {
+    "id": "cat-social-003",
+    "source_type": "social",
+    "source_ref": "stocktwits:CAT:3644196700",
+    "content": "[STUB] $CAT momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bearish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "CAT",
+      "post_id": "3644196700",
+      "body": "[STUB] $CAT momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bearish",
+      "created_at": "2024-11-05T15:30:00Z",
+      "posted_at": "2024-11-05T15:30:00Z",
+      "username": "stub_user_670",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:50.984564+00:00"
+    }
+  },
+  {
+    "id": "cat-social-004",
+    "source_type": "social",
+    "source_ref": "stocktwits:CAT:3644196701",
+    "content": "[STUB] $CAT momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 neutral \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "CAT",
+      "post_id": "3644196701",
+      "body": "[STUB] $CAT momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": null,
+      "created_at": "2024-11-06T15:30:00Z",
+      "posted_at": "2024-11-06T15:30:00Z",
+      "username": "stub_user_671",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:50.984564+00:00"
+    }
+  },
+  {
+    "id": "cat-social-005",
+    "source_type": "social",
+    "source_ref": "stocktwits:CAT:3644196702",
+    "content": "[STUB] $CAT momentum looks strong heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bullish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "CAT",
+      "post_id": "3644196702",
+      "body": "[STUB] $CAT momentum looks strong heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bullish",
+      "created_at": "2024-11-07T15:30:00Z",
+      "posted_at": "2024-11-07T15:30:00Z",
+      "username": "stub_user_672",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:50.984564+00:00"
+    }
+  }
+]

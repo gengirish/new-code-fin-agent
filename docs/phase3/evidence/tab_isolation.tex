@@ -1,0 +1,15 @@
+\begin{table}[h!]
+    \centering
+    \caption{Cross-tenant isolation probe. Identical unqualified query, identical
+    session context, two database roles. 23 keys across 23 organisations were present.}
+    \label{tab:isolation}
+    \small
+    \begin{tabular}{llcc}
+        \toprule
+        \textbf{Role} & \textbf{Superuser} & \textbf{Rows visible} & \textbf{Isolation} \\
+        \midrule
+        \texttt{quorum} (app role, local) & yes & 23 of 23 & bypassed \\
+        \texttt{rls\_probe} (non-superuser) & no & 1 of 23 & enforced \\
+        \bottomrule
+    \end{tabular}
+\end{table}

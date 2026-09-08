@@ -49,3 +49,6 @@ docs/phase3/*.log
 docs/phase3/*.lot
 docs/phase3/*.out
 docs/phase3/*.toc
+docs/phase3/*.nav
+docs/phase3/*.snm
+docs/phase3/_figtest.*

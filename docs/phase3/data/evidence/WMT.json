@@ -1,0 +1,379 @@
+[
+  {
+    "id": "wmt-yahoo_finance-000",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:quote:WMT",
+    "content": "WMT last price 107.14 USD.",
+    "span": "Yahoo Finance quote \u00b7 NasdaqGS \u00b7 USD",
+    "metadata": {
+      "ticker": "WMT",
+      "price": 107.14,
+      "previous_close": 108.42,
+      "open": null,
+      "day_high": 109.23,
+      "day_low": 106.935,
+      "volume": 20540472,
+      "pe_ratio": null,
+      "eps": null,
+      "market_cap": null,
+      "dividend_yield": null,
+      "beta": null,
+      "fifty_two_week_high": 135.16,
+      "fifty_two_week_low": 98.88,
+      "currency": "USD",
+      "exchange": "NasdaqGS",
+      "short_name": "Walmart Inc.",
+      "sector": null,
+      "industry": null,
+      "retrieved_at": "2026-09-08T01:19:22.079498+00:00"
+    }
+  },
+  {
+    "id": "wmt-yahoo_finance-001",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:WMT:2026-08-31",
+    "content": "WMT daily OHLCV 2026-08-31: O=103.08000183105469 H=104.98999786376953 L=102.83999633789062 C=104.87000274658203 V=34188700.",
+    "span": "Yahoo Finance daily \u00b7 2026-08-31",
+    "metadata": {
+      "ticker": "WMT",
+      "date": "2026-08-31",
+      "open": 103.08000183105469,
+      "high": 104.98999786376953,
+      "low": 102.83999633789062,
+      "close": 104.87000274658203,
+      "price": 104.87000274658203,
+      "volume": 34188700,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:22.079498+00:00"
+    }
+  },
+  {
+    "id": "wmt-yahoo_finance-002",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:WMT:2026-09-01",
+    "content": "WMT daily OHLCV 2026-09-01: O=105.11000061035156 H=106.63999938964844 L=104.66000366210938 C=105.91999816894531 V=22074600.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-01",
+    "metadata": {
+      "ticker": "WMT",
+      "date": "2026-09-01",
+      "open": 105.11000061035156,
+      "high": 106.63999938964844,
+      "low": 104.66000366210938,
+      "close": 105.91999816894531,
+      "price": 105.91999816894531,
+      "volume": 22074600,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:22.079498+00:00"
+    }
+  },
+  {
+    "id": "wmt-yahoo_finance-003",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:WMT:2026-09-02",
+    "content": "WMT daily OHLCV 2026-09-02: O=105.97000122070312 H=106.77999877929688 L=105.45999908447266 C=106.08999633789062 V=25181800.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-02",
+    "metadata": {
+      "ticker": "WMT",
+      "date": "2026-09-02",
+      "open": 105.97000122070312,
+      "high": 106.77999877929688,
+      "low": 105.45999908447266,
+      "close": 106.08999633789062,
+      "price": 106.08999633789062,
+      "volume": 25181800,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:22.079498+00:00"
+    }
+  },
+  {
+    "id": "wmt-yahoo_finance-004",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:WMT:2026-09-03",
+    "content": "WMT daily OHLCV 2026-09-03: O=106.41999816894531 H=109.3499984741211 L=106.0199966430664 C=108.41999816894531 V=25541200.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-03",
+    "metadata": {
+      "ticker": "WMT",
+      "date": "2026-09-03",
+      "open": 106.41999816894531,
+      "high": 109.3499984741211,
+      "low": 106.0199966430664,
+      "close": 108.41999816894531,
+      "price": 108.41999816894531,
+      "volume": 25541200,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:22.079498+00:00"
+    }
+  },
+  {
+    "id": "wmt-yahoo_finance-005",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:WMT:2026-09-04",
+    "content": "WMT daily OHLCV 2026-09-04: O=108.19999694824219 H=109.2300033569336 L=106.93000030517578 C=107.13999938964844 V=20527200.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-04",
+    "metadata": {
+      "ticker": "WMT",
+      "date": "2026-09-04",
+      "open": 108.19999694824219,
+      "high": 109.2300033569336,
+      "low": 106.93000030517578,
+      "close": 107.13999938964844,
+      "price": 107.13999938964844,
+      "volume": 20527200,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:22.079498+00:00"
+    }
+  },
+  {
+    "id": "wmt-sec_edgar-000",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0000104169-26-000154:10-Q:Item 2:p1",
+    "content": "17 Item 3. Quantitative and Qualitative Disclosures About Market Risk 27 Item 4. Controls and Procedures 28 Part II. Other Information Item 1. Legal Proceedings 29 Item 1A. Risk Factors 29 Item 2. Unregistered Sales of Equity Securities and Use of Proceeds 30 Item 5. Other Information 30 Item 6. Exhibits 34 Signatures 35 Table of Contents PART I. FINANCIAL INFORMATION Item 1. Financial Statements Walmart Inc. Condensed Consolidated Statements of Income (Unaudited) Three Months Ended July 31, ...",
+    "span": "10-Q Q3 2026 \u00b7 Item 2 \u00b7 paragraph 1",
+    "metadata": {
+      "ticker": "WMT",
+      "cik": "0000104169",
+      "form_type": "10-Q",
+      "filing_date": "2026-08-28",
+      "report_date": "2026-07-31",
+      "accession_number": "0000104169-26-000154",
+      "accession_slug": "000010416926000154",
+      "primary_document": "wmt-20260731.htm",
+      "description": "10-Q",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000154/wmt-20260731.htm",
+      "storage_key": "sec-filings/0000104169/000010416926000154/wmt-20260731.htm.txt",
+      "full_text_bytes": 146594,
+      "section": "Item 2",
+      "paragraph_index": 1,
+      "content_kind": "filing_section",
+      "retrieved_at": "2026-09-08T01:19:22.270651+00:00"
+    }
+  },
+  {
+    "id": "wmt-sec_edgar-001",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0000104169-26-000154:10-Q:Item 2:p2",
+    "content": "Operating, selling, general and administrative expenses 39,750 37,345 76,950 71,516",
+    "span": "10-Q Q3 2026 \u00b7 Item 2 \u00b7 paragraph 2",
+    "metadata": {
+      "ticker": "WMT",
+      "cik": "0000104169",
+      "form_type": "10-Q",
+      "filing_date": "2026-08-28",
+      "report_date": "2026-07-31",
+      "accession_number": "0000104169-26-000154",
+      "accession_slug": "000010416926000154",
+      "primary_document": "wmt-20260731.htm",
+      "description": "10-Q",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000154/wmt-20260731.htm",
+      "storage_key": "sec-filings/0000104169/000010416926000154/wmt-20260731.htm.txt",
+      "full_text_bytes": 146594,
+      "section": "Item 2",
+      "paragraph_index": 2,
+      "content_kind": "filing_section",
+      "retrieved_at": "2026-09-08T01:19:22.270651+00:00"
+    }
+  },
+  {
+    "id": "wmt-sec_edgar-002",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0000104169-26-000145:8-K:2.02:p1",
+    "content": "is furnishing to the SEC a press release that the Company will issue on August 20, 2026 (the \"Press Release\") and a financial presentation that will be first posted by the Company on the Company\u2019s website at http://stock.walmart.com on August 20, 2026 (the \"Financial Presentation\"). The Press Release and the Financial Presentation will disclose information regarding the Company's results of operations and cash flows for the three and six months ended July 31, 2026 and financial condition as o...",
+    "span": "8-K FY2026 \u00b7 Item 2.02 \u00b7 paragraph 1",
+    "metadata": {
+      "ticker": "WMT",
+      "cik": "0000104169",
+      "form_type": "8-K",
+      "filing_date": "2026-08-20",
+      "report_date": "2026-08-20",
+      "accession_number": "0000104169-26-000145",
+      "accession_slug": "000010416926000145",
+      "primary_document": "wmt-20260820.htm",
+      "description": "8-K",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000145/wmt-20260820.htm",
+      "item_code": "2.02",
+      "paragraph_index": 1,
+      "content_kind": "filing_8k_item",
+      "retrieved_at": "2026-09-08T01:19:22.270651+00:00"
+    }
+  },
+  {
+    "id": "wmt-news-000",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:WMT:19c3c7e5-cf87-35db-8e0c-b4683edd05be",
+    "content": "Walmart Settles a Potential Multibillion-Dollar Opioid Case for $50 Million. Walmart Inc. (NYSE:WMT) has resolved one of the US government\u2019s most significant opioid cases against a single company for considerably less than the Justice Department initially suggested it could owe. The retailer agreed to pay $50 million to settle allegations that its pharmacies unlawfully dispensed opioid prescriptions and contributed to the nationwide crisis. Walmart (NYSE:WMT) [\u2026]",
+    "span": "Yahoo! Finance: WMT News \u00b7 2026-09-08T00:19:06Z",
+    "metadata": {
+      "ticker": "WMT",
+      "title": "Walmart Settles a Potential Multibillion-Dollar Opioid Case for $50 Million",
+      "url": "https://finance.yahoo.com/healthcare/articles/walmart-settles-potential-multibillion-dollar-001906958.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: WMT News",
+      "published_at": "2026-09-08T00:19:06Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:22.077626+00:00"
+    }
+  },
+  {
+    "id": "wmt-news-001",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:WMT:c877a82a-df24-3822-b31d-85c45a1f9588",
+    "content": "Jim Cramer Says Buy Walmart (WMT) as Target\u2019s (TGT) Turnaround Gains Momentum. During the September 3 episode of Mad Money, a caller asked why Walmart Inc.\u2019s (NASDAQ:WMT) stock has lagged behind Target despite widespread analyst opinions favoring Walmart. Here\u2019s what Jim Cramer had to say: Well, Walmart\u2019s now down 3%. I want to buy Walmart. But Target, see, the new CEO came in and he just kind [\u2026]",
+    "span": "Yahoo! Finance: WMT News \u00b7 2026-09-07T20:24:39Z",
+    "metadata": {
+      "ticker": "WMT",
+      "title": "Jim Cramer Says Buy Walmart (WMT) as Target\u2019s (TGT) Turnaround Gains Momentum",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/jim-cramer-says-buy-walmart-202439296.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: WMT News",
+      "published_at": "2026-09-07T20:24:39Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:22.077626+00:00"
+    }
+  },
+  {
+    "id": "wmt-news-002",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:WMT:fb3080cf-e279-3694-b2ed-9bfddcfa00b4",
+    "content": "Retailers are Handling Tariff Refunds in Very Different Ways: Walmart and Home Depot. Walmart Inc. (NASDAQ:WMT) and The Home Depot, Inc. (NYSE:HD) are both booking real tariff refund windfalls, but reporting and using the money in noticeably different ways, CNBC reported. Walmart CFO John David Rainey said the company is eligible for roughly $2.9 billion in refunds, has yet to receive just under $100 million of that, and [\u2026]",
+    "span": "Yahoo! Finance: WMT News \u00b7 2026-09-06T22:56:28Z",
+    "metadata": {
+      "ticker": "WMT",
+      "title": "Retailers are Handling Tariff Refunds in Very Different Ways: Walmart and Home Depot",
+      "url": "https://finance.yahoo.com/economy/policy/articles/retailers-handling-tariff-refunds-very-225628436.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: WMT News",
+      "published_at": "2026-09-06T22:56:28Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:22.077626+00:00"
+    }
+  },
+  {
+    "id": "wmt-social-000",
+    "source_type": "social",
+    "source_ref": "reddit:wallstreetbets:stub3711471058",
+    "content": "[STUB] Discussion thread about WMT in r/wallstreetbets. Synthetic Reddit post mentioning WMT. Score 58. Stub social data (no_social_posts).",
+    "span": "Reddit r/wallstreetbets \u00b7 score 58 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "WMT",
+      "post_id": "stub3711471058",
+      "subreddit": "wallstreetbets",
+      "title": "[STUB] Discussion thread about WMT in r/wallstreetbets",
+      "score": 58,
+      "created_utc": 5411471058,
+      "created_at": "2141-06-25T18:24:18+00:00",
+      "posted_at": "2141-06-25T18:24:18+00:00",
+      "url": "https://reddit.com/r/wallstreetbets/comments/stub3711471058",
+      "selftext_excerpt": "Synthetic Reddit post mentioning WMT. Score 58. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:23.362292+00:00"
+    }
+  },
+  {
+    "id": "wmt-social-001",
+    "source_type": "social",
+    "source_ref": "reddit:stocks:stub3711471059",
+    "content": "[STUB] Discussion thread about WMT in r/stocks. Synthetic Reddit post mentioning WMT. Score 75. Stub social data (no_social_posts).",
+    "span": "Reddit r/stocks \u00b7 score 75 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "WMT",
+      "post_id": "stub3711471059",
+      "subreddit": "stocks",
+      "title": "[STUB] Discussion thread about WMT in r/stocks",
+      "score": 75,
+      "created_utc": 5411471059,
+      "created_at": "2141-06-25T18:24:19+00:00",
+      "posted_at": "2141-06-25T18:24:19+00:00",
+      "url": "https://reddit.com/r/stocks/comments/stub3711471059",
+      "selftext_excerpt": "Synthetic Reddit post mentioning WMT. Score 75. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:23.362292+00:00"
+    }
+  },
+  {
+    "id": "wmt-social-002",
+    "source_type": "social",
+    "source_ref": "reddit:investing:stub3711471060",
+    "content": "[STUB] Discussion thread about WMT in r/investing. Synthetic Reddit post mentioning WMT. Score 92. Stub social data (no_social_posts).",
+    "span": "Reddit r/investing \u00b7 score 92 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "WMT",
+      "post_id": "stub3711471060",
+      "subreddit": "investing",
+      "title": "[STUB] Discussion thread about WMT in r/investing",
+      "score": 92,
+      "created_utc": 5411471060,
+      "created_at": "2141-06-25T18:24:20+00:00",
+      "posted_at": "2141-06-25T18:24:20+00:00",
+      "url": "https://reddit.com/r/investing/comments/stub3711471060",
+      "selftext_excerpt": "Synthetic Reddit post mentioning WMT. Score 92. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:23.362292+00:00"
+    }
+  },
+  {
+    "id": "wmt-social-003",
+    "source_type": "social",
+    "source_ref": "stocktwits:WMT:37114710580",
+    "content": "[STUB] $WMT momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bearish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "WMT",
+      "post_id": "37114710580",
+      "body": "[STUB] $WMT momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bearish",
+      "created_at": "2024-11-05T15:30:00Z",
+      "posted_at": "2024-11-05T15:30:00Z",
+      "username": "stub_user_58",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:23.362292+00:00"
+    }
+  },
+  {
+    "id": "wmt-social-004",
+    "source_type": "social",
+    "source_ref": "stocktwits:WMT:37114710581",
+    "content": "[STUB] $WMT momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 neutral \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "WMT",
+      "post_id": "37114710581",
+      "body": "[STUB] $WMT momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": null,
+      "created_at": "2024-11-06T15:30:00Z",
+      "posted_at": "2024-11-06T15:30:00Z",
+      "username": "stub_user_59",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:23.362292+00:00"
+    }
+  },
+  {
+    "id": "wmt-social-005",
+    "source_type": "social",
+    "source_ref": "stocktwits:WMT:37114710582",
+    "content": "[STUB] $WMT momentum looks strong heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bullish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "WMT",
+      "post_id": "37114710582",
+      "body": "[STUB] $WMT momentum looks strong heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bullish",
+      "created_at": "2024-11-07T15:30:00Z",
+      "posted_at": "2024-11-07T15:30:00Z",
+      "username": "stub_user_60",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:23.362292+00:00"
+    }
+  }
+]

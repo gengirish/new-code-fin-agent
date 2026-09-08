@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-09-08T08:01:18.452439+00:00",
+  "suites": [
+    {
+      "label": "Smoke (local)",
+      "started": "2026-09-08T07:28:20.985Z",
+      "total": 17,
+      "passed": 15,
+      "flaky": 1,
+      "failed": 1,
+      "skipped": 0,
+      "pass_rate_pct": 94.1,
+      "duration_s": 477.0,
+      "failures": [
+        "watchlists.spec.ts :: create watchlist and add ticker [timedOut]"
+      ]
+    },
+    {
+      "label": "Journey (local)",
+      "started": "2026-09-08T07:11:40.228Z",
+      "total": 22,
+      "passed": 22,
+      "flaky": 0,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate_pct": 100.0,
+      "duration_s": 238.7,
+      "failures": []
+    },
+    {
+      "label": "Smoke (deployed)",
+      "started": "2026-09-08T07:39:44.897Z",
+      "total": 9,
+      "passed": 9,
+      "flaky": 0,
+      "failed": 0,
+      "skipped": 0,
+      "pass_rate_pct": 100.0,
+      "duration_s": 40.5,
+      "failures": []
+    }
+  ]
+}

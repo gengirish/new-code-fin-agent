@@ -1,0 +1,26 @@
+\begin{table}[h!]
+    \centering
+    \caption{Experimental configuration. Stub-mode and synthetic-source runs exercise the pipeline contract, not model quality --- see Section~4.7.}
+    \label{tab:experiment_config}
+    \small
+    \begin{tabular}{ll}
+        \toprule
+        \textbf{Parameter} & \textbf{Value} \\
+        \midrule
+        Panel size & 20 tickers \\
+        Sectors covered & 8 \\
+        Trade date & 2026-06-01 \\
+        Arms & full, no\_trust, no\_debate, no\_trust\_no\_debate \\
+        LLM mode & live \\
+        Evidence source & ingested \\
+        Price source & historical \\
+        Forward horizon & 5 trading days \\
+        HOLD band & 3.0\% \\
+        Debate rounds (max) & 2 \\
+        Risk rounds (max) & 1 \\
+        Runs executed & 80 \\
+        Harness commit & bc19f2b \\
+        Executed at (UTC) & 2026-09-08T07:48:50+00:00 \\
+        \bottomrule
+    \end{tabular}
+\end{table}

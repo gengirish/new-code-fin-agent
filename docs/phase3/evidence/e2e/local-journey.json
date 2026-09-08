@@ -1,0 +1,1146 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config=e2e/playwright.config.ts",
+      "--reporter=list,json",
+      "e2e/specs/war-room.spec.ts",
+      "e2e/specs/war-room-completion.spec.ts",
+      "e2e/specs/war-room-evidence.spec.ts",
+      "e2e/specs/war-room-reports.spec.ts",
+      "e2e/specs/journal-flywheel.spec.ts",
+      "e2e/specs/journal-depth.spec.ts",
+      "e2e/specs/previous-runs.spec.ts",
+      "e2e/specs/ingestion-api.spec.ts",
+      "e2e/specs/reports-api.spec.ts"
+    ],
+    "configFile": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\playwright.config.ts",
+    "rootDir": "C:/Users/gengi/Documents/new-code-fin-agent/frontend/e2e/specs",
+    "failOnFlakyTests": false,
+    "forbidOnly": true,
+    "fullyParallel": false,
+    "globalSetup": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\global-setup.ts",
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/gengi/Documents/new-code-fin-agent/frontend/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Users/gengi/Documents/new-code-fin-agent/frontend/e2e/specs",
+        "testIgnore": [
+          "/deployed-.*\\.spec\\.ts/"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.61.1",
+    "workers": 1,
+    "webServer": {
+      "command": "npm run build && npm run start",
+      "cwd": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend",
+      "url": "http://localhost:3000",
+      "reuseExistingServer": false,
+      "timeout": 180000,
+      "env": {
+        "ACLOCAL_PATH": "C:\\Program Files\\Git\\mingw64\\share\\aclocal;C:\\Program Files\\Git\\usr\\share\\aclocal",
+        "AI_AGENT": "claude-code_2-1-263_agent",
+        "ALLUSERSPROFILE": "C:\\ProgramData",
+        "ANTHROPIC_API_KEY": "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",
+        "APPDATA": "C:\\Users\\gengi\\AppData\\Roaming",
+        "BUILD_TYPE": "SNAPSHOT",
+        "BUNDLED_DEBUGPY_PATH": "c:\\Users\\gengi\\.vscode\\extensions\\ms-python.debugpy-2026.6.0-win32-x64\\bundled\\libs\\debugpy",
+        "CHROME_CRASHPAD_PIPE_NAME": "\\\\.\\pipe\\crashpad_17268_SODYSVYTGLDHULVP",
+        "CI": "true",
+        "CLAUDECODE": "1",
+        "CLAUDE_CODE_BRIDGE_SESSION_ID": "session_01YT1MP5H6RkYFvxJQmkVALu",
+        "CLAUDE_CODE_CHILD_SESSION": "1",
+        "CLAUDE_CODE_ENTRYPOINT": "cli",
+        "CLAUDE_CODE_EXECPATH": "C:\\Users\\gengi\\.local\\bin\\claude.exe",
+        "CLAUDE_CODE_MESSAGING_SOCKET": "\\\\.\\pipe\\LOCAL\\cc-msg-d76050f529d3660863976367379d0364",
+        "CLAUDE_CODE_MESSAGING_TOKEN": "0a4fdc66baf525ffb3db70dd1ea82cb9",
+        "CLAUDE_CODE_SESSION_ID": "099d52ea-16ce-40de-9054-5e055ce1d4b7",
+        "CLAUDE_CODE_SSE_PORT": "44476",
+        "CLAUDE_EFFORT": "medium",
+        "CLAUDE_PID": "23252",
+        "COLOR": "0",
+        "COLORTERM": "truecolor",
+        "COMMONPROGRAMFILES": "C:\\Program Files\\Common Files",
+        "CommonProgramFiles(x86)": "C:\\Program Files (x86)\\Common Files",
+        "CommonProgramW6432": "C:\\Program Files\\Common Files",
+        "COMMON_BUILD_LOC": "C:/Users/gengi/OneDrive/Documents/cds-engage/repos/engage-Gemini/Gemini",
+        "COMPUTERNAME": "LENOVO-X13",
+        "COMSPEC": "C:\\Windows\\system32\\cmd.exe",
+        "CONFIG_SITE": "C:/Program Files/Git/etc/config.site",
+        "COPILOT_DEBUG_NONCE": "2b5c48310fb31b918a2181966b33d639",
+        "COREPACK_ENABLE_AUTO_PIN": "0",
+        "DISPLAY": "needs-to-be-defined",
+        "DriverData": "C:\\Windows\\System32\\Drivers\\DriverData",
+        "E2E_ADMIN_AUTH_TOKEN": "eyJzdWIiOiAiZTQ0NDQ0NDQtNDQ0NC00NDQ0LTg0NDQtNDQ0NDQ0NDQ0NDQ0IiwgIm9yZ19pZCI6ICJlMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCAicm9sZSI6ICJhZG1pbiIsICJlbWFpbCI6ICJhZG1pbkBlMmUuZXhhbXBsZS5jb20ifQ",
+        "E2E_DEV_AUTH_TOKEN": "eyJzdWIiOiAiZTIyMjIyMjItMjIyMi00MjIyLTgyMjItMjIyMjIyMjIyMjIyIiwgIm9yZ19pZCI6ICJlMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCAicm9sZSI6ICJhbmFseXN0IiwgImVtYWlsIjogImFuYWx5c3RAZTJlLmV4YW1wbGUuY29tIn0",
+        "E2E_VIEWER_AUTH_TOKEN": "eyJzdWIiOiAiZTMzMzMzMzMtMzMzMy00MzMzLTgzMzMtMzMzMzMzMzMzMzMzIiwgIm9yZ19pZCI6ICJlMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCAicm9sZSI6ICJ2aWV3ZXIiLCAiZW1haWwiOiAidmlld2VyQGUyZS5leGFtcGxlLmNvbSJ9",
+        "EDITOR": "C:\\Windows\\notepad.exe",
+        "EFC_10908_1592913036": "1",
+        "EFC_10908_4126798990": "1",
+        "env": "localhost",
+        "EXEPATH": "C:\\Program Files\\Git\\bin",
+        "FPS_BROWSER_APP_PROFILE_STRING": "Internet Explorer",
+        "FPS_BROWSER_USER_PROFILE_STRING": "Default",
+        "GIT_ASKPASS": "c:\\Users\\gengi\\AppData\\Roaming\\Code\\User\\globalStorage\\vscode.git\\askpass\\70789581cae28aa7\\askpass.sh",
+        "GIT_EDITOR": "true",
+        "GOPATH": "C:\\Users\\gengi\\go",
+        "GRADLE_HOME": "C:\\gradle-6.9.4",
+        "HERMES_GIT_BASH_PATH": "C:\\Program Files\\Git\\bin\\bash.exe",
+        "HERMES_HOME": "C:\\Users\\gengi\\AppData\\Local\\hermes",
+        "HOME": "C:\\Users\\gengi",
+        "HOMEDRIVE": "C:",
+        "HOMEPATH": "\\Users\\gengi",
+        "HOSTNAME": "lenovo-x13",
+        "INFOPATH": "C:\\Program Files\\Git\\mingw64\\local\\info;C:\\Program Files\\Git\\mingw64\\share\\info;C:\\Program Files\\Git\\usr\\local\\info;C:\\Program Files\\Git\\usr\\share\\info;C:\\Program Files\\Git\\usr\\info;C:\\Program Files\\Git\\share\\info",
+        "INIT_CWD": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend",
+        "JAVA_HOME": "C:\\Program Files\\Java\\jdk1.8.0_202",
+        "JAVA_TOOL_OPTIONS": "-Dfile.encoding=UTF-8",
+        "LANG": "en_US.UTF-8",
+        "LOCALAPPDATA": "C:\\Users\\gengi\\AppData\\Local",
+        "LOGONSERVER": "\\\\LENOVO-X13",
+        "MANPATH": "C:\\Program Files\\Git\\mingw64\\local\\man;C:\\Program Files\\Git\\mingw64\\share\\man;C:\\Program Files\\Git\\usr\\local\\man;C:\\Program Files\\Git\\usr\\share\\man;C:\\Program Files\\Git\\usr\\man;C:\\Program Files\\Git\\share\\man",
+        "MAVEN_HOME": "C:\\apache-maven-3.9.11",
+        "MINGW_CHOST": "x86_64-w64-mingw32",
+        "MINGW_PACKAGE_PREFIX": "mingw-w64-x86_64",
+        "MINGW_PREFIX": "C:/Program Files/Git/mingw64",
+        "MSYSTEM": "MINGW64",
+        "MSYSTEM_CARCH": "x86_64",
+        "MSYSTEM_CHOST": "x86_64-w64-mingw32",
+        "MSYSTEM_PREFIX": "C:/Program Files/Git/mingw64",
+        "NEXT_PUBLIC_API_URL": "http://localhost:8000",
+        "NEXT_PUBLIC_DEV_AUTH_TOKEN": "eyJzdWIiOiAiZTIyMjIyMjItMjIyMi00MjIyLTgyMjItMjIyMjIyMjIyMjIyIiwgIm9yZ19pZCI6ICJlMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCAicm9sZSI6ICJhbmFseXN0IiwgImVtYWlsIjogImFuYWx5c3RAZTJlLmV4YW1wbGUuY29tIn0",
+        "NODE": "C:\\Program Files\\nodejs\\node.exe",
+        "NoDefaultCurrentDirectoryInExePath": "1",
+        "npm_command": "exec",
+        "npm_config_cache": "C:\\Users\\gengi\\AppData\\Local\\npm-cache",
+        "npm_config_globalconfig": "C:\\home\\gengirish\\.npm-global\\etc\\npmrc",
+        "npm_config_global_prefix": "C:\\home\\gengirish\\.npm-global",
+        "npm_config_init_module": "C:\\Users\\gengi\\.npm-init.js",
+        "npm_config_local_prefix": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend",
+        "npm_config_node_gyp": "C:\\Program Files\\nodejs\\node_modules\\npm\\node_modules\\node-gyp\\bin\\node-gyp.js",
+        "npm_config_noproxy": "",
+        "npm_config_npm_version": "10.9.3",
+        "npm_config_prefix": "C:\\home\\gengirish\\.npm-global",
+        "npm_config_userconfig": "C:\\Users\\gengi\\.npmrc",
+        "npm_config_user_agent": "npm/10.9.3 node/v22.19.0 win32 x64 workspaces/false",
+        "npm_execpath": "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+        "npm_lifecycle_event": "npx",
+        "npm_lifecycle_script": "playwright",
+        "npm_node_execpath": "C:\\Program Files\\nodejs\\node.exe",
+        "npm_package_engines_node": ">=20",
+        "npm_package_json": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\package.json",
+        "npm_package_name": "quorum-frontend",
+        "npm_package_version": "0.1.0",
+        "NUMBER_OF_PROCESSORS": "8",
+        "OLDPWD": "C:/Users/gengi/Documents/new-code-fin-agent",
+        "OneDrive": "C:\\Users\\gengi\\OneDrive",
+        "OneDriveConsumer": "C:\\Users\\gengi\\OneDrive",
+        "ORIGINAL_PATH": "C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\gengi\\bin;C:\\Users\\gengi\\AppData\\Roaming\\Code\\User\\globalStorage\\github.copilot-chat\\debugCommand;C:\\Users\\gengi\\AppData\\Roaming\\Code\\User\\globalStorage\\github.copilot-chat\\copilotCli;C:\\Program Files\\Microsoft\\jdk-17.0.19.10-hotspot\\bin;C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\java8path;C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\Git\\cmd;C:\\Program Files\\TortoiseGit\\bin;C:\\Program Files\\nodejs;C:\\Program Files\\Microsoft\\jdk-17.0.19.10-hotspot\\bin;%MAVEN_HOME%\\bin;C:\\Program Files\\RedHat\\Podman;C:\\python;C:\\python\\Scripts;C:\\Program Files (x86)\\VMware\\VMware Workstation;C:\\Program Files\\GitHub CLI;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Go\\bin;C:\\Program Files\\cursor\\resources\\app\\bin;C:\\Users\\gengi\\AppData\\Local\\hermes\\hermes-agent\\venv\\Scripts;C:\\Users\\gengi\\AppData\\Local\\hermes\\bin;C:\\Users\\gengi\\Downloads\\twilio-cli-6.2.4\\bin;C:\\Users\\gengi\\Downloads\\twilio-cli-6.2.4;C:\\Users\\gengi\\.local\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\gengi\\AppData\\Local\\Programs\\Python\\Python310;C:\\python\\Scripts;C:\\python;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\gengi\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\gengi\\AppData\\Roaming\\npm;C:\\apache-maven-3.9.11\\bin;C:\\Program Files\\Java\\jdk1.8.0_202\\bin;C:\\gradle-6.9.4\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Ollama;C:\\Users\\gengi\\AppData\\Local\\Programs\\Antigravity\\bin;C:\\Program Files (x86)\\VMware\\VMware Workstation\\bin;C:\\Users\\gengi\\AppData\\Local\\Google\\Cloud SDK\\google-cloud-sdk\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\MiKTeX\\miktex\\bin\\x64;C:\\Users\\gengi\\.fly\\bin;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\rhysd.actionlint_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\\Program Files\\cursor;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BurntSushi.ripgrep.MSVC_Microsoft.Winget.Source_8wekyb3d8bbwe\\ripgrep-15.1.0-x86_64-pc-windows-msvc;C:\\Users\\gengi\\go\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Antigravity IDE\\bin;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Kiro\\bin;C:\\home\\gengirish\\.npm-global;C:\\Users\\gengi\\.vscode\\extensions\\ms-python.debugpy-2026.6.0-win32-x64\\bundled\\scripts\\noConfigScripts",
+        "ORIGINAL_TEMP": "C:/Users/gengi/AppData/Local/Temp",
+        "ORIGINAL_TMP": "C:/Users/gengi/AppData/Local/Temp",
+        "OS": "Windows_NT",
+        "PATH": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\node_modules\\.bin;C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\node_modules\\.bin;C:\\Users\\gengi\\Documents\\new-code-fin-agent\\node_modules\\.bin;C:\\Users\\gengi\\Documents\\node_modules\\.bin;C:\\Users\\gengi\\node_modules\\.bin;C:\\Users\\node_modules\\.bin;C:\\node_modules\\.bin;C:\\Program Files\\nodejs\\node_modules\\npm\\node_modules\\@npmcli\\run-script\\lib\\node-gyp-bin;C:\\Users\\gengi\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\gengi\\bin;C:\\Users\\gengi\\AppData\\Roaming\\Code\\User\\globalStorage\\github.copilot-chat\\debugCommand;C:\\Users\\gengi\\AppData\\Roaming\\Code\\User\\globalStorage\\github.copilot-chat\\copilotCli;C:\\Program Files\\Microsoft\\jdk-17.0.19.10-hotspot\\bin;C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\java8path;C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\Git\\cmd;C:\\Program Files\\TortoiseGit\\bin;C:\\Program Files\\nodejs;C:\\Program Files\\Microsoft\\jdk-17.0.19.10-hotspot\\bin;%MAVEN_HOME%\\bin;C:\\Program Files\\RedHat\\Podman;C:\\python;C:\\python\\Scripts;C:\\Program Files (x86)\\VMware\\VMware Workstation;C:\\Program Files\\GitHub CLI;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Go\\bin;C:\\Program Files\\cursor\\resources\\app\\bin;C:\\Users\\gengi\\AppData\\Local\\hermes\\hermes-agent\\venv\\Scripts;C:\\Users\\gengi\\AppData\\Local\\hermes\\bin;C:\\Users\\gengi\\Downloads\\twilio-cli-6.2.4\\bin;C:\\Users\\gengi\\Downloads\\twilio-cli-6.2.4;C:\\Users\\gengi\\.local\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\gengi\\AppData\\Local\\Programs\\Python\\Python310;C:\\python\\Scripts;C:\\python;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\gengi\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\gengi\\AppData\\Roaming\\npm;C:\\apache-maven-3.9.11\\bin;C:\\Program Files\\Java\\jdk1.8.0_202\\bin;C:\\gradle-6.9.4\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Ollama;C:\\Users\\gengi\\AppData\\Local\\Programs\\Antigravity\\bin;C:\\Program Files (x86)\\VMware\\VMware Workstation\\bin;C:\\Users\\gengi\\AppData\\Local\\Google\\Cloud SDK\\google-cloud-sdk\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\MiKTeX\\miktex\\bin\\x64;C:\\Users\\gengi\\.fly\\bin;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\rhysd.actionlint_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\\Program Files\\cursor;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BurntSushi.ripgrep.MSVC_Microsoft.Winget.Source_8wekyb3d8bbwe\\ripgrep-15.1.0-x86_64-pc-windows-msvc;C:\\Users\\gengi\\go\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Antigravity IDE\\bin;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Kiro\\bin;C:\\home\\gengirish\\.npm-global;C:\\Users\\gengi\\.vscode\\extensions\\ms-python.debugpy-2026.6.0-win32-x64\\bundled\\scripts\\noConfigScripts;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl",
+        "PATHEXT": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "PKG_CONFIG_PATH": "C:\\Program Files\\Git\\mingw64\\lib\\pkgconfig;C:\\Program Files\\Git\\mingw64\\share\\pkgconfig",
+        "PKG_CONFIG_SYSTEM_INCLUDE_PATH": "C:/Program Files/Git/mingw64/include",
+        "PKG_CONFIG_SYSTEM_LIBRARY_PATH": "C:/Program Files/Git/mingw64/lib",
+        "PLAYWRIGHT_JSON_OUTPUT_NAME": "C:/Users/gengi/Documents/new-code-fin-agent/docs/phase3/evidence/e2e/local-journey.json",
+        "PLINK_PROTOCOL": "ssh",
+        "PROCESSOR_ARCHITECTURE": "AMD64",
+        "PROCESSOR_IDENTIFIER": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",
+        "PROCESSOR_LEVEL": "6",
+        "PROCESSOR_REVISION": "8e0c",
+        "ProgramData": "C:\\ProgramData",
+        "PROGRAMFILES": "C:\\Program Files",
+        "ProgramFiles(x86)": "C:\\Program Files (x86)",
+        "ProgramW6432": "C:\\Program Files",
+        "PROMPT": "$P$G",
+        "PSModulePath": "C:\\Users\\gengi\\Documents\\WindowsPowerShell\\Modules;C:\\Users\\gengi\\AppData\\Local\\Google\\Cloud SDK\\google-cloud-sdk\\platform\\PowerShell",
+        "PUBLIC": "C:\\Users\\Public",
+        "PWD": "C:/Users/gengi/Documents/new-code-fin-agent/frontend",
+        "PYDEVD_DISABLE_FILE_VALIDATION": "1",
+        "PYTHONSTARTUP": "c:\\Users\\gengi\\AppData\\Roaming\\Code\\User\\workspaceStorage\\717cc3e745bde901c63ecac06f40a6da\\ms-python.python\\pythonrc.py",
+        "PYTHON_BASIC_REPL": "1",
+        "SESSIONNAME": "Console",
+        "SHELL": "C:\\Program Files\\Git\\usr\\bin\\bash.exe",
+        "SHLVL": "3",
+        "SSH_ASKPASS": "C:/Program Files/Git/mingw64/bin/git-askpass.exe",
+        "SYSTEMDRIVE": "C:",
+        "SYSTEMROOT": "C:\\Windows",
+        "TEMP": "C:\\Users\\gengi\\AppData\\Local\\Temp",
+        "TERM": "xterm-256color",
+        "TERM_PROGRAM": "vscode",
+        "TERM_PROGRAM_VERSION": "1.136.1",
+        "TMP": "C:\\Users\\gengi\\AppData\\Local\\Temp",
+        "TMPDIR": "C:\\Users\\gengi\\AppData\\Local\\Temp",
+        "USERDOMAIN": "LENOVO-X13",
+        "USERDOMAIN_ROAMINGPROFILE": "LENOVO-X13",
+        "USERNAME": "gengi",
+        "USERPROFILE": "C:\\Users\\gengi",
+        "VSCODE_DEBUGPY_ADAPTER_ENDPOINTS": "c:\\Users\\gengi\\.vscode\\extensions\\ms-python.debugpy-2026.6.0-win32-x64\\.noConfigDebugAdapterEndpoints\\endpoint-ffba4a3a5b3fe9f2.txt",
+        "VSCODE_GIT_ASKPASS_EXTRA_ARGS": "",
+        "VSCODE_GIT_ASKPASS_MAIN": "c:\\Users\\gengi\\AppData\\Roaming\\Code\\User\\globalStorage\\vscode.git\\askpass\\70789581cae28aa7\\askpass-main.js",
+        "VSCODE_GIT_ASKPASS_NODE": "C:\\Users\\gengi\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+        "VSCODE_GIT_IPC_HANDLE": "\\\\.\\pipe\\vscode-git-18a495d6fa-sock",
+        "VSCODE_PYTHON_AUTOACTIVATE_GUARD": "1",
+        "WINDIR": "C:\\Windows",
+        "ZES_ENABLE_SYSMAN": "1",
+        "_": "C:/Program Files/nodejs/node.exe",
+        "__COMPAT_LAYER": "DetectorsAppHealth",
+        "__PSLockDownPolicy": "0",
+        "NEXT_PUBLIC_E2E_BYPASS_CLERK": "1"
+      }
+    }
+  },
+  "suites": [
+    {
+      "title": "ingestion-api.spec.ts",
+      "file": "ingestion-api.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Ingestion API",
+          "file": "ingestion-api.spec.ts",
+          "line": 11,
+          "column": 6,
+          "specs": [
+            {
+              "title": "creates run with social source and persists social evidence",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2844,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:13:35.372Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5981ae504fb1aaf07a31-0421d5a6ac69623b59bd",
+              "file": "ingestion-api.spec.ts",
+              "line": 12,
+              "column": 7
+            },
+            {
+              "title": "rejects viewer token for ingestion create",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 68,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:13:38.329Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5981ae504fb1aaf07a31-a9205a57d520e797b13e",
+              "file": "ingestion-api.spec.ts",
+              "line": 38,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "journal-depth.spec.ts",
+      "file": "journal-depth.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Journal depth",
+          "file": "journal-depth.spec.ts",
+          "line": 9,
+          "column": 6,
+          "specs": [
+            {
+              "title": "stats and calibration panels render",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3267,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:13:38.472Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "164af82780733e6d08f9-bdc2e1f1b3c19702750b",
+              "file": "journal-depth.spec.ts",
+              "line": 12,
+              "column": 7
+            },
+            {
+              "title": "expanded row shows thesis and dissent inline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7700,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:13:42.453Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "164af82780733e6d08f9-c3cc419c7fae7bb524a5",
+              "file": "journal-depth.spec.ts",
+              "line": 30,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "journal-flywheel.spec.ts",
+      "file": "journal-flywheel.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Journal flywheel",
+          "file": "journal-flywheel.spec.ts",
+          "line": 8,
+          "column": 6,
+          "specs": [
+            {
+              "title": "completed run appears in journal and detail page",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6304,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:13:50.213Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "99f172fe297d5c37538f-325682bd1af930fe48da",
+              "file": "journal-flywheel.spec.ts",
+              "line": 11,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "previous-runs.spec.ts",
+      "file": "previous-runs.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Previous runs",
+          "file": "previous-runs.spec.ts",
+          "line": 5,
+          "column": 6,
+          "specs": [
+            {
+              "title": "completed run appears in list and replays after reload",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9813,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:13:56.574Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "bfe9201d83157ec2f6b7-575a4f6f326a44c8abec",
+              "file": "previous-runs.spec.ts",
+              "line": 6,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "reports-api.spec.ts",
+      "file": "reports-api.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Reports API",
+          "file": "reports-api.spec.ts",
+          "line": 15,
+          "column": 6,
+          "specs": [
+            {
+              "title": "generates PDF report for completed analysis run",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3682,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:14:06.457Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "893c04de447fe5fb6e71-fd71338a98dd44c36a2b",
+              "file": "reports-api.spec.ts",
+              "line": 16,
+              "column": 7
+            },
+            {
+              "title": "send report email accepts analyst request",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2536,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:14:10.168Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "893c04de447fe5fb6e71-ad6c940f5c5df83bc72c",
+              "file": "reports-api.spec.ts",
+              "line": 34,
+              "column": 7
+            },
+            {
+              "title": "report generation records audit log entry for admin",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2473,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:14:12.730Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "893c04de447fe5fb6e71-948d695878bb1104f950",
+              "file": "reports-api.spec.ts",
+              "line": 47,
+              "column": 7
+            },
+            {
+              "title": "viewer cannot generate reports",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2151,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:14:15.234Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "893c04de447fe5fb6e71-0f6cf50372c9109ab492",
+              "file": "reports-api.spec.ts",
+              "line": 66,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "war-room-completion.spec.ts",
+      "file": "war-room-completion.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "War Room completion flows",
+          "file": "war-room-completion.spec.ts",
+          "line": 8,
+          "column": 6,
+          "specs": [
+            {
+              "title": "debate feed streams bull/bear and risk rounds",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4691,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:14:17.420Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "556b26b0666d49f87469-306555fbbec011d21714",
+              "file": "war-room-completion.spec.ts",
+              "line": 9,
+              "column": 7
+            },
+            {
+              "title": "ship to IC persists adoption state",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10041,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:14:22.175Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "556b26b0666d49f87469-38fe9313d8cdd22afaee",
+              "file": "war-room-completion.spec.ts",
+              "line": 18,
+              "column": 7
+            },
+            {
+              "title": "generate cited report after completion",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8186,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:14:32.265Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "556b26b0666d49f87469-e6eaef85329ef5312006",
+              "file": "war-room-completion.spec.ts",
+              "line": 30,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "war-room-evidence.spec.ts",
+      "file": "war-room-evidence.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "War Room evidence coverage",
+          "file": "war-room-evidence.spec.ts",
+          "line": 6,
+          "column": 6,
+          "specs": [
+            {
+              "title": "sentiment analyst claim cites social evidence in provenance",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6295,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:14:40.505Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b8c8e2fb0eacb6413a7f-c668a84084f1bd2117e0",
+              "file": "war-room-evidence.spec.ts",
+              "line": 7,
+              "column": 7
+            },
+            {
+              "title": "provenance drawer shows multiple source types",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5386,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:14:46.837Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b8c8e2fb0eacb6413a7f-7562b5497afd8a788261",
+              "file": "war-room-evidence.spec.ts",
+              "line": 15,
+              "column": 7
+            },
+            {
+              "title": "agent timeline includes all four analyst roles",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5522,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:14:52.258Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "b8c8e2fb0eacb6413a7f-8bc8c578a55f5430ee81",
+              "file": "war-room-evidence.spec.ts",
+              "line": 30,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "war-room-reports.spec.ts",
+      "file": "war-room-reports.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "War Room PDF reports",
+          "file": "war-room-reports.spec.ts",
+          "line": 8,
+          "column": 6,
+          "specs": [
+            {
+              "title": "generate PDF report shows download and email actions",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6435,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:14:57.844Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8ec68fedf017b9d95044-fd10101694511a4908d0",
+              "file": "war-room-reports.spec.ts",
+              "line": 9,
+              "column": 7
+            },
+            {
+              "title": "download PDF returns application/pdf from API",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7107,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:15:04.317Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8ec68fedf017b9d95044-5a6a9fabaf44e01d201d",
+              "file": "war-room-reports.spec.ts",
+              "line": 33,
+              "column": 7
+            },
+            {
+              "title": "email PDF queues delivery with provider feedback",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9457,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:15:11.461Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8ec68fedf017b9d95044-a7949f3aab2d0c4469ed",
+              "file": "war-room-reports.spec.ts",
+              "line": 54,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "war-room.spec.ts",
+      "file": "war-room.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "War Room journey",
+          "file": "war-room.spec.ts",
+          "line": 7,
+          "column": 6,
+          "specs": [
+            {
+              "title": "stub run completes with claims and stub banner",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6085,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:15:20.996Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "4ba6a0bb4b606e505fb7-4c56992499a097f5b04c",
+              "file": "war-room.spec.ts",
+              "line": 8,
+              "column": 7
+            },
+            {
+              "title": "trust panel opens provenance drawer on claim click",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5314,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:15:27.148Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "4ba6a0bb4b606e505fb7-b23b543793752fdaae92",
+              "file": "war-room.spec.ts",
+              "line": 17,
+              "column": 7
+            },
+            {
+              "title": "completed run shows PM decision card",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4305,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:15:32.638Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "4ba6a0bb4b606e505fb7-3d704b0081af125ebe58",
+              "file": "war-room.spec.ts",
+              "line": 25,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-09-08T07:11:40.228Z",
+    "duration": 238719.676,
+    "expected": 22,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

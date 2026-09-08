@@ -1,0 +1,177 @@
+% ============================================================================
+% Bibliography for the Phase III report.
+%
+% Every entry below is cited in Phase3_Project_Report.tex and was checked
+% against the published record on 2026-09-08 (arXiv API by id, OpenAlex /
+% proceedings listings for venue, doi.org for DOIs, direct fetch for URLs).
+% The per-entry claimed-vs-actual table is in
+% docs/phase3/evidence/bib_verification.md; the raw lookup responses are in
+% docs/phase3/evidence/bib_lookups.json.
+%
+% Uncited entries were removed rather than carried forward. Re-run the check
+% with: python scripts/phase3_bib_verify.py
+% ============================================================================
+
+% ---------------------------------------------------------------- LLMs in finance
+
+@article{kim2024financial,
+  author    = {Alex Kim and Maximilian Muhn and Valeri Nikolaev},
+  title     = {Financial Statement Analysis with Large Language Models},
+  journal   = {arXiv preprint},
+  year      = {2024},
+  note      = {arXiv:2407.17866}
+}
+
+@article{liu2023fingpt,
+  author    = {Hongyang Yang and Xiao-Yang Liu and Christina Dan Wang},
+  title     = {{FinGPT}: Open-Source Financial Large Language Models},
+  journal   = {arXiv preprint},
+  year      = {2023},
+  note      = {arXiv:2306.06031}
+}
+
+@inproceedings{zhang2024finagent,
+  author    = {Wentao Zhang and Lingxuan Zhao and Haochong Xia and Shuo Sun and
+               Jiaze Sun and Molei Qin and Xinyi Li and Yuqing Zhao and Yilei Zhao and
+               Xinyu Cai and Longtao Zheng and Xinrun Wang and Bo An},
+  title     = {A Multimodal Foundation Agent for Financial Trading:
+               Tool-Augmented, Diversified, and Generalist},
+  booktitle = {Proceedings of the 30th {ACM SIGKDD} Conference on Knowledge Discovery
+               and Data Mining},
+  pages     = {4314--4325},
+  year      = {2024},
+  doi       = {10.1145/3637528.3671801}
+}
+
+@article{xiao2024tradingagents,
+  author  = {Yijia Xiao and Edward Sun and Di Luo and Wei Wang},
+  title   = {{TradingAgents}: Multi-Agents {LLM} Financial Trading Framework},
+  journal = {arXiv preprint},
+  year    = {2024},
+  note    = {arXiv:2412.20138}
+}
+
+% ---------------------------------------------------------------- multi-agent debate
+
+@inproceedings{du2024debate,
+  author    = {Yilun Du and Shuang Li and Antonio Torralba and Joshua B. Tenenbaum and
+               Igor Mordatch},
+  title     = {Improving Factuality and Reasoning in Language Models through Multiagent Debate},
+  booktitle = {Proceedings of the 41st International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {235},
+  pages     = {11733--11763},
+  publisher = {PMLR},
+  year      = {2024}
+}
+
+@article{irving2018debate,
+  author  = {Geoffrey Irving and Paul Christiano and Dario Amodei},
+  title   = {{AI} Safety via Debate},
+  journal = {arXiv preprint},
+  year    = {2018},
+  note    = {arXiv:1805.00899}
+}
+
+@article{wu2023autogen,
+  author  = {Qingyun Wu and Gagan Bansal and Jieyu Zhang and Yiran Wu and Beibin Li and
+             Erkang Zhu and Li Jiang and Xiaoyun Zhang and Shaokun Zhang and Jiale Liu and
+             Ahmed Hassan Awadallah and Ryen W. White and Doug Burger and Chi Wang},
+  title   = {{AutoGen}: Enabling Next-Gen {LLM} Applications via Multi-Agent Conversation},
+  journal = {arXiv preprint},
+  year    = {2023},
+  note    = {arXiv:2308.08155}
+}
+
+% ---------------------------------------------------------------- retrieval and attribution
+
+@inproceedings{lewis2020rag,
+  author    = {Patrick Lewis and Ethan Perez and Aleksandra Piktus and Fabio Petroni and
+               Vladimir Karpukhin and Naman Goyal and Heinrich K\"{u}ttler and Mike Lewis and
+               Wen-tau Yih and Tim Rockt\"{a}schel and Sebastian Riedel and Douwe Kiela},
+  title     = {Retrieval-Augmented Generation for Knowledge-Intensive {NLP} Tasks},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {33},
+  year      = {2020}
+}
+
+@article{rashkin2023attribution,
+  author  = {Hannah Rashkin and Vitaly Nikolaev and Matthew Lamm and Lora Aroyo and
+             Michael Collins and Dipanjan Das and Slav Petrov and Gaurav Singh Tomar and
+             Iulia Turc and David Reitter},
+  title   = {Measuring Attribution in Natural Language Generation Models},
+  journal = {Computational Linguistics},
+  volume  = {49},
+  number  = {4},
+  pages   = {777--840},
+  year    = {2023},
+  doi     = {10.1162/coli_a_00486}
+}
+
+@inproceedings{gao2023rarr,
+  author    = {Luyu Gao and Zhuyun Dai and Panupong Pasupat and Anthony Chen and
+               Arun Tejasvi Chaganty and Yicheng Fan and Vincent Y. Zhao and Ni Lao and
+               Hongrae Lee and Da-Cheng Juan and Kelvin Guu},
+  title     = {{RARR}: Researching and Revising What Language Models Say, Using Language Models},
+  booktitle = {Proceedings of the 61st Annual Meeting of the Association for
+               Computational Linguistics (Volume 1: Long Papers)},
+  pages     = {16477--16508},
+  year      = {2023},
+  doi       = {10.18653/v1/2023.acl-long.910}
+}
+
+% ---------------------------------------------------------------- calibration
+
+@inproceedings{guo2017calibration,
+  author    = {Chuan Guo and Geoff Pleiss and Yu Sun and Kilian Q. Weinberger},
+  title     = {On Calibration of Modern Neural Networks},
+  booktitle = {Proceedings of the 34th International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {70},
+  pages     = {1321--1330},
+  publisher = {PMLR},
+  year      = {2017}
+}
+
+@article{kadavath2022know,
+  author  = {Saurav Kadavath and Tom Conerly and Amanda Askell and Tom Henighan and
+             Dawn Drain and Ethan Perez and Nicholas Schiefer and Zac Hatfield-Dodds and
+             Nova DasSarma and Eli Tran-Johnson and others},
+  title   = {Language Models (Mostly) Know What They Know},
+  journal = {arXiv preprint},
+  year    = {2022},
+  note    = {arXiv:2207.05221}
+}
+
+@inproceedings{xiong2024confidence,
+  author    = {Miao Xiong and Zhiyuan Hu and Xinyang Lu and Yifei Li and Jie Fu and
+               Junxian He and Bryan Hooi},
+  title     = {Can {LLM}s Express Their Uncertainty? An Empirical Evaluation of Confidence
+               Elicitation in {LLM}s},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2024},
+  note      = {arXiv:2306.13063}
+}
+
+% ---------------------------------------------------------------- infrastructure
+
+@misc{postgresql-rls,
+  author       = {{PostgreSQL Global Development Group}},
+  title        = {Row Security Policies --- PostgreSQL Documentation},
+  year         = {2025},
+  howpublished = {\url{https://www.postgresql.org/docs/current/ddl-rowsecurity.html}}
+}
+
+@misc{pgvector,
+  author       = {Andrew Kane},
+  title        = {pgvector: Open-source Vector Similarity Search for {Postgres}},
+  year         = {2025},
+  howpublished = {\url{https://github.com/pgvector/pgvector}}
+}
+
+@misc{temporal2025,
+  author       = {{Temporal Technologies}},
+  title        = {Understanding Temporal --- Temporal Documentation},
+  year         = {2025},
+  howpublished = {\url{https://docs.temporal.io/evaluate/understanding-temporal}}
+}

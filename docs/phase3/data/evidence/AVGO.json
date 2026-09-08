@@ -1,0 +1,415 @@
+[
+  {
+    "id": "avgo-yahoo_finance-000",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:quote:AVGO",
+    "content": "AVGO last price 357.895 USD.",
+    "span": "Yahoo Finance quote \u00b7 NasdaqGS \u00b7 USD",
+    "metadata": {
+      "ticker": "AVGO",
+      "price": 357.895,
+      "previous_close": 357.16,
+      "open": null,
+      "day_high": 360.045,
+      "day_low": 353.7,
+      "volume": 32863265,
+      "pe_ratio": null,
+      "eps": null,
+      "market_cap": null,
+      "dividend_yield": null,
+      "beta": null,
+      "fifty_two_week_high": 495.0,
+      "fifty_two_week_low": 289.96,
+      "currency": "USD",
+      "exchange": "NasdaqGS",
+      "short_name": "Broadcom Inc.",
+      "sector": null,
+      "industry": null,
+      "retrieved_at": "2026-09-08T01:18:29.245644+00:00"
+    }
+  },
+  {
+    "id": "avgo-yahoo_finance-001",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:AVGO:2026-08-31",
+    "content": "AVGO daily OHLCV 2026-08-31: O=369.5199890136719 H=372.75 L=366.29998779296875 C=370.3399963378906 V=21948000.",
+    "span": "Yahoo Finance daily \u00b7 2026-08-31",
+    "metadata": {
+      "ticker": "AVGO",
+      "date": "2026-08-31",
+      "open": 369.5199890136719,
+      "high": 372.75,
+      "low": 366.29998779296875,
+      "close": 370.3399963378906,
+      "price": 370.3399963378906,
+      "volume": 21948000,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:29.245644+00:00"
+    }
+  },
+  {
+    "id": "avgo-yahoo_finance-002",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:AVGO:2026-09-01",
+    "content": "AVGO daily OHLCV 2026-09-01: O=364.25 H=371.3999938964844 L=362.0 C=369.67999267578125 V=19288900.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-01",
+    "metadata": {
+      "ticker": "AVGO",
+      "date": "2026-09-01",
+      "open": 364.25,
+      "high": 371.3999938964844,
+      "low": 362.0,
+      "close": 369.67999267578125,
+      "price": 369.67999267578125,
+      "volume": 19288900,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:29.245644+00:00"
+    }
+  },
+  {
+    "id": "avgo-yahoo_finance-003",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:AVGO:2026-09-02",
+    "content": "AVGO daily OHLCV 2026-09-02: O=369.67999267578125 H=371.0899963378906 L=364.6499938964844 C=367.239990234375 V=38874600.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-02",
+    "metadata": {
+      "ticker": "AVGO",
+      "date": "2026-09-02",
+      "open": 369.67999267578125,
+      "high": 371.0899963378906,
+      "low": 364.6499938964844,
+      "close": 367.239990234375,
+      "price": 367.239990234375,
+      "volume": 38874600,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:29.245644+00:00"
+    }
+  },
+  {
+    "id": "avgo-yahoo_finance-004",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:AVGO:2026-09-03",
+    "content": "AVGO daily OHLCV 2026-09-03: O=351.739990234375 H=359.3999938964844 L=342.3299865722656 C=357.1600036621094 V=60242600.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-03",
+    "metadata": {
+      "ticker": "AVGO",
+      "date": "2026-09-03",
+      "open": 351.739990234375,
+      "high": 359.3999938964844,
+      "low": 342.3299865722656,
+      "close": 357.1600036621094,
+      "price": 357.1600036621094,
+      "volume": 60242600,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:29.245644+00:00"
+    }
+  },
+  {
+    "id": "avgo-yahoo_finance-005",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:AVGO:2026-09-04",
+    "content": "AVGO daily OHLCV 2026-09-04: O=359.70001220703125 H=360.1600036621094 L=353.70001220703125 C=357.8999938964844 V=32773600.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-04",
+    "metadata": {
+      "ticker": "AVGO",
+      "date": "2026-09-04",
+      "open": 359.70001220703125,
+      "high": 360.1600036621094,
+      "low": 353.70001220703125,
+      "close": 357.8999938964844,
+      "price": 357.8999938964844,
+      "volume": 32773600,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:29.245644+00:00"
+    }
+  },
+  {
+    "id": "avgo-sec_edgar-000",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0001730168-26-000076:8-K:2.02:p1",
+    "content": "On September 2, 2026, Broadcom Inc. (the \u201cCompany\u201d) issued a press release announcing its unaudited financial results for the third quarter ended August 2, 2026.",
+    "span": "8-K FY2026 \u00b7 Item 2.02 \u00b7 paragraph 1",
+    "metadata": {
+      "ticker": "AVGO",
+      "cik": "0001730168",
+      "form_type": "8-K",
+      "filing_date": "2026-09-02",
+      "report_date": "2026-09-02",
+      "accession_number": "0001730168-26-000076",
+      "accession_slug": "000173016826000076",
+      "primary_document": "avgo-20260902.htm",
+      "description": "8-K",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000076/avgo-20260902.htm",
+      "item_code": "2.02",
+      "paragraph_index": 1,
+      "content_kind": "filing_8k_item",
+      "retrieved_at": "2026-09-08T01:18:29.568894+00:00"
+    }
+  },
+  {
+    "id": "avgo-sec_edgar-001",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0001730168-26-000076:8-K:2.02:p2",
+    "content": "A copy of the press release is attached hereto as Exhibit 99.1 and is incorporated herein by reference.",
+    "span": "8-K FY2026 \u00b7 Item 2.02 \u00b7 paragraph 2",
+    "metadata": {
+      "ticker": "AVGO",
+      "cik": "0001730168",
+      "form_type": "8-K",
+      "filing_date": "2026-09-02",
+      "report_date": "2026-09-02",
+      "accession_number": "0001730168-26-000076",
+      "accession_slug": "000173016826000076",
+      "primary_document": "avgo-20260902.htm",
+      "description": "8-K",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000076/avgo-20260902.htm",
+      "item_code": "2.02",
+      "paragraph_index": 2,
+      "content_kind": "filing_8k_item",
+      "retrieved_at": "2026-09-08T01:18:29.568894+00:00"
+    }
+  },
+  {
+    "id": "avgo-sec_edgar-002",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0001193125-26-295589:8-K:8.01:p1",
+    "content": "Broadcom Inc. (\u201cBroadcom\u201d) and Apple Inc. (\u201cApple\u201d) have agreed to expand their long-standing technology collaboration through 2031 by entering into new multi-year long-term agreements for Broadcom to develop and supply a range of custom ASIC silicon products for use in multiple generations of Apple products.",
+    "span": "8-K FY2026 \u00b7 Item 8.01 \u00b7 paragraph 1",
+    "metadata": {
+      "ticker": "AVGO",
+      "cik": "0001730168",
+      "form_type": "8-K",
+      "filing_date": "2026-07-06",
+      "report_date": "2026-07-06",
+      "accession_number": "0001193125-26-295589",
+      "accession_slug": "000119312526295589",
+      "primary_document": "d84378d8k.htm",
+      "description": "8-K",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/1730168/000119312526295589/d84378d8k.htm",
+      "item_code": "8.01",
+      "paragraph_index": 1,
+      "content_kind": "filing_8k_item",
+      "retrieved_at": "2026-09-08T01:18:29.568894+00:00"
+    }
+  },
+  {
+    "id": "avgo-sec_edgar-003",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0001193125-26-295589:8-K:8.01:p2",
+    "content": "This Current Report on Form 8-K contains forward-looking statements (including within the meaning of Section 21E of the Securities Exchange Act of 1934, as amended, and Section 27A of the Securities Act of 1933, as amended). These forward-looking statements are based on current expectations and beliefs of Broadcom\u2019s management, current information available to Broadcom\u2019s management, and current market trends and market conditions, and these forward-looking statements involve risks and uncerta...",
+    "span": "8-K FY2026 \u00b7 Item 8.01 \u00b7 paragraph 2",
+    "metadata": {
+      "ticker": "AVGO",
+      "cik": "0001730168",
+      "form_type": "8-K",
+      "filing_date": "2026-07-06",
+      "report_date": "2026-07-06",
+      "accession_number": "0001193125-26-295589",
+      "accession_slug": "000119312526295589",
+      "primary_document": "d84378d8k.htm",
+      "description": "8-K",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/1730168/000119312526295589/d84378d8k.htm",
+      "item_code": "8.01",
+      "paragraph_index": 2,
+      "content_kind": "filing_8k_item",
+      "retrieved_at": "2026-09-08T01:18:29.568894+00:00"
+    }
+  },
+  {
+    "id": "avgo-news-000",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:AVGO:e350ef4c-30d6-3948-9776-0818deb234c2",
+    "content": "Broadcom\u2019s AI Forecast Suggests Hyperscalers Want More Than Just Nvidia GPUs. Big Tech\u2019s appetite for AI infrastructure isn\u2019t being sated anytime soon, and Broadcom Inc. (NASDAQ:AVGO) is proof of that. On Wednesday, the custom AI chipmaker said it now expects AI chip revenue of about $115 billion in the fiscal year ending October 2027, up from a prior forecast of over $100 billion. Broadcom also expects [\u2026]",
+    "span": "Yahoo! Finance: AVGO News \u00b7 2026-09-07T21:11:02Z",
+    "metadata": {
+      "ticker": "AVGO",
+      "title": "Broadcom\u2019s AI Forecast Suggests Hyperscalers Want More Than Just Nvidia GPUs",
+      "url": "https://finance.yahoo.com/technology/ai/articles/broadcom-ai-forecast-suggests-hyperscalers-211102090.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: AVGO News",
+      "published_at": "2026-09-07T21:11:02Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:29.524679+00:00"
+    }
+  },
+  {
+    "id": "avgo-news-001",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:AVGO:2c08c202-0869-3b57-bc96-151dbe1ef1bb",
+    "content": "Broadcom Inc. (AVGO)\u2019s AI Opportunity Expands Across AI Infrastructure. The AI infrastructure market is in a powerful expansion phase, with hyperscalers making significant investments in custom AI accelerators, high-speed networking, as well as complex data-center architectures. Even though Nvidia is the dominant GPU supplier, Broadcom Inc. (NASDAQ:AVGO) happens to be a key beneficiary of the transition towards customized AI infrastructure. In its latest results, [\u2026]",
+    "span": "Yahoo! Finance: AVGO News \u00b7 2026-09-07T18:18:17Z",
+    "metadata": {
+      "ticker": "AVGO",
+      "title": "Broadcom Inc. (AVGO)\u2019s AI Opportunity Expands Across AI Infrastructure",
+      "url": "https://finance.yahoo.com/technology/ai/articles/broadcom-inc-avgo-ai-opportunity-181909723.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: AVGO News",
+      "published_at": "2026-09-07T18:18:17Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:29.524679+00:00"
+    }
+  },
+  {
+    "id": "avgo-news-002",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:AVGO:83284f0d-ce4c-3672-ad52-3705abdcef0c",
+    "content": "Broadcom Inc. (AVGO) Is a Trending Stock: Facts to Know Before Betting on It. Recently, Zacks.com users have been paying close attention to Broadcom Inc. (AVGO). This makes it worthwhile to examine what the stock has in store.",
+    "span": "Yahoo! Finance: AVGO News \u00b7 2026-09-07T13:00:04Z",
+    "metadata": {
+      "ticker": "AVGO",
+      "title": "Broadcom Inc. (AVGO) Is a Trending Stock: Facts to Know Before Betting on It",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/broadcom-inc-avgo-trending-stock-130004580.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: AVGO News",
+      "published_at": "2026-09-07T13:00:04Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:29.524679+00:00"
+    }
+  },
+  {
+    "id": "avgo-news-003",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:AVGO:cbc826e1-5a5d-3e24-a196-e09370890cbe",
+    "content": "Broadcom (AVGO) AI Revenue Soars, But Wall Street Wants More. On September 2, Broadcom Inc. (NASDAQ:AVGO) reported strong financial results for its third quarter of fiscal year 2026, driven by continued strength in AI-related demand. However, despite the company\u2019s blockbuster numbers, its outlook fell slightly short of Wall Street\u2019s elevated estimates. This prompted some analysts to remain cautious despite the company\u2019s strong performance. Broadcom Inc. [\u2026]",
+    "span": "Yahoo! Finance: AVGO News \u00b7 2026-09-05T14:58:38Z",
+    "metadata": {
+      "ticker": "AVGO",
+      "title": "Broadcom (AVGO) AI Revenue Soars, But Wall Street Wants More",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/broadcom-avgo-ai-revenue-soars-145838390.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: AVGO News",
+      "published_at": "2026-09-05T14:58:38Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:29.524679+00:00"
+    }
+  },
+  {
+    "id": "avgo-social-000",
+    "source_type": "social",
+    "source_ref": "reddit:wallstreetbets:stub3079457316",
+    "content": "[STUB] Discussion thread about AVGO in r/wallstreetbets. Synthetic Reddit post mentioning AVGO. Score 316. Stub social data (no_social_posts).",
+    "span": "Reddit r/wallstreetbets \u00b7 score 316 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "AVGO",
+      "post_id": "stub3079457316",
+      "subreddit": "wallstreetbets",
+      "title": "[STUB] Discussion thread about AVGO in r/wallstreetbets",
+      "score": 316,
+      "created_utc": 4779457316,
+      "created_at": "2121-06-15T19:01:56+00:00",
+      "posted_at": "2121-06-15T19:01:56+00:00",
+      "url": "https://reddit.com/r/wallstreetbets/comments/stub3079457316",
+      "selftext_excerpt": "Synthetic Reddit post mentioning AVGO. Score 316. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:30.622706+00:00"
+    }
+  },
+  {
+    "id": "avgo-social-001",
+    "source_type": "social",
+    "source_ref": "reddit:stocks:stub3079457317",
+    "content": "[STUB] Discussion thread about AVGO in r/stocks. Synthetic Reddit post mentioning AVGO. Score 333. Stub social data (no_social_posts).",
+    "span": "Reddit r/stocks \u00b7 score 333 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "AVGO",
+      "post_id": "stub3079457317",
+      "subreddit": "stocks",
+      "title": "[STUB] Discussion thread about AVGO in r/stocks",
+      "score": 333,
+      "created_utc": 4779457317,
+      "created_at": "2121-06-15T19:01:57+00:00",
+      "posted_at": "2121-06-15T19:01:57+00:00",
+      "url": "https://reddit.com/r/stocks/comments/stub3079457317",
+      "selftext_excerpt": "Synthetic Reddit post mentioning AVGO. Score 333. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:30.622706+00:00"
+    }
+  },
+  {
+    "id": "avgo-social-002",
+    "source_type": "social",
+    "source_ref": "reddit:investing:stub3079457318",
+    "content": "[STUB] Discussion thread about AVGO in r/investing. Synthetic Reddit post mentioning AVGO. Score 350. Stub social data (no_social_posts).",
+    "span": "Reddit r/investing \u00b7 score 350 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "AVGO",
+      "post_id": "stub3079457318",
+      "subreddit": "investing",
+      "title": "[STUB] Discussion thread about AVGO in r/investing",
+      "score": 350,
+      "created_utc": 4779457318,
+      "created_at": "2121-06-15T19:01:58+00:00",
+      "posted_at": "2121-06-15T19:01:58+00:00",
+      "url": "https://reddit.com/r/investing/comments/stub3079457318",
+      "selftext_excerpt": "Synthetic Reddit post mentioning AVGO. Score 350. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:30.622706+00:00"
+    }
+  },
+  {
+    "id": "avgo-social-003",
+    "source_type": "social",
+    "source_ref": "stocktwits:AVGO:30794573160",
+    "content": "[STUB] $AVGO momentum looks strong heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bullish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "AVGO",
+      "post_id": "30794573160",
+      "body": "[STUB] $AVGO momentum looks strong heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bullish",
+      "created_at": "2024-01-05T15:30:00Z",
+      "posted_at": "2024-01-05T15:30:00Z",
+      "username": "stub_user_316",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:30.622706+00:00"
+    }
+  },
+  {
+    "id": "avgo-social-004",
+    "source_type": "social",
+    "source_ref": "stocktwits:AVGO:30794573161",
+    "content": "[STUB] $AVGO momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bearish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "AVGO",
+      "post_id": "30794573161",
+      "body": "[STUB] $AVGO momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bearish",
+      "created_at": "2024-01-06T15:30:00Z",
+      "posted_at": "2024-01-06T15:30:00Z",
+      "username": "stub_user_317",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:30.622706+00:00"
+    }
+  },
+  {
+    "id": "avgo-social-005",
+    "source_type": "social",
+    "source_ref": "stocktwits:AVGO:30794573162",
+    "content": "[STUB] $AVGO momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 neutral \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "AVGO",
+      "post_id": "30794573162",
+      "body": "[STUB] $AVGO momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": null,
+      "created_at": "2024-01-07T15:30:00Z",
+      "posted_at": "2024-01-07T15:30:00Z",
+      "username": "stub_user_318",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:30.622706+00:00"
+    }
+  }
+]

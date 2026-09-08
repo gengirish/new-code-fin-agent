@@ -1,0 +1,45 @@
+% Request path vs agent path — why a multi-minute analysis cannot live in an HTTP request.
+\begin{figure}[h!]
+    \centering
+    \begin{tikzpicture}[x=34mm, y=15mm, font=\scriptsize]
+
+        % ---- request path (top row, left to right) -------------------------
+        \node[qnode,   minimum width=22mm] (browser) at (0,0) {browser};
+        \node[analyst, minimum width=22mm] (api)     at (1,0) {FastAPI};
+        \node[store,   minimum width=22mm] (queue)   at (2,0) {Arq queue};
+
+        \draw[flow] (browser) -- node[lbl, above]{POST /runs} (api);
+        \draw[flow] (api) -- node[lbl, above]{enqueue} (queue);
+
+        % immediate return, curved clear of the forward edge
+        \draw[flow] (api.south) to[out=210,in=330]
+              node[lbl, below, pos=0.5]{\texttt{run\_id} returned at once} (browser.south);
+
+        % ---- agent path (bottom row, right to left) ------------------------
+        \node[debate, minimum width=22mm] (worker) at (2,-1.6) {worker};
+        \node[pm,     minimum width=26mm] (graph)  at (1,-1.6) {LangGraph\\13 nodes};
+        \node[trust,  minimum width=26mm] (ckpt)   at (0,-1.6) {Postgres\\checkpointer};
+
+        \draw[flow] (queue) -- node[lbl, right]{dequeue} (worker);
+        \draw[flow] (worker) -- (graph);
+        \draw[flow] (graph) -- node[lbl, below]{state after\\every node} (ckpt);
+
+        % ---- streaming back to the browser ---------------------------------
+        % pub/sub sits in the left margin so the SSE path climbs to the browser
+        % without crossing the agent row or re-entering its own node.
+        \node[store, minimum width=22mm] (pubsub) at (-0.62,-2.9) {Redis pub/sub};
+        \draw[flow] (graph.south) |- node[lbl, above, pos=0.78]{node events} (pubsub.east);
+        \draw[flow] (pubsub.north) |- node[lbl, left, pos=0.62]{SSE} (browser.west);
+
+        \node[font=\tiny\itshape, text=black!60, align=left, anchor=north west]
+            at (-0.62,-3.6)
+            {A full analysis runs for minutes; the HTTP request returns in milliseconds.\\
+             A worker restart resumes from the last checkpoint rather than losing the run.};
+
+    \end{tikzpicture}
+    \caption{Request path versus agent path. The API validates, enqueues and returns a
+    run identifier immediately; a separate worker executes the graph against a PostgreSQL
+    checkpointer, publishing node events to Redis, which the browser consumes as
+    Server-Sent Events.}
+    \label{fig:request_path}
+\end{figure}

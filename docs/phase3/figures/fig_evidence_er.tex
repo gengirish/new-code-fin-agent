@@ -1,0 +1,53 @@
+% Provenance chain as first-class tables. Mirrors the Alembic migrations:
+% evidence (003), claims + claim_evidence (004), decisions/outcomes/lessons (005).
+\begin{figure}[h!]
+    \centering
+    \begin{tikzpicture}[x=42mm, y=17mm, font=\scriptsize]
+
+        \node[analyst, minimum width=30mm] (ev) at (0,0)
+            {\textbf{evidence}\\[1pt]
+             \tiny source\_type, source\_ref,\\[-1pt]
+             \tiny span, content, \texttt{vector(1536)}};
+
+        \node[store, minimum width=26mm] (ce) at (1,0)
+            {\textbf{claim\_evidence}\\[1pt]\tiny claim\_id, evidence\_id};
+
+        \node[debate, minimum width=30mm] (cl) at (2,0)
+            {\textbf{claims}\\[1pt]
+             \tiny text, stance,\\[-1pt]\tiny confidence, agent};
+
+        \node[pm, minimum width=30mm] (de) at (2,-1.35)
+            {\textbf{decisions}\\[1pt]
+             \tiny rating, conviction,\\[-1pt]\tiny dissent\_summary};
+
+        \node[risk, minimum width=26mm] (ou) at (1,-1.35)
+            {\textbf{outcomes}\\[1pt]\tiny realised return,\\[-1pt]\tiny correct?};
+
+        \node[trust, minimum width=30mm] (le) at (0,-1.35)
+            {\textbf{lessons}\\[1pt]\tiny text, \texttt{vector(1536)}};
+
+        % provenance chain (top row, left to right)
+        \draw[flow] (ev) -- node[lbl, above]{$1{:}N$} (ce);
+        \draw[flow] (ce) -- node[lbl, above]{$N{:}1$} (cl);
+        \draw[flow] (cl) -- node[lbl, right, xshift=1pt]{synthesised\\into} (de);
+
+        % flywheel (bottom row, right to left)
+        \draw[flow] (de) -- node[lbl, below]{scored by} (ou);
+        \draw[flow] (ou) -- node[lbl, below]{distilled into} (le);
+        \draw[backflow] (le.west) -- ++(-7mm,0)
+              |- node[lbl, pos=0.28, left, align=right]{retrieved by\\the next run} (ev.west);
+
+        % org scoping
+        \draw[draw=black!25, rounded corners=3pt]
+            ($(le.south west)+(-11mm,-7mm)$) rectangle ($(cl.north east)+(4mm,4mm)$);
+        \node[font=\tiny\itshape, text=black!60, anchor=north] at (1,-1.98)
+            {every table carries \texttt{org\_id} under a Row-Level Security policy};
+
+    \end{tikzpicture}
+    \caption{The provenance chain as first-class relations. A claim cannot exist without
+    a row in \texttt{claim\_evidence} binding it to at least one evidence span, so a
+    thesis is auditable at claim granularity. The lower row closes the flywheel:
+    decisions are scored into outcomes, distilled into embedded lessons, and retrieved
+    into the portfolio manager's prompt on subsequent runs.}
+    \label{fig:evidence_er}
+\end{figure}

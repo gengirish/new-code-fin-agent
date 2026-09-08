@@ -1,0 +1,481 @@
+[
+  {
+    "id": "unh-yahoo_finance-000",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:quote:UNH",
+    "content": "UNH last price 397.14 USD.",
+    "span": "Yahoo Finance quote \u00b7 NYSE \u00b7 USD",
+    "metadata": {
+      "ticker": "UNH",
+      "price": 397.14,
+      "previous_close": 400.94,
+      "open": null,
+      "day_high": 402.225,
+      "day_low": 395.23,
+      "volume": 4826351,
+      "pe_ratio": null,
+      "eps": null,
+      "market_cap": null,
+      "dividend_yield": null,
+      "beta": null,
+      "fifty_two_week_high": 461.62,
+      "fifty_two_week_low": 255.97,
+      "currency": "USD",
+      "exchange": "NYSE",
+      "short_name": "UnitedHealth Group Incorporated",
+      "sector": null,
+      "industry": null,
+      "retrieved_at": "2026-09-08T01:19:05.694298+00:00"
+    }
+  },
+  {
+    "id": "unh-yahoo_finance-001",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:UNH:2026-08-31",
+    "content": "UNH daily OHLCV 2026-08-31: O=393.5199890136719 H=394.489990234375 L=387.7099914550781 C=389.4100036621094 V=5748000.",
+    "span": "Yahoo Finance daily \u00b7 2026-08-31",
+    "metadata": {
+      "ticker": "UNH",
+      "date": "2026-08-31",
+      "open": 393.5199890136719,
+      "high": 394.489990234375,
+      "low": 387.7099914550781,
+      "close": 389.4100036621094,
+      "price": 389.4100036621094,
+      "volume": 5748000,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:05.694298+00:00"
+    }
+  },
+  {
+    "id": "unh-yahoo_finance-002",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:UNH:2026-09-01",
+    "content": "UNH daily OHLCV 2026-09-01: O=392.0799865722656 H=399.6000061035156 L=391.7799987792969 C=396.29998779296875 V=3716200.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-01",
+    "metadata": {
+      "ticker": "UNH",
+      "date": "2026-09-01",
+      "open": 392.0799865722656,
+      "high": 399.6000061035156,
+      "low": 391.7799987792969,
+      "close": 396.29998779296875,
+      "price": 396.29998779296875,
+      "volume": 3716200,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:05.694298+00:00"
+    }
+  },
+  {
+    "id": "unh-yahoo_finance-003",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:UNH:2026-09-02",
+    "content": "UNH daily OHLCV 2026-09-02: O=399.2699890136719 H=401.1400146484375 L=396.510009765625 C=399.6600036621094 V=3265300.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-02",
+    "metadata": {
+      "ticker": "UNH",
+      "date": "2026-09-02",
+      "open": 399.2699890136719,
+      "high": 401.1400146484375,
+      "low": 396.510009765625,
+      "close": 399.6600036621094,
+      "price": 399.6600036621094,
+      "volume": 3265300,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:05.694298+00:00"
+    }
+  },
+  {
+    "id": "unh-yahoo_finance-004",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:UNH:2026-09-03",
+    "content": "UNH daily OHLCV 2026-09-03: O=400.0199890136719 H=405.1600036621094 L=395.29998779296875 C=400.94000244140625 V=5488900.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-03",
+    "metadata": {
+      "ticker": "UNH",
+      "date": "2026-09-03",
+      "open": 400.0199890136719,
+      "high": 405.1600036621094,
+      "low": 395.29998779296875,
+      "close": 400.94000244140625,
+      "price": 400.94000244140625,
+      "volume": 5488900,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:05.694298+00:00"
+    }
+  },
+  {
+    "id": "unh-yahoo_finance-005",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:UNH:2026-09-04",
+    "content": "UNH daily OHLCV 2026-09-04: O=397.04998779296875 H=402.2300109863281 L=395.20001220703125 C=397.1400146484375 V=5565400.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-04",
+    "metadata": {
+      "ticker": "UNH",
+      "date": "2026-09-04",
+      "open": 397.04998779296875,
+      "high": 402.2300109863281,
+      "low": 395.20001220703125,
+      "close": 397.1400146484375,
+      "price": 397.1400146484375,
+      "volume": 5565400,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:19:05.694298+00:00"
+    }
+  },
+  {
+    "id": "unh-sec_edgar-000",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0000731766-26-000197:10-Q:Item 2:p1",
+    "content": "Management\u2019s Discussion and Analysis of Financial Condition and Results of Operations 16 25 25 26 26 26 26 27 28 2026 December 31, 2025",
+    "span": "10-Q Q2 2026 \u00b7 Item 2 \u00b7 paragraph 1",
+    "metadata": {
+      "ticker": "UNH",
+      "cik": "0000731766",
+      "form_type": "10-Q",
+      "filing_date": "2026-08-10",
+      "report_date": "2026-06-30",
+      "accession_number": "0000731766-26-000197",
+      "accession_slug": "000073176626000197",
+      "primary_document": "unh-20260630.htm",
+      "description": "10-Q",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000197/unh-20260630.htm",
+      "storage_key": "sec-filings/0000731766/000073176626000197/unh-20260630.htm.txt",
+      "full_text_bytes": 131148,
+      "section": "Item 2",
+      "paragraph_index": 1,
+      "content_kind": "filing_section",
+      "retrieved_at": "2026-09-08T01:19:04.849701+00:00"
+    }
+  },
+  {
+    "id": "unh-sec_edgar-001",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0000731766-26-000197:10-Q:Item 2:p2",
+    "content": "Item 3. Quantitative and Qualitative Disclosures About Market Risk Item 4. Controls and Procedures Part II. Other Information Item 1. Legal Proceedings Item 1A. Risk Factors Item 2. Unregistered Sales of Equity Securities and Use of Proceeds Item 5. Other Information Item 6. Exhibits Signatures PART I ITEM 1. FINANCIAL STATEMENTS UnitedHealth Group Condensed Consolidated Balance Sheets (Unaudited) (in millions, except per share data) June 30, Assets Current assets: Cash and cash equivalents $...",
+    "span": "10-Q Q2 2026 \u00b7 Item 2 \u00b7 paragraph 2",
+    "metadata": {
+      "ticker": "UNH",
+      "cik": "0000731766",
+      "form_type": "10-Q",
+      "filing_date": "2026-08-10",
+      "report_date": "2026-06-30",
+      "accession_number": "0000731766-26-000197",
+      "accession_slug": "000073176626000197",
+      "primary_document": "unh-20260630.htm",
+      "description": "10-Q",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000197/unh-20260630.htm",
+      "storage_key": "sec-filings/0000731766/000073176626000197/unh-20260630.htm.txt",
+      "full_text_bytes": 131148,
+      "section": "Item 2",
+      "paragraph_index": 2,
+      "content_kind": "filing_section",
+      "retrieved_at": "2026-09-08T01:19:04.849701+00:00"
+    }
+  },
+  {
+    "id": "unh-sec_edgar-002",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0000731766-26-000191:8-K:2.02:p1",
+    "content": "On July 16, 2026, UnitedHealth Group Incorporated (the \u201cCompany\u201d) issued a press release announcing its second quarter 2026 results. A copy of the press release is furnished herewith as Exhibit 99.1. The press release also includes a hyperlink to a pdf document which is furnished herewith as Exhibit 99.2. Exhibits 99.1 and 99.2 are incorporated herein by reference.",
+    "span": "8-K FY2026 \u00b7 Item 2.02 \u00b7 paragraph 1",
+    "metadata": {
+      "ticker": "UNH",
+      "cik": "0000731766",
+      "form_type": "8-K",
+      "filing_date": "2026-07-16",
+      "report_date": "2026-07-16",
+      "accession_number": "0000731766-26-000191",
+      "accession_slug": "000073176626000191",
+      "primary_document": "unh-20260716.htm",
+      "description": "8-K",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000191/unh-20260716.htm",
+      "item_code": "2.02",
+      "paragraph_index": 1,
+      "content_kind": "filing_8k_item",
+      "retrieved_at": "2026-09-08T01:19:04.849701+00:00"
+    }
+  },
+  {
+    "id": "unh-news-000",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:UNH:edec2c05-2c9a-3e67-8308-d8d11bca691d",
+    "content": "UnitedHealth\u2019s Earnings Beat And Cost Controls Could Be A Game Changer For UnitedHealth Group (UNH). In recent months, UnitedHealth Group has reported better-than-expected earnings, raised its full-year adjusted EPS outlook, tightened medical cost trends, and moved to remove prior authorization requirements for a wide range of services while accelerating payments to rural hospitals. These steps suggest UnitedHealth Group is reshaping how it manages care delivery and insurer\u2011provider relationships, potentially reducing bureaucracy and improving member and clinician experience across its vast...",
+    "span": "Yahoo! Finance: UNH News \u00b7 2026-09-04T15:11:37Z",
+    "metadata": {
+      "ticker": "UNH",
+      "title": "UnitedHealth\u2019s Earnings Beat And Cost Controls Could Be A Game Changer For UnitedHealth Group (UNH)",
+      "url": "https://finance.yahoo.com/healthcare/articles/unitedhealth-earnings-beat-cost-controls-151137077.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: UNH News",
+      "published_at": "2026-09-04T15:11:37Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:04.860985+00:00"
+    }
+  },
+  {
+    "id": "unh-news-001",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:UNH:0667f57d-8d0d-381e-8f86-f6e3d12a890d",
+    "content": "UnitedHealth Stock Recovered Before Its Margins Did. UnitedHealth (UNH) stock has gained about 41% since early March, and at roughly $400 a share the market has already paid for a recovery. The easy reading is that the turnaround is finished. It is not. One half got better over those six months, the other got worse, and the price reflects the good half.",
+    "span": "Yahoo! Finance: UNH News \u00b7 2026-09-03T17:35:45Z",
+    "metadata": {
+      "ticker": "UNH",
+      "title": "UnitedHealth Stock Recovered Before Its Margins Did",
+      "url": "https://www.trefis.com/articles/614234/unitedhealth-stock-recovered-before-its-margins-did/2026-09-03?.tsrc=rss",
+      "outlet": "Yahoo! Finance: UNH News",
+      "published_at": "2026-09-03T17:35:45Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:04.860985+00:00"
+    }
+  },
+  {
+    "id": "unh-news-002",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:UNH:00008daa-ff8f-30a0-b5bd-2afacc51c32b",
+    "content": "Is UnitedHealth Finally Turning the Corner After a Tough 2025?. UNH is showing signs of recovery as medical costs improve, Optum gains momentum and 2026 earnings guidance rises.",
+    "span": "Yahoo! Finance: UNH News \u00b7 2026-09-03T15:50:00Z",
+    "metadata": {
+      "ticker": "UNH",
+      "title": "Is UnitedHealth Finally Turning the Corner After a Tough 2025?",
+      "url": "https://finance.yahoo.com/healthcare/articles/unitedhealth-finally-turning-corner-tough-155000227.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: UNH News",
+      "published_at": "2026-09-03T15:50:00Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:04.860985+00:00"
+    }
+  },
+  {
+    "id": "unh-news-003",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:UNH:76cf54b7-8eea-3ed5-8684-c87d7d994a37",
+    "content": "Is UnitedHealth Group (UNH) Finally Turning the Corner Under Stephen Hemsley?. Eagle Capital Management, an investment management company, released its second quarter 2026 investor letter. A copy of the letter can be downloaded here. In the quarter, Eagle Capital Management discussed how enthusiasm around AI capital spending has driven strong S&P 500 earnings growth while also increasing risks from elevated valuations, concentrated demand, and aggressive investment assumptions. [\u2026]",
+    "span": "Yahoo! Finance: UNH News \u00b7 2026-09-03T14:50:43Z",
+    "metadata": {
+      "ticker": "UNH",
+      "title": "Is UnitedHealth Group (UNH) Finally Turning the Corner Under Stephen Hemsley?",
+      "url": "https://finance.yahoo.com/healthcare/articles/unitedhealth-group-unh-finally-turning-145043391.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: UNH News",
+      "published_at": "2026-09-03T14:50:43Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:04.860985+00:00"
+    }
+  },
+  {
+    "id": "unh-news-004",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:UNH:2bf5f733-d8bb-343b-a41b-2c09660e86d4",
+    "content": "UnitedHealth\u2019s Policy Change Opens a New Chapter for its Insurance Business. UnitedHealthcare, the insurance business of UnitedHealth Group Incorporated (NYSE:UNH), will remove prior authorization requirements for a broad range of healthcare services beginning October 1. The changes will cover areas including cardiology, genetic and laboratory testing, chiropractic care, physical, occupational and speech therapy, and orthopedic and musculoskeletal procedures. The changes will apply to commercial plans, Medicare [\u2026]",
+    "span": "Yahoo! Finance: UNH News \u00b7 2026-09-03T01:36:25Z",
+    "metadata": {
+      "ticker": "UNH",
+      "title": "UnitedHealth\u2019s Policy Change Opens a New Chapter for its Insurance Business",
+      "url": "https://finance.yahoo.com/healthcare/articles/unitedhealth-policy-change-opens-chapter-013625996.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: UNH News",
+      "published_at": "2026-09-03T01:36:25Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:04.860985+00:00"
+    }
+  },
+  {
+    "id": "unh-news-005",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:UNH:918b5e14-46fe-37e2-8a65-25d52b647c8d",
+    "content": "2 Reasons to Like UNH and 1 to Stay Skeptical. UnitedHealth\u2019s 37.1% return over the past six months has outpaced the S&P 500 by 25.4%, and its stock price has climbed to $400.22 per share. This was partly thanks to its solid quarterly results, and the performance may have investors wondering how to approach the situation.",
+    "span": "Yahoo! Finance: UNH News \u00b7 2026-09-04T19:10:10Z",
+    "metadata": {
+      "ticker": "UNH",
+      "title": "2 Reasons to Like UNH and 1 to Stay Skeptical",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/2-reasons-unh-1-stay-191010165.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: UNH News",
+      "published_at": "2026-09-04T19:10:10Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:04.860985+00:00"
+    }
+  },
+  {
+    "id": "unh-news-006",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:UNH:e5799ef3-8358-37be-a161-b5e84e161aa7",
+    "content": "UnitedHealth Stock Rises 39% in 6 Months: Should Investors Still Buy?. UNH's 39% six-month rally reflects improving medical costs, stronger earnings estimates and a sharper focus on profitable businesses.",
+    "span": "Yahoo! Finance: UNH News \u00b7 2026-09-04T16:04:00Z",
+    "metadata": {
+      "ticker": "UNH",
+      "title": "UnitedHealth Stock Rises 39% in 6 Months: Should Investors Still Buy?",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/unitedhealth-stock-rises-39-6-160400759.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: UNH News",
+      "published_at": "2026-09-04T16:04:00Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:04.860985+00:00"
+    }
+  },
+  {
+    "id": "unh-news-007",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:UNH:8b789a6f-0659-36e2-8767-89717e842ca1",
+    "content": "How Can Healthcare Inflation Fuel Growth for MRSH, UNH & CNC?. Rising employer healthcare costs could boost Marsh's consulting demand and create growth avenues for UnitedHealth and Centene through cost-control solutions.",
+    "span": "Yahoo! Finance: UNH News \u00b7 2026-09-03T14:34:00Z",
+    "metadata": {
+      "ticker": "UNH",
+      "title": "How Can Healthcare Inflation Fuel Growth for MRSH, UNH & CNC?",
+      "url": "https://finance.yahoo.com/healthcare/articles/healthcare-inflation-fuel-growth-mrsh-143400225.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: UNH News",
+      "published_at": "2026-09-03T14:34:00Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:04.860985+00:00"
+    }
+  },
+  {
+    "id": "unh-news-008",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:UNH:bc260012-547d-39d7-a517-8397affd482f",
+    "content": "UnitedHealth (UNH) Stock May Look Reasonable Despite IRS Tax Scrutiny. UnitedHealth Group has delivered a strong 31.8% share price gain over the past year, yet the broader valuation checks point to a mixed picture rather than a clear bargain or clear overvaluation. With the stock resetting after recent share price softness and fresh rating and regulatory headlines in 2026, investors are weighing how much of UnitedHealth Group's quality and resilience is already reflected in today's price. Over the past 12 months the stock is up 31.8%, which puts recent short...",
+    "span": "Yahoo! Finance: UNH News \u00b7 2026-09-02T17:08:13Z",
+    "metadata": {
+      "ticker": "UNH",
+      "title": "UnitedHealth (UNH) Stock May Look Reasonable Despite IRS Tax Scrutiny",
+      "url": "https://finance.yahoo.com/healthcare/articles/unitedhealth-unh-stock-may-look-170813567.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: UNH News",
+      "published_at": "2026-09-02T17:08:13Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:19:04.860985+00:00"
+    }
+  },
+  {
+    "id": "unh-social-000",
+    "source_type": "social",
+    "source_ref": "reddit:wallstreetbets:stub914848778",
+    "content": "[STUB] Discussion thread about UNH in r/wallstreetbets. Synthetic Reddit post mentioning UNH. Score 278. Stub social data (no_social_posts).",
+    "span": "Reddit r/wallstreetbets \u00b7 score 278 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "UNH",
+      "post_id": "stub914848778",
+      "subreddit": "wallstreetbets",
+      "title": "[STUB] Discussion thread about UNH in r/wallstreetbets",
+      "score": 278,
+      "created_utc": 2614848778,
+      "created_at": "2052-11-10T10:52:58+00:00",
+      "posted_at": "2052-11-10T10:52:58+00:00",
+      "url": "https://reddit.com/r/wallstreetbets/comments/stub914848778",
+      "selftext_excerpt": "Synthetic Reddit post mentioning UNH. Score 278. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:07.055775+00:00"
+    }
+  },
+  {
+    "id": "unh-social-001",
+    "source_type": "social",
+    "source_ref": "reddit:stocks:stub914848779",
+    "content": "[STUB] Discussion thread about UNH in r/stocks. Synthetic Reddit post mentioning UNH. Score 295. Stub social data (no_social_posts).",
+    "span": "Reddit r/stocks \u00b7 score 295 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "UNH",
+      "post_id": "stub914848779",
+      "subreddit": "stocks",
+      "title": "[STUB] Discussion thread about UNH in r/stocks",
+      "score": 295,
+      "created_utc": 2614848779,
+      "created_at": "2052-11-10T10:52:59+00:00",
+      "posted_at": "2052-11-10T10:52:59+00:00",
+      "url": "https://reddit.com/r/stocks/comments/stub914848779",
+      "selftext_excerpt": "Synthetic Reddit post mentioning UNH. Score 295. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:07.055775+00:00"
+    }
+  },
+  {
+    "id": "unh-social-002",
+    "source_type": "social",
+    "source_ref": "reddit:investing:stub914848780",
+    "content": "[STUB] Discussion thread about UNH in r/investing. Synthetic Reddit post mentioning UNH. Score 312. Stub social data (no_social_posts).",
+    "span": "Reddit r/investing \u00b7 score 312 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "UNH",
+      "post_id": "stub914848780",
+      "subreddit": "investing",
+      "title": "[STUB] Discussion thread about UNH in r/investing",
+      "score": 312,
+      "created_utc": 2614848780,
+      "created_at": "2052-11-10T10:53:00+00:00",
+      "posted_at": "2052-11-10T10:53:00+00:00",
+      "url": "https://reddit.com/r/investing/comments/stub914848780",
+      "selftext_excerpt": "Synthetic Reddit post mentioning UNH. Score 312. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:07.055775+00:00"
+    }
+  },
+  {
+    "id": "unh-social-003",
+    "source_type": "social",
+    "source_ref": "stocktwits:UNH:9148487780",
+    "content": "[STUB] $UNH momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 neutral \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "UNH",
+      "post_id": "9148487780",
+      "body": "[STUB] $UNH momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": null,
+      "created_at": "2024-03-05T15:30:00Z",
+      "posted_at": "2024-03-05T15:30:00Z",
+      "username": "stub_user_778",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:07.055775+00:00"
+    }
+  },
+  {
+    "id": "unh-social-004",
+    "source_type": "social",
+    "source_ref": "stocktwits:UNH:9148487781",
+    "content": "[STUB] $UNH momentum looks strong heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bullish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "UNH",
+      "post_id": "9148487781",
+      "body": "[STUB] $UNH momentum looks strong heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bullish",
+      "created_at": "2024-03-06T15:30:00Z",
+      "posted_at": "2024-03-06T15:30:00Z",
+      "username": "stub_user_779",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:07.055775+00:00"
+    }
+  },
+  {
+    "id": "unh-social-005",
+    "source_type": "social",
+    "source_ref": "stocktwits:UNH:9148487782",
+    "content": "[STUB] $UNH momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bearish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "UNH",
+      "post_id": "9148487782",
+      "body": "[STUB] $UNH momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bearish",
+      "created_at": "2024-03-07T15:30:00Z",
+      "posted_at": "2024-03-07T15:30:00Z",
+      "username": "stub_user_780",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:19:07.055775+00:00"
+    }
+  }
+]

@@ -1,0 +1,396 @@
+[
+  {
+    "id": "pfe-yahoo_finance-000",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:quote:PFE",
+    "content": "PFE last price 28.45 USD.",
+    "span": "Yahoo Finance quote \u00b7 NYSE \u00b7 USD",
+    "metadata": {
+      "ticker": "PFE",
+      "price": 28.45,
+      "previous_close": 28.81,
+      "open": null,
+      "day_high": 28.69,
+      "day_low": 28.38,
+      "volume": 23529537,
+      "pe_ratio": null,
+      "eps": null,
+      "market_cap": null,
+      "dividend_yield": null,
+      "beta": null,
+      "fifty_two_week_high": 29.21,
+      "fifty_two_week_low": 23.58,
+      "currency": "USD",
+      "exchange": "NYSE",
+      "short_name": "Pfizer, Inc.",
+      "sector": null,
+      "industry": null,
+      "retrieved_at": "2026-09-08T01:18:59.159595+00:00"
+    }
+  },
+  {
+    "id": "pfe-yahoo_finance-001",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:PFE:2026-08-31",
+    "content": "PFE daily OHLCV 2026-08-31: O=27.850000381469727 H=28.700000762939453 L=27.639999389648438 C=28.459999084472656 V=45930300.",
+    "span": "Yahoo Finance daily \u00b7 2026-08-31",
+    "metadata": {
+      "ticker": "PFE",
+      "date": "2026-08-31",
+      "open": 27.850000381469727,
+      "high": 28.700000762939453,
+      "low": 27.639999389648438,
+      "close": 28.459999084472656,
+      "price": 28.459999084472656,
+      "volume": 45930300,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:59.159595+00:00"
+    }
+  },
+  {
+    "id": "pfe-yahoo_finance-002",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:PFE:2026-09-01",
+    "content": "PFE daily OHLCV 2026-09-01: O=28.81999969482422 H=29.09000015258789 L=28.469999313354492 C=28.549999237060547 V=42493400.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-01",
+    "metadata": {
+      "ticker": "PFE",
+      "date": "2026-09-01",
+      "open": 28.81999969482422,
+      "high": 29.09000015258789,
+      "low": 28.469999313354492,
+      "close": 28.549999237060547,
+      "price": 28.549999237060547,
+      "volume": 42493400,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:59.159595+00:00"
+    }
+  },
+  {
+    "id": "pfe-yahoo_finance-003",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:PFE:2026-09-02",
+    "content": "PFE daily OHLCV 2026-09-02: O=28.790000915527344 H=29.09000015258789 L=28.709999084472656 C=29.020000457763672 V=39277900.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-02",
+    "metadata": {
+      "ticker": "PFE",
+      "date": "2026-09-02",
+      "open": 28.790000915527344,
+      "high": 29.09000015258789,
+      "low": 28.709999084472656,
+      "close": 29.020000457763672,
+      "price": 29.020000457763672,
+      "volume": 39277900,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:59.159595+00:00"
+    }
+  },
+  {
+    "id": "pfe-yahoo_finance-004",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:PFE:2026-09-03",
+    "content": "PFE daily OHLCV 2026-09-03: O=29.09000015258789 H=29.209999084472656 L=28.440000534057617 C=28.809999465942383 V=26724300.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-03",
+    "metadata": {
+      "ticker": "PFE",
+      "date": "2026-09-03",
+      "open": 29.09000015258789,
+      "high": 29.209999084472656,
+      "low": 28.440000534057617,
+      "close": 28.809999465942383,
+      "price": 28.809999465942383,
+      "volume": 26724300,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:59.159595+00:00"
+    }
+  },
+  {
+    "id": "pfe-yahoo_finance-005",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:PFE:2026-09-04",
+    "content": "PFE daily OHLCV 2026-09-04: O=28.579999923706055 H=28.690000534057617 L=28.3799991607666 C=28.450000762939453 V=23782900.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-04",
+    "metadata": {
+      "ticker": "PFE",
+      "date": "2026-09-04",
+      "open": 28.579999923706055,
+      "high": 28.690000534057617,
+      "low": 28.3799991607666,
+      "close": 28.450000762939453,
+      "price": 28.450000762939453,
+      "volume": 23782900,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:59.159595+00:00"
+    }
+  },
+  {
+    "id": "pfe-sec_edgar-000",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0000078003-26-000095:10-Q:Item 2:p1",
+    "content": "The following MD&A is intended to assist the reader in understanding our financial condition and results of operations, including an evaluation of the amounts and certainty of cash flows from operations and from outside sources, and is provided as a supplement to and should be read in conjunction with the condensed consolidated financial statements and related notes in Item 1. Financial Statements in this Form 10-Q.",
+    "span": "10-Q Q2 2026 \u00b7 Item 2 \u00b7 paragraph 1",
+    "metadata": {
+      "ticker": "PFE",
+      "cik": "0000078003",
+      "form_type": "10-Q",
+      "filing_date": "2026-08-04",
+      "report_date": "2026-06-28",
+      "accession_number": "0000078003-26-000095",
+      "accession_slug": "000007800326000095",
+      "primary_document": "pfe-20260628.htm",
+      "description": "10-Q",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/78003/000007800326000095/pfe-20260628.htm",
+      "storage_key": "sec-filings/0000078003/000007800326000095/pfe-20260628.htm.txt",
+      "full_text_bytes": 284689,
+      "section": "Item 2",
+      "paragraph_index": 1,
+      "content_kind": "filing_section",
+      "retrieved_at": "2026-09-08T01:18:58.989452+00:00"
+    }
+  },
+  {
+    "id": "pfe-sec_edgar-001",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0000078003-26-000095:10-Q:Item 2:p2",
+    "content": "References to operational variances pertain to period-over-period changes that exclude the impact of foreign exchange rates. Although foreign exchange rate changes are part of our business, they are not within our control and because they can mask positive or negative trends in the business, we believe presenting operational variances excluding these foreign exchange changes provides useful information to evaluate our results.",
+    "span": "10-Q Q2 2026 \u00b7 Item 2 \u00b7 paragraph 2",
+    "metadata": {
+      "ticker": "PFE",
+      "cik": "0000078003",
+      "form_type": "10-Q",
+      "filing_date": "2026-08-04",
+      "report_date": "2026-06-28",
+      "accession_number": "0000078003-26-000095",
+      "accession_slug": "000007800326000095",
+      "primary_document": "pfe-20260628.htm",
+      "description": "10-Q",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/78003/000007800326000095/pfe-20260628.htm",
+      "storage_key": "sec-filings/0000078003/000007800326000095/pfe-20260628.htm.txt",
+      "full_text_bytes": 284689,
+      "section": "Item 2",
+      "paragraph_index": 2,
+      "content_kind": "filing_section",
+      "retrieved_at": "2026-09-08T01:18:58.989452+00:00"
+    }
+  },
+  {
+    "id": "pfe-sec_edgar-002",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:0000078003-26-000094:8-K:2.02:p1",
+    "content": "On August 4, 2026, Pfizer Inc. (\u201cPfizer\u201d) issued a press release announcing its financial results for the second quarter of 2026. A copy of the press release is furnished herewith as Exhibit 99 and is incorporated by reference herein.",
+    "span": "8-K FY2026 \u00b7 Item 2.02 \u00b7 paragraph 1",
+    "metadata": {
+      "ticker": "PFE",
+      "cik": "0000078003",
+      "form_type": "8-K",
+      "filing_date": "2026-08-04",
+      "report_date": "2026-08-04",
+      "accession_number": "0000078003-26-000094",
+      "accession_slug": "000007800326000094",
+      "primary_document": "pfe-20260804.htm",
+      "description": "8-K",
+      "edgar_url": "https://www.sec.gov/Archives/edgar/data/78003/000007800326000094/pfe-20260804.htm",
+      "item_code": "2.02",
+      "paragraph_index": 1,
+      "content_kind": "filing_8k_item",
+      "retrieved_at": "2026-09-08T01:18:58.989452+00:00"
+    }
+  },
+  {
+    "id": "pfe-news-000",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:PFE:f83ff499-9c79-3b78-882d-d0d08eb8ca87",
+    "content": "Pfizer (PFE) Stock Looks Fully Valued As Earnings Run Ahead Of Value. Pfizer stock has quietly put up a 25.6% gain over the past year, yet broad valuation checks still do not flag it as either clearly cheap or clearly expensive. With mixed signals on value and fresh product news in the background, investors are weighing how much of the recent optimism is already reflected in the share price. The 25.6% 1 year return suggests sentiment toward Pfizer has improved meaningfully, which raises the bar for further upside driven purely by valuation. Approval of Pfizer...",
+    "span": "Yahoo! Finance: PFE News \u00b7 2026-09-04T01:07:38Z",
+    "metadata": {
+      "ticker": "PFE",
+      "title": "Pfizer (PFE) Stock Looks Fully Valued As Earnings Run Ahead Of Value",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/pfizer-pfe-stock-looks-fully-010738159.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: PFE News",
+      "published_at": "2026-09-04T01:07:38Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:58.648184+00:00"
+    }
+  },
+  {
+    "id": "pfe-news-001",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:PFE:fc2927b3-a0bc-3fe3-b7bb-f4e39a901472",
+    "content": "Pfizer (PFE) After FDA Vaccine Approval Faces A Fair Value Reality Check. Pfizer (PFE) has drawn fresh attention after the FDA approved its 2026 to 2027 COMIRNATY XFG COVID-19 vaccine formula for high risk age groups, adding a new chapter to the company\u2019s vaccine story. Pfizer\u2019s recent FDA approval adds to a string of positive updates that helped lift the share price to around a two year high, with a 30 day share price return of 13.38% and year to date share price return of 14.42%. The 1 year total shareholder return of 25.63% contrasts with a weaker 5 year total...",
+    "span": "Yahoo! Finance: PFE News \u00b7 2026-09-04T00:22:05Z",
+    "metadata": {
+      "ticker": "PFE",
+      "title": "Pfizer (PFE) After FDA Vaccine Approval Faces A Fair Value Reality Check",
+      "url": "https://finance.yahoo.com/healthcare/articles/pfizer-pfe-fda-vaccine-approval-002205762.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: PFE News",
+      "published_at": "2026-09-04T00:22:05Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:58.648184+00:00"
+    }
+  },
+  {
+    "id": "pfe-news-002",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:PFE:79044a8d-16be-304a-8f4d-f3989d642435",
+    "content": "Pfizer (PFE) Up 12.4% Since Last Earnings Report: Can It Continue?. Pfizer (PFE) reported earnings 30 days ago. What's next for the stock? We take a look at earnings estimates for some clues.",
+    "span": "Yahoo! Finance: PFE News \u00b7 2026-09-03T15:30:21Z",
+    "metadata": {
+      "ticker": "PFE",
+      "title": "Pfizer (PFE) Up 12.4% Since Last Earnings Report: Can It Continue?",
+      "url": "https://finance.yahoo.com/healthcare/articles/pfizer-pfe-12-4-since-153021005.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: PFE News",
+      "published_at": "2026-09-03T15:30:21Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:58.648184+00:00"
+    }
+  },
+  {
+    "id": "pfe-news-003",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:PFE:8f6c0d98-8796-3431-8f98-6a9725e0bd84",
+    "content": "Pfizer's Pipeline Strategy Centers on Obesity and Oncology. PFE's pipeline is taking center stage as berobenatide and next-generation oncology drugs aim to drive growth from 2028 and beyond.",
+    "span": "Yahoo! Finance: PFE News \u00b7 2026-09-03T15:09:00Z",
+    "metadata": {
+      "ticker": "PFE",
+      "title": "Pfizer's Pipeline Strategy Centers on Obesity and Oncology",
+      "url": "https://finance.yahoo.com/healthcare/articles/pfizers-pipeline-strategy-centers-obesity-150900436.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: PFE News",
+      "published_at": "2026-09-03T15:09:00Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:58.648184+00:00"
+    }
+  },
+  {
+    "id": "pfe-social-000",
+    "source_type": "social",
+    "source_ref": "reddit:wallstreetbets:stub1932390698",
+    "content": "[STUB] Discussion thread about PFE in r/wallstreetbets. Synthetic Reddit post mentioning PFE. Score 198. Stub social data (no_social_posts).",
+    "span": "Reddit r/wallstreetbets \u00b7 score 198 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "PFE",
+      "post_id": "stub1932390698",
+      "subreddit": "wallstreetbets",
+      "title": "[STUB] Discussion thread about PFE in r/wallstreetbets",
+      "score": 198,
+      "created_utc": 3632390698,
+      "created_at": "2085-02-07T13:24:58+00:00",
+      "posted_at": "2085-02-07T13:24:58+00:00",
+      "url": "https://reddit.com/r/wallstreetbets/comments/stub1932390698",
+      "selftext_excerpt": "Synthetic Reddit post mentioning PFE. Score 198. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:59.688268+00:00"
+    }
+  },
+  {
+    "id": "pfe-social-001",
+    "source_type": "social",
+    "source_ref": "reddit:stocks:stub1932390699",
+    "content": "[STUB] Discussion thread about PFE in r/stocks. Synthetic Reddit post mentioning PFE. Score 215. Stub social data (no_social_posts).",
+    "span": "Reddit r/stocks \u00b7 score 215 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "PFE",
+      "post_id": "stub1932390699",
+      "subreddit": "stocks",
+      "title": "[STUB] Discussion thread about PFE in r/stocks",
+      "score": 215,
+      "created_utc": 3632390699,
+      "created_at": "2085-02-07T13:24:59+00:00",
+      "posted_at": "2085-02-07T13:24:59+00:00",
+      "url": "https://reddit.com/r/stocks/comments/stub1932390699",
+      "selftext_excerpt": "Synthetic Reddit post mentioning PFE. Score 215. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:59.688268+00:00"
+    }
+  },
+  {
+    "id": "pfe-social-002",
+    "source_type": "social",
+    "source_ref": "reddit:investing:stub1932390700",
+    "content": "[STUB] Discussion thread about PFE in r/investing. Synthetic Reddit post mentioning PFE. Score 232. Stub social data (no_social_posts).",
+    "span": "Reddit r/investing \u00b7 score 232 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "PFE",
+      "post_id": "stub1932390700",
+      "subreddit": "investing",
+      "title": "[STUB] Discussion thread about PFE in r/investing",
+      "score": 232,
+      "created_utc": 3632390700,
+      "created_at": "2085-02-07T13:25:00+00:00",
+      "posted_at": "2085-02-07T13:25:00+00:00",
+      "url": "https://reddit.com/r/investing/comments/stub1932390700",
+      "selftext_excerpt": "Synthetic Reddit post mentioning PFE. Score 232. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:59.688268+00:00"
+    }
+  },
+  {
+    "id": "pfe-social-003",
+    "source_type": "social",
+    "source_ref": "stocktwits:PFE:19323906980",
+    "content": "[STUB] $PFE momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 neutral \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "PFE",
+      "post_id": "19323906980",
+      "body": "[STUB] $PFE momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": null,
+      "created_at": "2024-03-05T15:30:00Z",
+      "posted_at": "2024-03-05T15:30:00Z",
+      "username": "stub_user_698",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:59.688268+00:00"
+    }
+  },
+  {
+    "id": "pfe-social-004",
+    "source_type": "social",
+    "source_ref": "stocktwits:PFE:19323906981",
+    "content": "[STUB] $PFE momentum looks strong heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bullish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "PFE",
+      "post_id": "19323906981",
+      "body": "[STUB] $PFE momentum looks strong heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bullish",
+      "created_at": "2024-03-06T15:30:00Z",
+      "posted_at": "2024-03-06T15:30:00Z",
+      "username": "stub_user_699",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:59.688268+00:00"
+    }
+  },
+  {
+    "id": "pfe-social-005",
+    "source_type": "social",
+    "source_ref": "stocktwits:PFE:19323906982",
+    "content": "[STUB] $PFE momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bearish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "PFE",
+      "post_id": "19323906982",
+      "body": "[STUB] $PFE momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bearish",
+      "created_at": "2024-03-07T15:30:00Z",
+      "posted_at": "2024-03-07T15:30:00Z",
+      "username": "stub_user_700",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:59.688268+00:00"
+    }
+  }
+]

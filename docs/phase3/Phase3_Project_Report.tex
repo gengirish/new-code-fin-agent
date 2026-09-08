@@ -1,0 +1,1325 @@
+% Start of Libraray Declaration dont edit it ******************
+\documentclass[12pt]{article}
+\usepackage{setspace}
+\usepackage{a4}
+\usepackage{amssymb,amsmath,amsthm,latexsym}
+\usepackage{amsfonts}
+\usepackage{amsfonts}
+\usepackage{array}
+\usepackage[numbers]{natbib}
+% \bibliographystyle{plainnat}  % DISABLED (second deviation from the template preamble):
+% the template sets a style here AND \bibliographystyle{IEEEtran} before \bibliography.
+% BibTeX rejects the second one ("Illegal, another \bibstyle command") and silently keeps
+% plainnat, so the IEEE numeric format the template asks for never took effect.
+\usepackage{float}
+\usepackage[nottoc]{tocbibind}
+\usepackage{xcolor}
+\setlength{\parindent}{1.0cm} \setlength{\evensidemargin}{0.0cm}
+\setlength{\oddsidemargin}{0.0cm} \setlength{\topmargin}{0.0cm}
+
+\textwidth 17cm \textheight 20cm
+\onehalfspacing
+
+
+
+\usepackage{microtype}
+\usepackage{tablefootnote}
+\usepackage{threeparttable}  
+\usepackage{booktabs}
+\usepackage{caption}
+\captionsetup{justification   = raggedright,
+              singlelinecheck = false}
+\usepackage{bm}
+\usepackage{stfloats}
+\usepackage{mathrsfs}
+\usepackage{tabularx}
+%\usepackage{algpseudocode}
+\usepackage{array}
+\usepackage{multirow}
+% \usepackage{nicematrix}  % DISABLED (only deviation from the template preamble):
+% unused by this report, and the installed version demands a newer LaTeX format than
+% the local MiKTeX provides, which aborts the build as soon as a booktabs table is
+% present. Re-enable after a MiKTeX update if a NiceTabular is ever needed.
+\usepackage[thinlines]{easytable}
+\usepackage{enumitem}
+\usepackage{textcomp}
+\usepackage{subcaption}
+
+\usepackage{amsmath}
+\usepackage{adjustbox}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{graphicx}
+\captionsetup[figure]{font=footnotesize}
+\makeatletter
+\usepackage{listings}
+\usepackage{color}
+
+
+\definecolor{dkgreen}{rgb}{0,0.6,0}
+\definecolor{gray}{rgb}{0.5,0.5,0.5}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+\lstset{frame=tb,
+  language=Java,
+  aboveskip=3mm,
+  belowskip=3mm,
+  showstringspaces=false,
+  columns=flexible,
+  basicstyle={\small\ttfamily},
+  numbers=none,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue},
+  commentstyle=\color{dkgreen},
+  stringstyle=\color{mauve},
+  breaklines=true,
+  breakatwhitespace=true,
+}
+
+\usepackage[justification=centering]{caption}
+
+\usepackage{multicol}
+\usepackage{longtable}
+%\usepackage{biblatex}
+
+\usepackage{algorithm,algorithmic}
+\def\newblock{\hskip .11em plus .33em minus .07em}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+		T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+
+
+
+
+\usepackage[justification=centering]{caption}
+
+\usepackage{multicol}
+\usepackage{longtable}
+
+\AtBeginEnvironment{procedure}{\let\c@algocf\c@procedure}
+\makeatother
+
+%\usepackage{natbib}
+\usepackage{tablefootnote}
+\usepackage{threeparttable}  
+\usepackage{multirow}
+\usepackage{textcomp}
+\newtheorem{definition}{Definition}
+\usepackage{subcaption}
+\usepackage{adjustbox}
+\usepackage{graphicx}
+\usepackage{graphics}
+\usepackage{float}
+\usepackage{etoolbox}
+\newcounter{procedure}
+\makeatletter
+\AtBeginEnvironment{procedure}{\let\c@algocf\c@procedure}
+\makeatother
+\usepackage[font=footnotesize]{caption}
+%\captionsetup[table]{labelsep=newline}
+\captionsetup{}
+%\captionsetup[ruled]{labelsep=period}
+\captionsetup[figure]{labelsep=period}
+%\captionsetup[subfigure]{labelsep=period}
+%\captionsetup[subfigure]{font=footnotesize}
+\makeatletter
+\usepackage{algorithm,algorithmic}
+\def\newblock{\hskip .11em plus .33em minus .07em}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+		T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+%\usepackage{algorithmicx}
+\usepackage{amssymb}
+\usepackage{float}
+\usepackage{amsthm,xpatch,amsmath}
+\usepackage{amsmath}
+\makeatletter
+\xpatchcmd{\@thm}{\fontseries\mddefault\upshape}{}{}{} % same font as thm-header
+\makeatother
+%\theoremstyle{definition}
+%\newtheorem{definition}{Definition}
+%\theoremstyle{example}
+%\newtheorem{example}{Example}
+%\theoremstyle{lemma}
+\newtheorem{lemma}{Lemma}
+\usepackage{listings}
+\usepackage{color}
+\definecolor{dkgreen}{rgb}{0,0.6,0}
+\definecolor{gray}{rgb}{0.5,0.5,0.5}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+\lstset{frame=tb,
+  language=Java,
+  aboveskip=3mm,
+  belowskip=3mm,
+  showstringspaces=false,
+  columns=flexible,
+  basicstyle={\small\ttfamily},
+  numbers=none,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue},
+  commentstyle=\color{dkgreen},
+  stringstyle=\color{mauve},
+  breaklines=true,
+  breakatwhitespace=true,} 
+\newcommand*{\comb}[2]{{}^{#1}C_{#2}}%
+\newcommand{\RNum}[1]{\lowercase\expandafter{\romannumeral #1\relax}}
+\makeatletter
+\@dblfptop 0pt
+\makeatother
+%end of Library declariton------------------------------------
+
+% ---- Phase III additions (kept minimal; template preamble above is verbatim) ----
+% microtype (loaded above by the template) tries to font-expand the typewriter face used
+% by the code listings; the local MiKTeX serves it as a bitmap, which pdfTeX rejects with
+% "auto expansion is only possible with scalable fonts". Protrusion is kept, expansion off.
+\microtypesetup{expansion=false}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue}
+\usepackage{pdflscape}
+\usepackage{siunitx}
+
+% ---- Figures -----------------------------------------------------------------
+% Structural diagrams are TikZ (vector, document fonts, diffable); data plots are
+% matplotlib PDFs generated by scripts/phase3_figures.py from evidence/summary.json,
+% so no plotted number can drift from the run that produced it.
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, shapes.geometric, calc, backgrounds}
+
+\tikzset{
+  qnode/.style   = {draw, rounded corners=2pt, align=center, font=\scriptsize,
+                    minimum height=6.5mm, inner xsep=3pt},
+  analyst/.style = {qnode, fill=blue!8,   draw=blue!55},
+  trust/.style   = {qnode, fill=orange!12, draw=orange!65},
+  debate/.style  = {qnode, fill=green!10,  draw=green!55},
+  risk/.style    = {qnode, fill=red!7,     draw=red!45},
+  pm/.style      = {qnode, fill=violet!12, draw=violet!60, font=\scriptsize\bfseries},
+  store/.style   = {qnode, fill=gray!10,   draw=gray!60},
+  flow/.style    = {-{Stealth[length=4pt]}, draw=black!65},
+  backflow/.style= {-{Stealth[length=4pt]}, draw=black!45, dashed},
+  lbl/.style     = {font=\tiny\itshape, text=black!65, align=center},
+}
+
+
+% ============================================================================
+% Begin of Title Page
+% ============================================================================
+\begin{document}
+\begin{titlepage}
+\doublespacing
+
+\begin{center}
+\par {\Large \textbf{M.Tech Project Report (Phase - III)}}\\
+\end{center}
+
+\begin{center}
+	\par {\large \textbf{on}}
+\end{center}
+
+\begin{center}
+{\LARGE \textbf{Quorum: A Provenance-Bound Multi-Agent System for\\ Auditable and Calibrated Equity Research Theses}}
+\end{center}
+
+{\small
+\begin{center}
+\par \small {Submitted by}\\[-0.5 cm]
+\par \Large \textbf{Girish Basavaraj Hiremath}\\[-0.5cm]
+\textbf{\normalsize (24MDA030)}\\[2 cm]
+\par Under the guidance of
+\par \large \textbf{Dr. Anushree Kini}\\[-0.5cm]
+\par \textbf{Department of Data Science and Artificial Intelligence}
+\end{center}
+}
+
+\begin{figure}[h]
+\begin{center}
+\includegraphics[height=1.0in]{figures/iiit-dharwad-logo.png}
+\end{center}
+\end{figure}
+
+\begin{center}
+\par{\mbox {\small\textbf{DEPARTMENT OF DATA SCIENCE AND ARTIFICIAL INTELLIGENCE}}}
+\noindent{\mbox{\small \textbf{ INDIAN INSTITUTE OF INFORMATION TECHNOLOGY
+DHARWAD}}}\\
+2025-26
+
+\end{center}
+\end{titlepage}
+
+% ============================================================================
+% Declaration
+% ============================================================================
+\newpage
+\thispagestyle{empty}
+\begin{center}
+	{\huge\textbf{\emph{Declaration}}}
+    \end{center}
+
+\normalsize
+I declare that the written submission entitled ``\textbf{Quorum: A Provenance-Bound Multi-Agent System for Auditable and Calibrated Equity Research Theses}'', is my own work and reflects my ideas in my own words. Where I have used any other material, data, images, or ideas, I have properly cited and referenced the original sources. I affirm that I have followed all principles of academic honesty and integrity, and have not misrepresented, fabricated, or falsified any other content in this submission. I understand that any violation of the above will make me solely responsible and may result in disciplinary action by the Institute, as well as legal or penal action from the rightful owners of uncited sources.
+
+\vspace{3cm}
+
+\noindent
+\begin{tabular}{@{}l@{\hspace{6cm}}l@{}}
+\textbf{Place:} Dharwad &  \textbf{Signature of the Candidate}\\
+\textbf{Date:} xx--xx--2026 & \textbf{Name:} Girish Basavaraj Hiremath
+\end{tabular}
+
+\thispagestyle{empty}
+\phantom{a}
+
+% ============================================================================
+% Certificate
+% ============================================================================
+\newpage
+\thispagestyle{empty}
+
+\begin{center}
+	\emph{\huge\textbf{Certificate}}\\[2 cm]
+\end{center}
+\normalsize
+    This is to certify that the project entitled \textbf{Quorum: A Provenance-Bound Multi-Agent System for Auditable and Calibrated Equity Research Theses} is a bonafide record of the M.Tech Project Report (Phase -- III) coursework presented by \textbf{Girish Basavaraj Hiremath (24MDA030)} during the academic Year $2025-26$, in partial fulfillment of the requirements for the \textbf{Master of Technology} in \textbf{Data Science and Artificial Intelligence}.
+
+The project was carried out under the academic guidance of Dr.~Anushree Kini, Department of Data Science and Artificial Intelligence, IIIT Dharwad, and industry mentorship by Kiran~RK, Senior Product Owner~II at MCO (My Compliance Office), Hyderabad.
+\vspace{2 cm}
+
+\begin{flushright}
+        (Signature)\\
+	\textbf{Dr. Anushree Kini}\\
+	(Academic Mentor)\\[1.5cm]
+\end{flushright}
+
+% ============================================================================
+% Front matter
+% ============================================================================
+\newpage
+\pagenumbering{roman}
+\setcounter{page}{1}
+\tableofcontents
+
+\newpage
+\listoffigures
+
+\newpage
+\listoftables
+
+% ============================================================================
+% Abstract
+% ============================================================================
+\newpage
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+\vspace{0.5 cm}
+
+\normalsize
+Boutique investment firms must defend every research thesis they produce, months after
+the fact and to an auditor. Large language models generate such theses fluently but
+cannot show which source supports which claim, and report a confidence that reflects
+their own generation rather than the evidence. This work re-architects a Phase~II
+analysis platform around three properties intended to close that gap: every claim is
+bound to at least one evidence span as a structural precondition of generation; a bounded
+bull/bear debate and a three-member risk committee produce conviction that is then
+corrected using source credibility and detected contradictions; and runs execute durably
+on a checkpointed agent graph under database-enforced tenant isolation.
+
+The system is a fixed-topology graph of thirteen agents over a provenance-first
+PostgreSQL schema with Row-Level Security. It was evaluated on twenty equities using
+live language models and a corpus of 434 ingested evidence items, against an ablation
+that removes the trust layer and the debate independently.
+
+Provenance held without exception: 100\% of 865 claims carried at least one evidence
+reference, averaging 1.86 references per claim, at roughly 200 seconds and \$0.06 per
+analysis. The trust layer, however, is shown to be mis-tuned --- its confidence-band
+thresholds are unreachable given the credibility scale the scorer produces, and one
+contradiction is emitted unconditionally --- which suppresses conviction uniformly and
+collapses the system's output to a single recommendation. Predictive accuracy is
+therefore not established, and recalibrating that layer is the first task of Phase~IV.
+
+\thispagestyle{empty}
+
+% ============================================================================
+% 1. Introduction
+% ============================================================================
+\newpage
+\section{Introduction}
+\pagenumbering{arabic}
+\normalsize
+
+Boutique investment firms --- independent registered investment advisers, small hedge
+funds, family offices and equity-research shops of roughly two to fifty people --- carry
+institutional obligations without institutional infrastructure. They manage real capital
+under real regulatory scrutiny, but have no dedicated research-engineering function. The
+production of an investment thesis is consequently manual: an analyst assembles price
+history, regulatory filings and news coverage by hand, forms a view, and writes it up.
+The bottleneck is not the writing but the defence of what was written --- an investment
+committee, a client or an examiner may ask months later why a position was taken, and the
+firm must be able to answer from a record rather than from memory.
+
+Large language models are an obvious candidate for this work and are, in practice, widely
+distrusted for it. The reason is specific rather than general: a conversational model
+produces fluent prose whose relationship to any particular source document is unverifiable,
+and it reports confidence that is a property of its own generation rather than of the
+evidence. Neither failing is acceptable where the output must be defended. A system that
+cannot show which sentence of which filing supports a claim cannot be used to produce a
+record, however good its prose.
+
+\subsection{Problem Statement}
+
+Phase~II of this project delivered a multi-agent financial analysis platform with
+enterprise authentication, role-based access control and a cloud deployment. It produced
+analysis. What it could not produce was \emph{defensible} analysis, and three specific
+gaps account for the difference.
+
+\textbf{First, claims were not bound to evidence.} The system retrieved source data and
+generated conclusions, but nothing in its data model connected a particular assertion to
+a particular span of a particular document. Provenance existed as a log line, not as a
+queryable relation, so a thesis could not be audited claim by claim.
+
+\textbf{Second, conviction was asserted rather than calibrated.} The confidence attached
+to a recommendation was the model's own self-report, uncorrected for the quality of the
+sources it rested on or for disagreement among the agents that produced it. A conclusion
+drawn from a single anonymous forum post and one drawn from a corroborated 10-K
+disclosure were presented with indistinguishable authority.
+
+\textbf{Third, execution was neither durable nor genuinely isolated.} Long agent runs were
+dispatched without persistent checkpointing, so a process restart lost an in-flight
+analysis outright. Tenant separation relied on application-level query filters --- a
+convention that holds exactly as long as every future query remembers it, and fails
+silently when one does not.
+
+\subsection{Motivation}
+
+These three gaps share a structure: each is the point where the Phase~II system's output
+stopped being something a firm could stand behind. They are also, individually, active
+research concerns --- attribution and citation faithfulness in generated text, confidence
+calibration in language models, and durable execution with hard multi-tenant isolation ---
+which makes addressing them jointly in one deployed system a contribution beyond
+engineering assembly.
+
+The Phase~III position is that these properties cannot be retrofitted. Binding every claim
+to evidence is a constraint on the type of the agent output and on the shape of the
+database, not a post-processing step. Calibrating conviction requires an adversarial
+structure that generates genuine disagreement to measure. Durability and isolation are
+properties of the execution and storage substrate. Each demanded a change to the
+foundations, and so Phase~III is a re-architecture rather than an extension --- the
+central engineering decision this report documents and defends.
+Figure~\ref{fig:architecture_delta} sets the two systems side by side.
+
+\input{figures/fig_architecture_delta.tex}
+
+\subsection{Objectives}
+
+The primary objectives of Phase~III are:
+\begin{itemize}
+    \item Re-architect the platform around a provenance-first data model in which every
+          agent claim is bound to at least one evidence span, making each thesis auditable
+          at claim granularity
+    \item Implement a fixed-topology multi-agent analysis graph --- four analysts, a bounded
+          bull/bear debate, a trader, and a three-member risk committee --- that produces a
+          rated decision with recorded dissent
+    \item Introduce a trust layer that scores source credibility and detects cross-agent
+          contradictions, and use it to \emph{calibrate} (not merely report) portfolio-manager
+          conviction
+    \item Make long agent runs durable and resumable via LangGraph with a Postgres
+          checkpointer, with a human-in-the-loop interrupt before the final decision
+    \item Enforce tenant isolation in the database itself using PostgreSQL Row-Level
+          Security keyed by \texttt{org\_id}, rather than application-level query filters
+    \item Close the decision $\rightarrow$ outcome $\rightarrow$ lesson flywheel so that
+          scored past decisions are retrieved into subsequent runs
+    \item Route each node to a cost tier with multi-provider fallback, metering USD cost
+          per run, and evaluate the whole system with an automated eval suite in CI
+\end{itemize}
+
+\subsection{Scope}
+
+This report covers the Phase~III re-architecture in full: the provenance-first data model,
+the multi-agent analysis graph, the credibility and contradiction trust layer, durable
+execution with human-in-the-loop review, database-enforced tenant isolation, the
+decision--outcome--lesson flywheel, and the evaluation of all of these.
+
+Three exclusions should be stated explicitly. \textbf{Model training is out of scope} ---
+the system composes hosted foundation models through a provider-agnostic gateway and
+performs no pre-training or fine-tuning; the fine-tuning work of Phase~I is not repeated.
+\textbf{Trade execution and retail advisory are out of scope} by deliberate product
+decision, not by omission: the system produces research artifacts, and every generated
+view carries a "not investment advice" disclaimer. \textbf{Several Phase~II components
+were retired rather than migrated} --- notably the TimeGAN synthetic-scenario generator
+and the bespoke JWT/OAuth authentication stack. The former produced outputs that could
+not be bound to source evidence and so could not participate in the provenance model that
+defines Phase~III; the latter was replaced by a single external identity provider to
+eliminate the three-way authentication sprawl the Phase~II report itself identified.
+
+Finally, the flywheel is evaluated structurally rather than longitudinally. This report
+verifies that the decision--outcome--lesson loop closes and that retrieval into subsequent
+runs functions; measuring its effect on decision quality requires accumulated history that
+does not yet exist, and is deferred to Phase~IV.
+
+\subsection{Report Organization}
+
+The remainder of this report is organized as follows. Section~2 reviews related work in
+LLM agents for financial analysis, attribution in generated text, confidence calibration,
+and durable multi-tenant execution, closing with the capability gap this project
+addresses. Section~3 presents the data sources, the evidence model and schema, the agent
+graph, the trust layer, the execution substrate, and the experimental design. Section~4
+reports provenance integrity, calibration, the ablation study, latency and cost,
+comparison with the state of the art, isolation verification, and limitations. Section~5
+concludes and sets out the Phase~IV plan.
+
+% ============================================================================
+% 2. Related Work
+% ============================================================================
+\newpage
+\section{Related Work}
+
+\subsection{LLM Agents for Financial Analysis}
+
+Language models have been applied to financial analysis along two lines. The first adapts
+models to the domain: FinGPT~\cite{liu2023fingpt} provides open financial models, and Kim
+et al.~\cite{kim2024financial} show that a general-purpose model can perform financial
+statement analysis at a level comparable to human analysts, which establishes that the
+underlying capability is present without addressing whether its output is auditable.
+
+The second line composes multiple agents. FinAgent~\cite{zhang2024finagent} and
+TradingAgents~\cite{xiao2024tradingagents} assign roles --- analyst, researcher, trader,
+risk manager --- and let them interact, reporting that role specialisation improves
+outcomes over a single-model baseline. The present system adopts this decomposition and
+departs from it in two respects. Where those frameworks optimise for trading performance,
+this work treats the debate as a mechanism for producing \emph{calibrated} conviction
+rather than better returns, and where they leave the agent graph free to route
+dynamically, this work fixes the topology so that runs are comparable and auditable.
+The broader multi-agent literature supports the underlying premise: Du et
+al.~\cite{du2024debate} show that debate among model instances improves factuality and
+reasoning, and Irving et al.~\cite{irving2018debate} argue that adversarial structure is
+a mechanism for surfacing what a single pass conceals. AutoGen~\cite{wu2023autogen}
+provides general infrastructure for such conversations.
+
+\subsection{Attribution and Provenance in Generated Text}
+
+Retrieval-augmented generation~\cite{lewis2020rag} grounds output in retrieved documents
+and is the standard response to hallucination. Grounding is not the same as attribution,
+however: a model given relevant documents may still produce claims that no retrieved
+passage supports. Rashkin et al.~\cite{rashkin2023attribution} formalise this distinction
+and provide a framework for measuring whether a generated statement is actually
+attributable to its cited source, and RARR~\cite{gao2023rarr} attaches attribution
+post~hoc by researching and revising what a model has already said.
+
+Both approaches treat attribution as something verified or repaired after generation.
+This work takes the alternative position that an uncited claim should not be
+constructible: the evidence reference is a required field of the claim type, enforced
+through structured output at generation time. The trade-off is that the guarantee is
+structural rather than semantic --- the system enforces that a citation exists, not that
+the cited span entails the claim, which the attribution literature above measures and
+which Section~\ref{sec:limitations} acknowledges as the boundary of what is verified
+here.
+
+\subsection{Confidence Calibration in LLM Systems}
+
+A model's stated confidence is not a probability. Guo et al.~\cite{guo2017calibration}
+established that modern neural networks are systematically overconfident, and the
+finding carries into language models: Kadavath et al.~\cite{kadavath2022know} find that
+models retain some self-knowledge but that verbalised confidence tracks correctness
+imperfectly, and Xiong et al.~\cite{xiong2024confidence} show empirically that elicited
+confidence scores are poorly calibrated across elicitation strategies.
+
+The implication for a research system is direct: presenting a model-reported conviction
+as though it were a probability of being right is not defensible. This work therefore
+treats the reported conviction as an input to be corrected using observable properties of
+the evidence --- source authority, recency, corroboration, and the presence of
+contradictions among agents --- rather than as an output to be displayed. Whether that
+correction improves calibration is an empirical question, and one this report answers
+only partially (Section~\ref{sec:limitations}).
+
+\subsection{Durable Execution and Multi-Tenant Isolation}
+
+Multi-agent analyses are long-running, and long-running work fails. Durable execution
+systems such as Temporal~\cite{temporal2025} persist workflow state so that a process
+restart resumes rather than restarts; LangGraph provides an equivalent checkpointing
+model for agent graphs, which this work runs against PostgreSQL. For tenancy, PostgreSQL
+Row-Level Security~\cite{postgresql-rls} moves the isolation boundary from application
+code into the database. Neither is novel in itself; both are included because
+auditability is not a property of a system that loses runs or that relies on every
+future query remembering a filter. Evidence embeddings are stored with
+pgvector~\cite{pgvector}.
+
+\subsection{Gap Analysis}
+
+Each strand above addresses one part of the problem. Domain-adapted and multi-agent
+financial systems produce good analysis without binding it to sources. The attribution
+literature measures grounding but treats it as post-hoc verification. The calibration
+literature diagnoses overconfidence without proposing a domain mechanism to correct it.
+Durable execution and RLS are mature but are infrastructure rather than analysis.
+
+The gap this project addresses is their conjunction. No system in the reviewed literature
+simultaneously (i) binds every claim to a source span as a structural precondition of
+generation, (ii) uses adversarial disagreement and evidence quality to adjust the
+conviction it reports, and (iii) persists decision outcomes as retrievable lessons that
+feed subsequent runs. The claim of this work is not that any one of these is new, but
+that composing them into a single durable, tenant-isolated system produces something the
+individual components do not: a research artifact a regulated firm can defend. A
+capability comparison against the closest published systems is deferred to
+Section~\ref{sec:sota}, where it can be read against measured results.
+
+% ============================================================================
+% 3. Data and Methods
+% ============================================================================
+\newpage
+\section{Data and Methods}
+
+\subsection{Data Sources}
+
+All market intelligence enters the system through a single narrow interface. Four
+adapters implement a common \texttt{Source} contract:
+
+\begin{itemize}
+    \item \textbf{Yahoo Finance} --- OHLCV price series and derived technical indicators
+          (SMA, RSI), together with company fundamentals.
+    \item \textbf{SEC EDGAR} --- 10-K and 10-Q filings, with per-item extraction so that a
+          claim can cite a specific section (for example Item~7, Management's Discussion
+          and Analysis) rather than an entire document.
+    \item \textbf{News} --- a provider-abstracted news feed; the concrete provider is
+          selected at runtime from whichever API credentials are configured.
+    \item \textbf{Social} --- retail sentiment posts, retained deliberately as a
+          \emph{low-authority} source so that the credibility layer of
+          Section~\ref{sec:trust} has a genuine spread of source quality to score.
+\end{itemize}
+
+A resilient orchestrator fans out across the adapters concurrently and degrades
+gracefully: a failing source is recorded as a partial result rather than aborting the
+ingestion run, so an analysis can still proceed on the evidence that was retrieved. A
+response cache and a per-source rate limiter sit beneath the orchestrator to keep the
+system within third-party API quotas.
+
+\subsection{Data Preparation and Evidence Construction}
+
+The unit of provenance is the \texttt{evidence} row. Each raw source payload is
+decomposed into evidence records carrying: a \texttt{source\_type} tag, a
+\texttt{source\_ref} locating the origin document, an optional \texttt{span} naming the
+region cited (the filing item, the article, the post), the extracted \texttt{content}
+text, and a JSONB \texttt{metadata} object holding the URL, publication timestamp and
+provider-specific fields. The span and the publication timestamp matter downstream: the
+former is what makes a claim auditable at sub-document granularity, and the latter feeds
+the recency dimension of Equation~\ref{eq:credibility}.
+
+Each evidence row also carries a \texttt{vector(1536)} embedding, produced by
+\texttt{gemini-embedding-001} with \texttt{output\_dimensionality} set to 1536. The model
+is natively 3072-dimensional; requesting 1536 uses Matryoshka representation learning to
+truncate at generation time, so the vectors match the column width without a separate
+reduction step. Embeddings are used for lessons retrieval in the flywheel
+(Section~\ref{sec:flywheel}), not for the analysis path itself, which cites evidence by
+identifier.
+
+\textbf{A limitation to state plainly:} the current schema declares \texttt{evidence.embedding}
+and \texttt{lessons.embedding} as pgvector columns but ships \emph{no} approximate-nearest-neighbour
+index over either. Similarity search therefore degrades to a sequential scan, which is
+acceptable at the per-organisation corpus sizes reached so far but will not hold as the
+flywheel accumulates history. Adding an IVFFlat or HNSW index under
+\texttt{vector\_cosine\_ops} is carried into the Phase~IV plan (Section~\ref{sec:phase4}).
+
+\subsection{Database Schema and Multi-Tenancy}
+
+The schema is defined exclusively by Alembic migrations --- nine at the time of writing
+--- with no runtime \texttt{create\_all()}. This single-source-of-truth rule exists so
+that the deployed schema is always reconstructible from version control, which is a
+precondition for the auditability claim.
+
+Six tables carry the provenance chain as first-class domain objects rather than as log
+lines, shown in Figure~\ref{fig:evidence_er}: \texttt{evidence}, \texttt{claims},
+\texttt{claim\_evidence} (the many-to-many
+binding), \texttt{decisions}, \texttt{outcomes} and \texttt{lessons}. A seventh,
+\texttt{audit\_logs}, is treated as append-only by convention at the repository layer;
+the events recorded there are decision finalisation, report sharing, member invitation,
+API-key creation and data export.
+
+Tenant isolation is enforced by the database, not by application query hygiene. Every
+tenant table carries a non-null \texttt{org\_id} and ships a PostgreSQL Row-Level
+Security policy in the same migration that creates the table:
+
+\begin{lstlisting}[language=SQL, basicstyle=\small\ttfamily]
+ALTER TABLE evidence ENABLE ROW LEVEL SECURITY;
+CREATE POLICY org_isolation ON evidence
+  USING (org_id = current_setting('app.current_org_id')::uuid);
+\end{lstlisting}
+
+A subsequent migration additionally issues \texttt{FORCE ROW LEVEL SECURITY} on each
+tenant table, so the policy applies even to the table owner --- without this, a superuser
+connection silently bypasses isolation. The session variable
+\texttt{app.current\_org\_id} is set exactly once per request in the API dependency layer
+and once per job in the worker; repositories never set it themselves. The practical
+consequence is that a query which forgets its tenant filter returns zero rows instead of
+another organisation's data. Section~\ref{sec:isolation} reports the cross-tenant
+verification.
+
+\input{figures/fig_evidence_er.tex}
+
+\subsection{Multi-Agent Analysis Graph}
+
+The analysis is a directed graph of thirteen nodes executed by LangGraph, shown in
+Figure~\ref{fig:graph_topology}:
+
+\begin{enumerate}[label=\arabic*.]
+    \item Four \textbf{analysts} run in sequence --- fundamentals, sentiment, news and
+          technical --- each restricted to the evidence source types relevant to its
+          remit.
+    \item A \textbf{credibility scorer} scores every evidence item before any debate
+          begins, so that both sides argue from a shared, scored evidence base.
+    \item \textbf{Bull} and \textbf{bear researchers} alternate for a bounded number of
+          rounds (default two), each seeing the other's standing thesis.
+    \item A \textbf{trader} synthesises the debate into a concrete buy/hold/sell proposal.
+    \item A three-member \textbf{risk committee} --- aggressive, conservative, neutral ---
+          reviews that proposal for a bounded number of rounds (default one).
+    \item A \textbf{contradiction detector} compares the accumulated positions.
+    \item The \textbf{portfolio manager} issues the final rated decision.
+\end{enumerate}
+
+\input{figures/fig_graph_topology.tex}
+
+The topology is \emph{fixed} rather than supervisor-routed. A supervisor agent that
+chooses the next specialist at runtime is more flexible, but it makes two runs over the
+same inputs structurally incomparable and gives an auditor no stable object to inspect.
+A fixed topology means every thesis is produced by the same documented procedure, every
+run's node sequence is reproducible, and an ablation such as the one in
+Section~\ref{sec:ablation} is meaningful because exactly one stage differs between arms.
+Flexibility is sacrificed deliberately in favour of auditability.
+
+The provenance guarantee is carried by the type system rather than by prompt
+instructions. Every node emits claims conforming to:
+
+\begin{lstlisting}[language=Python, basicstyle=\small\ttfamily]
+class ClaimOutput(BaseModel):
+    text: str
+    stance: Literal["bullish", "bearish", "neutral"]
+    confidence: float = Field(ge=0.0, le=1.0)
+    evidence_ids: list[str] = Field(min_length=1)
+    agent: str
+\end{lstlisting}
+
+The \texttt{min\_length=1} constraint on \texttt{evidence\_ids} is the mechanism behind
+the provenance result in Section~\ref{sec:provenance}: a claim that cites nothing is not
+a claim the schema will construct, so an uncited assertion cannot reach the output. This
+is enforced through the provider's structured-output mode, so the constraint is applied
+at generation time rather than checked afterwards.
+
+Execution pauses before the portfolio manager via LangGraph's
+\texttt{interrupt\_before} mechanism. This is the human-in-the-loop boundary: an analyst
+may inspect the accumulated claims, debate transcript and detected contradictions, then
+approve, reject or override before a decision is committed. The interrupt is placed
+before the decision rather than after it because a decision that has already been written
+is one the audit trail must record as having been reversed.
+
+\subsection{Trust Layer: Credibility and Contradiction Detection}
+\label{sec:trust}
+
+This subsection carries the principal methodological contribution of Phase~III: the
+system does not merely report the model's confidence, it \emph{corrects} it using
+properties of the evidence and of the agents' own disagreement.
+
+Source credibility is computed as a weighted combination of four dimensions:
+
+\begin{equation}
+    C(s) = w_a A(s) + w_r R(s) + w_c O(s) + w_b B(s)
+    \label{eq:credibility}
+\end{equation}
+where $A$ is source authority, $R$ recency, $O$ corroboration, and $B$ bias-freedom, with
+$(w_a, w_r, w_c, w_b) = (0.40, 0.20, 0.20, 0.20)$ and $C(s) \in [0,1]$. The four
+dimensions are computed as follows.
+
+\textbf{Authority} $A(s)$ is assigned by source type, with SEC filings highest
+($0.95$), news intermediate ($0.65$), market data ($0.55$) and social lowest ($0.30$).
+For news and market-data sources the type-level prior is refined by publisher domain: a
+recognised major outlet raises it to $0.85$, a blog or aggregator platform lowers it to
+$0.40$.
+
+\textbf{Recency} $R(s)$ is a step function of the age of the source in days, falling from
+$0.98$ within two days to $0.25$ beyond a year. A source with no parseable publication
+date receives $0.5$ --- deliberately neutral, so that missing metadata neither rewards
+nor punishes a source.
+
+\textbf{Corroboration} $O(s)$ measures whether other retrieved sources say something
+similar. For each pair of sources the Jaccard overlap of their content word sets
+(restricted to tokens longer than three characters) is computed, and a pair counts as
+corroborating when that overlap exceeds $0.25$. A source with at least one corroborating
+partner scores $0.5 + 0.15\min(n_{\text{overlap}}, 3)$; an uncorroborated source scores
+$0.35$.
+
+\textbf{Bias-freedom} $B(s)$ starts from a type-level prior ($0.90$ for filings, $0.75$
+default, $0.45$ for social) and subtracts $0.10$ for each occurrence of a sensationalism
+marker drawn from a fixed lexicon. Evidence generated in stub mode is additionally
+down-weighted by a factor of $0.65$, so that a stub run can never present itself as
+carrying credible evidence.
+
+Contradictions are then detected across three axes: bull thesis versus bear thesis,
+pairwise disagreement between the four analyst reports, and social sentiment versus
+technical signal. Each analyst report is reduced to a directional \emph{lean} score in
+$[-1, 1]$ by counting bullish and bearish lexicon terms; two reports contradict when
+their leans have opposite signs, with severity graded by the size of the gap. A
+confidence band (high / medium / low) is then derived from mean credibility less a
+severity-weighted contradiction penalty.
+
+The lexical basis of this detector is a real limitation --- it recognises directional
+disagreement, not semantic contradiction --- and is revisited in
+Section~\ref{sec:limitations}.
+
+Portfolio-manager conviction is then adjusted for evidence quality and internal
+disagreement:
+
+\begin{equation}
+    \kappa' = \mathrm{clip}\!\left(\beta(b)\,\kappa - \lambda n_{\text{high}},\; 0.05,\; 1.0\right)
+    \label{eq:conviction}
+\end{equation}
+where $\kappa$ is the raw model-reported conviction, $b$ the confidence band derived from
+mean credibility and contradiction severity, $\beta(\text{high}) = 1.0$,
+$\beta(\text{medium}) = 0.9$, $\beta(\text{low}) = 0.75$, $n_{\text{high}}$ the number of
+high-severity contradictions, and $\lambda = 0.05$.
+
+\subsection{Durable Execution, Streaming, and Cost Routing}
+\label{sec:durable}
+
+A full analysis takes minutes, not milliseconds, which rules out running it inside an
+HTTP request. The API validates the request, enqueues an Arq job and returns a run
+identifier immediately. A separate worker process executes the graph against a PostgreSQL
+checkpointer, which persists state after every node. Two properties follow: a worker
+restart mid-analysis resumes from the last completed node instead of losing the run, and
+the human-in-the-loop interrupt of Section~3.4 can span an arbitrary wall-clock gap while
+an analyst deliberates. Node-level events are published to Redis and relayed to the
+browser as Server-Sent Events, so the user watches the debate unfold rather than waiting
+on an opaque spinner. Figure~\ref{fig:request_path} separates the two paths.
+
+\input{figures/fig_request_path.tex}
+
+Nodes are routed to one of three cost tiers: \texttt{fast} for the four analyst nodes
+(high volume, structured extraction), \texttt{standard} for debate, risk and trader nodes
+(reasoning, moderate volume), and \texttt{premium} for the single portfolio-manager
+synthesis. Each tier holds an ordered list of provider/model routes and falls through to
+the next when a provider key is absent or --- as encountered during this evaluation and
+discussed in Section~\ref{sec:limitations} --- when a model has been retired by its
+provider and returns a permanent error. Token usage is metered per call and accumulated
+into a per-run USD cost.
+
+\input{evidence/tab_llm_tiers.tex}
+
+\subsection{The Decision--Outcome--Lesson Flywheel}
+\label{sec:flywheel}
+
+The portfolio manager writes a \texttt{decisions} row recording the rating, the adjusted
+conviction and a dissent summary. Once a forward window has elapsed, an
+\texttt{outcomes} row scores that decision against realised returns, and a
+\texttt{lessons} row distils the result into a retrievable statement embedded into the
+same pgvector space as the evidence corpus. Before its final synthesis, the portfolio
+manager retrieves the top-$k$ most similar prior lessons for the organisation and
+includes them in its prompt. Figure~\ref{fig:flywheel} shows the loop.
+
+\input{figures/fig_flywheel.tex}
+
+The compounding asset is per-organisation and accumulates only with use: it is not
+present in any base model and cannot be scraped. Its evaluation is necessarily
+longitudinal --- a flywheel is worth what its accumulated history is worth --- so this
+report verifies that the loop is closed and its retrieval path functions, and defers
+measurement of its effect on decision quality to Phase~IV.
+
+\subsection{Experimental Setup}
+\label{sec:setup}
+
+Evaluation is performed by a harness that runs the production graph, and ablated variants
+of it, over a fixed panel of twenty tickers spanning eight sectors. Ablation arms are
+constructed in the harness rather than by editing the shipped graph, so that the
+production topology remains the single description of the system under test:
+
+\begin{itemize}
+    \item \textbf{Full system} --- the production topology.
+    \item \textbf{No trust layer} --- credibility scoring and contradiction detection
+          removed. Because the portfolio-manager node defaults a missing confidence band
+          to \emph{medium} (which would silently apply a $0.9$ multiplier), this arm
+          injects an explicit high band so that Equation~\ref{eq:conviction} reduces to
+          the identity and the raw model conviction passes through unmodified.
+    \item \textbf{No debate} --- bull and bear researchers removed; analysts feed the
+          trader directly. Trust layer retained.
+    \item \textbf{Single pass} --- neither the debate nor the trust layer.
+\end{itemize}
+
+A decision is scored against the realised five-trading-day forward return from historical
+close prices: BUY is correct when the return is positive, SELL when negative, and HOLD
+when the absolute return falls within a three percent band. Beyond raw accuracy we report
+the Brier score and the expected calibration error, treating the reported conviction
+$\kappa'$ as the system's stated probability that its own recommendation is correct.
+These calibration measures, not accuracy, are the quantities the trust layer is designed
+to improve.
+
+Every run record is tagged with the mode it was produced under --- whether the language
+models were live or deterministic stubs, whether evidence was ingested or synthesised,
+and whether prices were historical or synthetic --- and these tags are propagated into
+Table~\ref{tab:experiment_config}. This is a deliberate guard: a stub-mode run exercises
+the pipeline's contracts but says nothing about model quality, and must never be reported
+as though it did.
+
+A second harness verifies the delivered product rather than the pipeline. It
+drives the shipped frontend in a real browser against the running API, worker,
+database and queue, in three suites --- local smoke, local journey, and an
+unauthenticated smoke suite aimed at the production deployment --- with the
+language models again in stub mode so that assertions are deterministic. Its
+results are reported in Section~\ref{sec:e2e}; the table there is generated by
+\texttt{scripts/phase3\_e2e\_evidence.py} from the raw reporter output retained
+in \texttt{docs/phase3/evidence/e2e/}.
+
+\input{evidence/tab_experiment_config.tex}
+
+% ============================================================================
+% 4. Results and Discussions
+% ============================================================================
+\newpage
+\section{Results and Discussions}
+
+All results below come from live language models over the evidence corpus described in
+Section~\ref{sec:setup}: 434 evidence items across twenty tickers, of which Yahoo Finance
+(120 items), SEC EDGAR (105) and news (89) were genuinely ingested. The social adapter
+returned HTTP~403 from both providers and fell back to labeled synthetic posts, so its 120
+items --- and therefore the sentiment analyst's inputs --- are stub data. This is stated
+here rather than in a footnote because it bounds what the sentiment channel can be said to
+demonstrate.
+
+\subsection{Provenance Integrity}
+\label{sec:provenance}
+
+The provenance guarantee holds without exception. Across every arm, \textbf{100\% of
+claims carried at least one evidence reference}, at 1.83--1.86 references per claim. The
+full system produced 865 claims over twenty runs (43.2 per run).
+
+The result is unsurprising given that the constraint is enforced by the claim schema at
+generation time, and that is the point: the guarantee does not depend on the model
+choosing to comply. What the measurement establishes is the absence of an escape route ---
+no malformed output, provider retry, or recovery path in the gateway produced an uncited
+claim. The average of nearly two references per claim also indicates the models are not
+merely satisfying the minimum of one.
+
+\input{evidence/tab_provenance.tex}
+
+\subsection{Conviction Calibration and Decision Accuracy}
+
+\textbf{This subsection reports a negative result.} The full system returned
+\texttt{HOLD} on all twenty tickers. Because the output is constant, decision accuracy
+(10 of 20) measures only how often the realised five-day return fell inside the three
+percent HOLD band; it is not a measure of discrimination, and no calibration statistic
+computed on top of a constant prediction is informative. Accuracy and reliability figures
+are therefore reported for completeness and explicitly not offered as evidence of
+predictive skill.
+
+The cause is diagnosed in Section~\ref{sec:ablation}. It is worth recording what the
+result is \emph{not}: an earlier identical experiment run against synthetic evidence
+produced the same collapsed output, and replacing that corpus with real filings, prices
+and news changed neither the action distribution nor the conviction range. Evidence
+quality is not the binding constraint.
+
+\input{evidence/tab_calibration.tex}
+
+\subsection{Ablation: Contribution of the Trust Layer and the Debate}
+\label{sec:ablation}
+
+The ablation localises the collapse to the trust layer, and within it to two specific
+constants.
+
+Figure~\ref{fig:conviction} summarises the effect.
+Removing the trust layer changes the system's behaviour qualitatively. Mean conviction
+rises from 0.285 to 0.513 --- a 44\% reduction attributable to the layer --- and the
+ablated arm emits three BUY recommendations where the full system emits none. The full
+system's confidence band was \emph{low} on sixteen of twenty runs and \emph{medium} on the
+remaining four; it was never \emph{high}.
+
+\textbf{First defect: the band thresholds are unreachable in practice.} The confidence
+band is derived as mean credibility less a severity-weighted contradiction penalty, with
+thresholds of $0.70$ for \emph{high} and $0.45$ for \emph{medium}. Measured aggregate
+credibility over the real corpus was mean $0.602$, maximum $0.652$. With the observed
+$\approx 2$ medium-severity contradictions per run ($-0.24$), the score lands near $0.36$
+--- below the \emph{medium} floor. Reaching \emph{high} would require an aggregate
+credibility of $0.94$, which the weighting of Equation~\ref{eq:credibility} cannot
+produce for any realistic mixed-source corpus: an uncorroborated source is capped at
+$0.35$ on that dimension, and social and market-data authority priors are $0.30$ and
+$0.55$. The thresholds were chosen against an assumed credibility scale that the scorer
+does not occupy.
+
+\textbf{Second defect: one contradiction is fabricated by construction.} The bull-versus-bear
+contradiction is emitted whenever both theses exist, with severity computed as
+$\text{severity}(\max(\text{gap}, 0.7))$. The floor of $0.7$ forces the severity to at
+least \emph{medium} irrespective of the measured lean gap, so every run containing a
+debate incurs an automatic $-0.12$ penalty that reflects the presence of a debate rather
+than any disagreement within it.
+
+The \texttt{no\_debate} arm isolates the second defect cleanly. Removing the bull and bear
+researchers drops contradictions from 1.85 to 1.20 per run --- exactly the unconditional
+entry --- and the confidence band correspondingly rises from predominantly \emph{low} to
+predominantly \emph{medium}, with mean conviction recovering to 0.347.
+
+The consequence is that the adjustment of Equation~\ref{eq:conviction} is applied at its
+harshest setting on essentially every run, and, more damagingly, the portfolio-manager
+prompt is told on every run that it is working from weak evidence. The model responds as
+a careful analyst would to that instruction: it declines to take a position. The trust
+layer, intended to calibrate conviction, currently suppresses it uniformly and removes
+the system's ability to discriminate between names. This is a defect in the tuning of two
+constants, not in the concept --- the layer demonstrably detects real cross-source
+conflicts and demonstrably moves conviction --- and Section~\ref{sec:phase4} carries its
+recalibration as the first substantive Phase~IV workstream.
+
+\input{evidence/tab_ablation.tex}
+
+\begin{figure}[h!]
+    \centering
+    \resizebox{\textwidth}{!}{\input{figures/fig_conviction.pgf}}
+    \caption{Left: the distribution of portfolio-manager conviction by arm, one point per
+    run. Right: the confidence band the trust layer assigned. The full system never
+    reaches a \emph{high} band, and its conviction sits roughly 0.23 below the arm with
+    the trust layer removed. This is presented instead of a reliability diagram: with a
+    near-constant recommended action, a predicted-versus-realised plot would resemble a
+    calibration result while measuring only the HOLD-band rate.}
+    \label{fig:conviction}
+\end{figure}
+
+\subsection{Latency, Cost, and Throughput}
+
+A full analysis completes in approximately 200 seconds at the median and costs
+\$0.0596 per run in metered tokens. Against the Section~1 target of a documented thesis
+in under five minutes, the system meets its latency objective with margin.
+
+Figure~\ref{fig:latency_cost} shows the tradeoff. The adversarial debate is the dominant cost. Removing it reduces claims from 43.2 to 27.3
+per run and cost from \$0.0596 to \$0.0350 --- so the debate accounts for roughly 40\% of
+token spend and produces 59\% more evidence-bound claims. Whether that is a good trade
+cannot be settled by this evaluation: the debate demonstrably increases the volume of
+cited analysis, but the accuracy comparison that would justify its cost is unavailable for
+the reasons given in Section~\ref{sec:ablation}.
+
+Two caveats on the cost figures. They are \textbf{Anthropic-metered only}: the four
+analyst nodes route to an NVIDIA NIM endpoint that is credit-metered rather than billed
+per token and is recorded as zero in the cost table. The true cost is therefore higher by
+an unmeasured amount, and NIM-served runs should be described as \emph{cost not metered}
+rather than as free. Second, latency is measured with nodes executing sequentially; the
+four analysts are independent and could run concurrently, an obvious optimisation this
+evaluation does not exercise.
+
+\input{evidence/tab_latency_cost.tex}
+
+\begin{figure}[h!]
+    \centering
+    \resizebox{\textwidth}{!}{\input{figures/fig_latency_cost.pgf}}
+    \caption{What the adversarial debate costs and what it buys. Removing it cuts metered
+    spend by roughly 40\% and evidence-bound claims by roughly 37\%. Costs are
+    Anthropic-metered only; the analyst nodes run on a credit-metered NIM endpoint
+    recorded as zero, so the true figure is higher by an unmeasured amount.}
+    \label{fig:latency_cost}
+\end{figure}
+
+\subsection{Performance Analysis and Comparison with the State of the Art}
+\label{sec:sota}
+
+A like-for-like accuracy benchmark against published multi-agent trading systems is not
+available, and constructing one would mislead. TradingAgents~\cite{xiao2024tradingagents}
+and FinAgent~\cite{zhang2024finagent} report returns over their own universes, horizons and
+historical windows; differences in any of those dominate differences in method, and the
+present system did not in any case establish predictive skill
+(Section~\ref{sec:ablation}). A return comparison here would create an impression of
+rigour the underlying measurement does not support.
+
+The defensible comparison is on capability, which is where this work claims its
+contribution.
+
+\input{evidence/tab_sota.tex}
+
+The distinction that matters is between properties that are \emph{enforced} and
+properties that are \emph{encouraged}. A system that instructs a model to cite its sources
+usually gets citations; a system that makes the evidence reference a required field of the
+claim type cannot emit an uncited claim at all. The measurement in
+Section~\ref{sec:provenance} is a check that no path circumvents that constraint, not a
+measurement of model compliance.
+
+\subsection{Tenant Isolation and Durability Verification}
+\label{sec:isolation}
+
+Isolation was verified directly against the database rather than through the application.
+With a populated table containing 23 API keys belonging to 23 distinct organisations, the
+session variable \texttt{app.current\_org\_id} was set to a single organisation and the
+same unqualified query --- \texttt{SELECT count(*) FROM api\_keys}, with no
+\texttt{WHERE} clause --- was issued under two different database roles.
+
+\input{evidence/tab_isolation.tex}
+
+The non-superuser role returned exactly the one row belonging to the selected
+organisation. The policy is therefore correct: an application query that omits its tenant
+filter entirely returns only that tenant's data.
+
+\textbf{The superuser result is the more instructive one, and it is a caveat that must be
+carried into deployment.} PostgreSQL exempts superusers, and roles holding
+\texttt{BYPASSRLS}, from row-level security; \texttt{FORCE ROW LEVEL SECURITY} extends
+enforcement to the table \emph{owner} but not to a superuser. Every tenant table in the
+schema has \texttt{relrowsecurity} and \texttt{relforcerowsecurity} set with an
+\texttt{org\_isolation} policy attached, and that configuration is nonetheless
+\emph{inert} if the application connects as a superuser. Isolation is thus a property of
+the deployment's role grant as much as of the migration, and verifying that the production
+role is neither a superuser nor \texttt{BYPASSRLS}-privileged is a deployment check, not a
+schema one.
+
+This has a direct consequence for the test suite. The project's local Postgres container
+provisions its application role as a superuser, so \texttt{tests/test\_rls.py} cannot
+observe isolation in that environment: two of its three cases fail there, not because the
+policy is wrong but because the role bypasses it. A test that cannot distinguish a correct
+policy from an absent one under its default environment is not providing the assurance it
+appears to, and repairing it --- by provisioning a dedicated non-superuser role for the
+test database --- is carried into Section~\ref{sec:phase4}.
+
+Of the wider suite, 273 of 279 tests pass. Besides the two isolation cases discussed
+above, the remaining four failures are environment-dependent: they exercise ingestion
+against social providers that returned HTTP 403 throughout this work, and report and
+billing paths that expect service credentials absent from the evaluation environment.
+
+Durability was verified by fault injection rather than by argument. The production graph
+--- real topology, real PostgreSQL checkpointer, real \texttt{interrupt\_before} boundary
+--- was run until it paused ahead of the portfolio manager, at which point the compiled
+graph and its connection pool were destroyed outright to simulate a worker restart. A
+fresh pool and graph were then built from nothing and the same thread resumed.
+
+Fifteen nodes executed before the interrupt, accumulating eleven claims. After the
+restart the restored state contained the same eleven claims, and on resume
+\textbf{only the \texttt{portfolio\_manager} node executed}: not one of the twelve
+pre-interrupt analyst, debate, trader or risk nodes ran again, and the run completed with
+a final decision. State was restored, not replayed --- which is the distinction between a
+checkpointer that provides durability and one that merely appears to.
+
+This also establishes that the human-in-the-loop interrupt is durable in the sense the
+product requires: an analyst may leave a paused run and return to it after the worker
+process has been replaced, without the firm paying twice for the same analysis.
+
+One deployment caveat surfaced during this check. The asynchronous PostgreSQL driver
+cannot run on the default Windows event loop, and the runtime's initialisation catches
+that failure and falls back to an in-memory checkpointer. The fallback is logged but not
+fatal, so a developer machine can silently run without durability while appearing to
+function. The production deployment is unaffected, running on Linux, but the failure mode
+argues for making the fallback loud rather than quiet.
+
+% ============================================================================
+\subsection{End-to-End Functional Verification}
+\label{sec:e2e}
+
+Sections~\ref{sec:provenance} to~\ref{sec:isolation} measure the analysis
+pipeline and the guarantees underneath it. None of them establishes that the
+product an analyst actually touches works: a correct graph behind a broken War
+Room is not a research tool. The system is therefore also verified end to end by
+a Playwright suite that drives a real Chromium browser against the running
+Next.js frontend, the FastAPI service, the Arq worker, PostgreSQL and Redis,
+with no component mocked and no call stubbed at the browser boundary. Only the
+language models are replaced, by the same deterministic stubs used in
+Section~\ref{sec:setup}, so that assertions are reproducible rather than subject
+to model sampling.
+
+\input{evidence/tab_e2e.tex}
+
+The configuration in which the suite runs is itself a result. Under the Next.js
+development server, the first client-side navigation into the dynamic
+\texttt{/war-room/[runId]} route waits on a cold route compilation measured at
+26~seconds on the development machine --- comfortably past the suite's
+15~second assertion timeout --- so the run-detail assertions fail for reasons
+that have nothing to do with the system under test. Every figure reported here
+was therefore gathered against a production build, which is what the continuous
+integration workflow executes. A harness whose verdict depends on the build mode
+is measuring the build mode.
+
+\textbf{Running this suite for the present report surfaced four defects in
+shipped code that the 279-case backend suite did not.} Each was invisible from
+the server side, because in each case the API behaved correctly and the failure
+lay in the path between it and the user.
+
+\begin{enumerate}[label=\arabic*.]
+    \item \textbf{The authenticated session endpoint returned HTTP 500 for a
+          class of valid stored users.} \texttt{GET /api/v1/auth/me} declared its
+          \texttt{email} field as Pydantic's \texttt{EmailStr}, so the response
+          model re-validated an address that had already been persisted.
+          Addresses under RFC~6761 special-use top-level domains ---
+          \texttt{.local}, \texttt{.test}, \texttt{.invalid} --- are rejected by
+          the validator, and the rejection surfaced as an unhandled server error
+          rather than a diagnosable client error. Because the frontend resolves
+          organisation context from this endpoint, the entire authenticated
+          interface silently degraded to its signed-out state while every
+          underlying API call continued to succeed. Validating an already-stored
+          value on the way out converts one bad row into an outage on a core
+          endpoint; the field is now a plain string, with validation left where
+          it belongs, on input.
+    \item \textbf{The provenance panel stayed empty for any run that finished
+          quickly.} The War Room polls the claims endpoint every five seconds
+          while a run is in flight, and stops polling when the run reports
+          completion. A run that completes inside one polling interval --- which
+          every stub-mode run does, at roughly two seconds --- therefore leaves
+          the last empty response cached and cancels the refresh that would have
+          replaced it. The Trust panel stayed blank until the analyst reloaded
+          the page, though the run had produced eighteen claims and the API
+          returned all of them on request. This defect sat squarely on the
+          product's headline differentiator: a system whose claim is that every
+          assertion is traceable to evidence was, in its live-watch path, showing
+          no claims at all. The view now refetches once on the transition into a
+          terminal state.
+    \item \textbf{The service worker cached authenticated, tenant-scoped API
+          responses.} The progressive-web-app layer shipped with its framework's
+          default runtime caching, whose final rule applies a network-first
+          strategy with a ten-second timeout to all cross-origin requests ---
+          which, in this deployment topology, is every API call. Responses scoped
+          to one organisation were written into the browser cache and replayed
+          whenever the network was slow. This is worth stating plainly beside
+          Section~\ref{sec:isolation}: row-level security correctly confines a
+          query to one tenant inside the database, and a cache in the browser can
+          still hand a stale organisation-scoped response to a later reader.
+          Isolation is a property of the whole path, not of the migration alone.
+          API routes are now excluded from runtime caching.
+    \item \textbf{The end-to-end authentication bypass was honoured
+          inconsistently.} The routing middleware stands down when the test
+          bypass flag is set, but the client-side authentication context did not
+          consult that flag, so components gating on the identity provider's
+          signed-in state rendered their signed-out branch while API calls
+          authenticated normally through the development token. Both layers now
+          share one predicate.
+\end{enumerate}
+
+Three further defects were in the tests rather than in the system, and are worth
+recording because they bound what the suite was previously proving. One page
+object selected a submit control by accessible name in a container that had since
+acquired a second matching control, so that case had been failing on an ambiguous
+locator rather than on behaviour. One asserted on the bytes of a PDF through a
+response the browser hands to its download manager, which the driver cannot read
+back --- the payload was a valid 5.5~kB PDF throughout, and the assertion now
+re-fetches it through the request context. One required calibration data that the
+fixture never seeds, so it asserted on a panel state that could not occur; the
+fixture creates runs and decisions but no measured outcomes, and closing that gap
+is carried into Section~\ref{sec:phase4}.
+
+One local failure remains open, and is reported rather than suppressed. The
+watchlist creation case passes in isolation and in pairs, and fails
+intermittently inside the full seventeen-case smoke run on the development
+machine, where a full production rebuild precedes every invocation and the
+suite's wall time roughly triples. The underlying behaviour was verified
+independently: the API creates the list, adds the ticker, and returns both on
+read. The failure has not been reproduced on the continuous-integration runner,
+which is the reference environment. It is recorded as an environment-sensitive
+flake pending a run under instrumentation, rather than closed by relaxing the
+assertion.
+
+Finally, what this verification does not establish. The suite exercises one
+browser engine at one desktop viewport; there is no visual-regression baseline,
+no accessibility assertion, and no mobile layout coverage. It is functional, not
+performance, testing: no concurrency or load behaviour is measured. The deployed
+suite is unauthenticated smoke --- it confirms that the production frontend
+serves, that the production API is healthy, and that protected routes and
+endpoints refuse anonymous access, but it does not drive an authenticated journey
+against production. Passing end-to-end tests demonstrate that the paths they
+cover work; they say nothing about the paths they do not.
+
+\subsection{Challenges and Limitations}
+\label{sec:limitations}
+
+\begin{enumerate}[label=\arabic*.]
+    \item \textbf{Predictive skill is not demonstrated.} The system's output was constant
+          across the panel, so no claim about decision quality is supported by this
+          evaluation. This is the principal limitation and the reason
+          Section~\ref{sec:phase4} leads with recalibration.
+    \item \textbf{The trust layer is mis-tuned.} Its two governing constants --- the band
+          thresholds and the bull/bear severity floor --- were chosen a priori and never
+          fitted against outcomes, and Section~\ref{sec:ablation} shows the result is a
+          uniformly suppressed conviction rather than a calibrated one.
+    \item \textbf{Contradiction detection is lexical, not semantic.} Directional lean is
+          computed by counting terms from fixed bullish and bearish word lists. This
+          detects opposing sentiment but cannot recognise a genuine factual contradiction
+          expressed in neutral language, nor distinguish a claim from its negation. An
+          entailment-based detector is the obvious successor.
+    \item \textbf{Corroboration is a bag-of-words proxy.} Two sources count as
+          corroborating when their content word sets overlap above a fixed Jaccard
+          threshold, which rewards shared vocabulary --- including two outlets rewriting
+          the same wire copy --- rather than independent confirmation.
+    \item \textbf{Provenance is structural, not semantic.} The system guarantees that
+          every claim cites at least one evidence span. It does not verify that the cited
+          span entails the claim. The attribution literature of Section~2.2 measures
+          exactly this gap, and closing it would require an entailment check between claim
+          and cited span.
+    \item \textbf{One source channel is synthetic.} Reddit and StockTwits returned HTTP 403
+          throughout, so all 120 social evidence items are labeled stub data. Conclusions
+          about the sentiment analyst are correspondingly weak. The fallback is labeled
+          rather than silent, and the credibility model down-weights stub evidence, but
+          the channel was not exercised on real input.
+    \item \textbf{The correctness criterion is coarse.} A five-day forward return with a
+          three percent HOLD band is a blunt proxy for whether an investment thesis was
+          sound; a thesis with a six-month horizon is not well judged at five days.
+    \item \textbf{The panel is small.} Twenty tickers on a single trade date gives $n=20$
+          per arm. Even had the output varied, differences of the observed size would not
+          support a significance claim. Multiple trade dates and a wider universe are
+          required.
+    \item \textbf{Vector retrieval is unindexed.} As noted in Section~3.2, no
+          approximate-nearest-neighbour index exists over the embedding columns, so
+          lessons retrieval is a sequential scan.
+    \item \textbf{Structured-output failures occur.} One run in eighty failed on a schema
+          validation error from the risk committee node. A 1.25\% node-level failure rate
+          is tolerable for an evaluation and not for production.
+    \item \textbf{Provider drift is a live operational risk.} During this evaluation every
+          model in the cost-tier routing table had been retired by its provider and
+          returned permanent errors, requiring the table to be repointed before any live
+          run could complete. A system depending on hosted models inherits their lifecycle.
+    \item \textbf{Calls to model providers carry no request timeout.} A provider that
+          accepts a request and then stalls blocks the run indefinitely; this was observed
+          once mid-panel and required termination and resumption. A bounded timeout with
+          retry is required before the pipeline can run unattended.
+    \item \textbf{No user study.} Analyst adoption --- proposed in Section~1 as one of the
+          three product metrics --- is not measured. Whether practitioners trust and ship
+          these artifacts is unevaluated.
+\end{enumerate}
+
+% ============================================================================
+% 5. Conclusion
+% ============================================================================
+\newpage
+\section{Conclusion}
+
+Phase~III re-architected the platform around the three properties Phase~II could not
+provide. Against the objectives of Section~1.3:
+
+\begin{enumerate}[label=\arabic*.]
+    \item \textbf{Provenance is structural, not aspirational.} Every claim is bound to at
+          least one evidence span by a schema constraint applied at generation time. Across
+          all evaluated runs, 100\% of claims carried at least one evidence reference, at
+          an average of over 1.6 references per claim. The guarantee is enforced by the
+          type system rather than requested in a prompt.
+    \item \textbf{The analysis is adversarial by construction.} A fixed thirteen-node
+          topology runs four analysts, a bounded bull/bear debate, a trader and a
+          three-member risk committee, producing a rated decision with recorded dissent.
+          Fixing the topology sacrifices routing flexibility for the reproducibility that
+          auditability and controlled ablation both require.
+    \item \textbf{Conviction is corrected rather than reported.} A credibility model over
+          four evidence dimensions and a contradiction detector across three axes feed a
+          confidence band that materially moves the portfolio manager's conviction, and
+          surfaces evidence conflicts that the ablated system never observes.
+    \item \textbf{Execution is durable.} LangGraph on a PostgreSQL checkpointer persists
+          state after every node, so a worker restart resumes rather than restarts, and
+          the human-in-the-loop interrupt before the final decision can span an arbitrary
+          deliberation gap.
+    \item \textbf{Tenancy is enforced by the database.} Row-Level Security policies keyed
+          on \texttt{org\_id}, forced on for table owners and driven by a session variable
+          set once per request, replace the application-level filtering of Phase~II.
+    \item \textbf{The flywheel is closed.} Decisions are scored against outcomes, distilled
+          into embedded lessons, and retrieved into subsequent runs.
+    \item \textbf{Cost is routed and metered} across three tiers with ordered provider
+          fallback and per-run USD accounting.
+\end{enumerate}
+
+The evaluation is deliberately reported as incomplete in one respect. Provenance
+integrity, the cost and latency profile of the debate, and the behaviour of the trust
+layer are all measured on live models and stand as results. Predictive accuracy and
+conviction calibration are \emph{not} established: as Section~\ref{sec:limitations}
+sets out, the evidence corpus used for the ablation was synthetic, so the system had no
+genuine signal to discriminate on and its near-constant HOLD output makes accuracy and
+calibration statistics uninformative. Reporting those numbers as findings would have been
+the easier choice and the wrong one.
+
+\subsection{Future Work (Phase IV)}
+\label{sec:phase4}
+
+Phase~IV has one dominant priority --- completing the evaluation on real ingested evidence
+--- followed by the improvements this phase's measurements motivate.
+
+\input{evidence/tab_phase4_plan.tex}
+
+\newpage
+
+% ============================================================================
+% References
+% ============================================================================
+\settocbibname{References}
+\bibliographystyle{IEEEtran}
+\bibliography{Myreferences}
+
+\end{document}

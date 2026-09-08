@@ -1,0 +1,1116 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config=e2e/playwright.config.ts",
+      "--reporter=list,json",
+      "e2e/specs/smoke.spec.ts",
+      "e2e/specs/compliance.spec.ts",
+      "e2e/specs/navigation.spec.ts",
+      "e2e/specs/home-marketing.spec.ts",
+      "e2e/specs/alerts.spec.ts",
+      "e2e/specs/pricing.spec.ts",
+      "e2e/specs/watchlists.spec.ts",
+      "e2e/specs/settings.spec.ts",
+      "e2e/specs/settings-audit.spec.ts"
+    ],
+    "configFile": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\playwright.config.ts",
+    "rootDir": "C:/Users/gengi/Documents/new-code-fin-agent/frontend/e2e/specs",
+    "failOnFlakyTests": false,
+    "forbidOnly": true,
+    "fullyParallel": false,
+    "globalSetup": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\global-setup.ts",
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/gengi/Documents/new-code-fin-agent/frontend/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Users/gengi/Documents/new-code-fin-agent/frontend/e2e/specs",
+        "testIgnore": [
+          "/deployed-.*\\.spec\\.ts/"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.61.1",
+    "workers": 1,
+    "webServer": {
+      "command": "npm run build && npm run start",
+      "cwd": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend",
+      "url": "http://localhost:3000",
+      "reuseExistingServer": false,
+      "timeout": 180000,
+      "env": {
+        "ACLOCAL_PATH": "C:\\Program Files\\Git\\mingw64\\share\\aclocal;C:\\Program Files\\Git\\usr\\share\\aclocal",
+        "AI_AGENT": "claude-code_2-1-263_agent",
+        "ALLUSERSPROFILE": "C:\\ProgramData",
+        "ANTHROPIC_API_KEY": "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",
+        "APPDATA": "C:\\Users\\gengi\\AppData\\Roaming",
+        "BUILD_TYPE": "SNAPSHOT",
+        "BUNDLED_DEBUGPY_PATH": "c:\\Users\\gengi\\.vscode\\extensions\\ms-python.debugpy-2026.6.0-win32-x64\\bundled\\libs\\debugpy",
+        "CHROME_CRASHPAD_PIPE_NAME": "\\\\.\\pipe\\crashpad_17268_SODYSVYTGLDHULVP",
+        "CI": "true",
+        "CLAUDECODE": "1",
+        "CLAUDE_CODE_BRIDGE_SESSION_ID": "session_01YT1MP5H6RkYFvxJQmkVALu",
+        "CLAUDE_CODE_CHILD_SESSION": "1",
+        "CLAUDE_CODE_ENTRYPOINT": "cli",
+        "CLAUDE_CODE_EXECPATH": "C:\\Users\\gengi\\.local\\bin\\claude.exe",
+        "CLAUDE_CODE_MESSAGING_SOCKET": "\\\\.\\pipe\\LOCAL\\cc-msg-d76050f529d3660863976367379d0364",
+        "CLAUDE_CODE_MESSAGING_TOKEN": "0a4fdc66baf525ffb3db70dd1ea82cb9",
+        "CLAUDE_CODE_SESSION_ID": "099d52ea-16ce-40de-9054-5e055ce1d4b7",
+        "CLAUDE_CODE_SSE_PORT": "44476",
+        "CLAUDE_EFFORT": "medium",
+        "CLAUDE_PID": "23252",
+        "COLOR": "0",
+        "COLORTERM": "truecolor",
+        "COMMONPROGRAMFILES": "C:\\Program Files\\Common Files",
+        "CommonProgramFiles(x86)": "C:\\Program Files (x86)\\Common Files",
+        "CommonProgramW6432": "C:\\Program Files\\Common Files",
+        "COMMON_BUILD_LOC": "C:/Users/gengi/OneDrive/Documents/cds-engage/repos/engage-Gemini/Gemini",
+        "COMPUTERNAME": "LENOVO-X13",
+        "COMSPEC": "C:\\Windows\\system32\\cmd.exe",
+        "CONFIG_SITE": "C:/Program Files/Git/etc/config.site",
+        "COPILOT_DEBUG_NONCE": "2b5c48310fb31b918a2181966b33d639",
+        "COREPACK_ENABLE_AUTO_PIN": "0",
+        "DISPLAY": "needs-to-be-defined",
+        "DriverData": "C:\\Windows\\System32\\Drivers\\DriverData",
+        "E2E_ADMIN_AUTH_TOKEN": "eyJzdWIiOiAiZTQ0NDQ0NDQtNDQ0NC00NDQ0LTg0NDQtNDQ0NDQ0NDQ0NDQ0IiwgIm9yZ19pZCI6ICJlMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCAicm9sZSI6ICJhZG1pbiIsICJlbWFpbCI6ICJhZG1pbkBlMmUuZXhhbXBsZS5jb20ifQ",
+        "E2E_DEV_AUTH_TOKEN": "eyJzdWIiOiAiZTIyMjIyMjItMjIyMi00MjIyLTgyMjItMjIyMjIyMjIyMjIyIiwgIm9yZ19pZCI6ICJlMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCAicm9sZSI6ICJhbmFseXN0IiwgImVtYWlsIjogImFuYWx5c3RAZTJlLmV4YW1wbGUuY29tIn0",
+        "E2E_VIEWER_AUTH_TOKEN": "eyJzdWIiOiAiZTMzMzMzMzMtMzMzMy00MzMzLTgzMzMtMzMzMzMzMzMzMzMzIiwgIm9yZ19pZCI6ICJlMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCAicm9sZSI6ICJ2aWV3ZXIiLCAiZW1haWwiOiAidmlld2VyQGUyZS5leGFtcGxlLmNvbSJ9",
+        "EDITOR": "C:\\Windows\\notepad.exe",
+        "EFC_10908_1592913036": "1",
+        "EFC_10908_4126798990": "1",
+        "env": "localhost",
+        "EXEPATH": "C:\\Program Files\\Git\\bin",
+        "FPS_BROWSER_APP_PROFILE_STRING": "Internet Explorer",
+        "FPS_BROWSER_USER_PROFILE_STRING": "Default",
+        "GIT_ASKPASS": "c:\\Users\\gengi\\AppData\\Roaming\\Code\\User\\globalStorage\\vscode.git\\askpass\\70789581cae28aa7\\askpass.sh",
+        "GIT_EDITOR": "true",
+        "GOPATH": "C:\\Users\\gengi\\go",
+        "GRADLE_HOME": "C:\\gradle-6.9.4",
+        "HERMES_GIT_BASH_PATH": "C:\\Program Files\\Git\\bin\\bash.exe",
+        "HERMES_HOME": "C:\\Users\\gengi\\AppData\\Local\\hermes",
+        "HOME": "C:\\Users\\gengi",
+        "HOMEDRIVE": "C:",
+        "HOMEPATH": "\\Users\\gengi",
+        "HOSTNAME": "lenovo-x13",
+        "INFOPATH": "C:\\Program Files\\Git\\mingw64\\local\\info;C:\\Program Files\\Git\\mingw64\\share\\info;C:\\Program Files\\Git\\usr\\local\\info;C:\\Program Files\\Git\\usr\\share\\info;C:\\Program Files\\Git\\usr\\info;C:\\Program Files\\Git\\share\\info",
+        "INIT_CWD": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend",
+        "JAVA_HOME": "C:\\Program Files\\Java\\jdk1.8.0_202",
+        "JAVA_TOOL_OPTIONS": "-Dfile.encoding=UTF-8",
+        "LANG": "en_US.UTF-8",
+        "LOCALAPPDATA": "C:\\Users\\gengi\\AppData\\Local",
+        "LOGONSERVER": "\\\\LENOVO-X13",
+        "MANPATH": "C:\\Program Files\\Git\\mingw64\\local\\man;C:\\Program Files\\Git\\mingw64\\share\\man;C:\\Program Files\\Git\\usr\\local\\man;C:\\Program Files\\Git\\usr\\share\\man;C:\\Program Files\\Git\\usr\\man;C:\\Program Files\\Git\\share\\man",
+        "MAVEN_HOME": "C:\\apache-maven-3.9.11",
+        "MINGW_CHOST": "x86_64-w64-mingw32",
+        "MINGW_PACKAGE_PREFIX": "mingw-w64-x86_64",
+        "MINGW_PREFIX": "C:/Program Files/Git/mingw64",
+        "MSYSTEM": "MINGW64",
+        "MSYSTEM_CARCH": "x86_64",
+        "MSYSTEM_CHOST": "x86_64-w64-mingw32",
+        "MSYSTEM_PREFIX": "C:/Program Files/Git/mingw64",
+        "NEXT_PUBLIC_API_URL": "http://localhost:8000",
+        "NEXT_PUBLIC_DEV_AUTH_TOKEN": "eyJzdWIiOiAiZTIyMjIyMjItMjIyMi00MjIyLTgyMjItMjIyMjIyMjIyMjIyIiwgIm9yZ19pZCI6ICJlMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLCAicm9sZSI6ICJhbmFseXN0IiwgImVtYWlsIjogImFuYWx5c3RAZTJlLmV4YW1wbGUuY29tIn0",
+        "NODE": "C:\\Program Files\\nodejs\\node.exe",
+        "NoDefaultCurrentDirectoryInExePath": "1",
+        "npm_command": "exec",
+        "npm_config_cache": "C:\\Users\\gengi\\AppData\\Local\\npm-cache",
+        "npm_config_globalconfig": "C:\\home\\gengirish\\.npm-global\\etc\\npmrc",
+        "npm_config_global_prefix": "C:\\home\\gengirish\\.npm-global",
+        "npm_config_init_module": "C:\\Users\\gengi\\.npm-init.js",
+        "npm_config_local_prefix": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend",
+        "npm_config_node_gyp": "C:\\Program Files\\nodejs\\node_modules\\npm\\node_modules\\node-gyp\\bin\\node-gyp.js",
+        "npm_config_noproxy": "",
+        "npm_config_npm_version": "10.9.3",
+        "npm_config_prefix": "C:\\home\\gengirish\\.npm-global",
+        "npm_config_userconfig": "C:\\Users\\gengi\\.npmrc",
+        "npm_config_user_agent": "npm/10.9.3 node/v22.19.0 win32 x64 workspaces/false",
+        "npm_execpath": "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+        "npm_lifecycle_event": "npx",
+        "npm_lifecycle_script": "playwright",
+        "npm_node_execpath": "C:\\Program Files\\nodejs\\node.exe",
+        "npm_package_engines_node": ">=20",
+        "npm_package_json": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\package.json",
+        "npm_package_name": "quorum-frontend",
+        "npm_package_version": "0.1.0",
+        "NUMBER_OF_PROCESSORS": "8",
+        "OneDrive": "C:\\Users\\gengi\\OneDrive",
+        "OneDriveConsumer": "C:\\Users\\gengi\\OneDrive",
+        "ORIGINAL_PATH": "C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\gengi\\bin;C:\\Users\\gengi\\AppData\\Roaming\\Code\\User\\globalStorage\\github.copilot-chat\\debugCommand;C:\\Users\\gengi\\AppData\\Roaming\\Code\\User\\globalStorage\\github.copilot-chat\\copilotCli;C:\\Program Files\\Microsoft\\jdk-17.0.19.10-hotspot\\bin;C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\java8path;C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\Git\\cmd;C:\\Program Files\\TortoiseGit\\bin;C:\\Program Files\\nodejs;C:\\Program Files\\Microsoft\\jdk-17.0.19.10-hotspot\\bin;%MAVEN_HOME%\\bin;C:\\Program Files\\RedHat\\Podman;C:\\python;C:\\python\\Scripts;C:\\Program Files (x86)\\VMware\\VMware Workstation;C:\\Program Files\\GitHub CLI;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Go\\bin;C:\\Program Files\\cursor\\resources\\app\\bin;C:\\Users\\gengi\\AppData\\Local\\hermes\\hermes-agent\\venv\\Scripts;C:\\Users\\gengi\\AppData\\Local\\hermes\\bin;C:\\Users\\gengi\\Downloads\\twilio-cli-6.2.4\\bin;C:\\Users\\gengi\\Downloads\\twilio-cli-6.2.4;C:\\Users\\gengi\\.local\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\gengi\\AppData\\Local\\Programs\\Python\\Python310;C:\\python\\Scripts;C:\\python;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\gengi\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\gengi\\AppData\\Roaming\\npm;C:\\apache-maven-3.9.11\\bin;C:\\Program Files\\Java\\jdk1.8.0_202\\bin;C:\\gradle-6.9.4\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Ollama;C:\\Users\\gengi\\AppData\\Local\\Programs\\Antigravity\\bin;C:\\Program Files (x86)\\VMware\\VMware Workstation\\bin;C:\\Users\\gengi\\AppData\\Local\\Google\\Cloud SDK\\google-cloud-sdk\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\MiKTeX\\miktex\\bin\\x64;C:\\Users\\gengi\\.fly\\bin;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\rhysd.actionlint_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\\Program Files\\cursor;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BurntSushi.ripgrep.MSVC_Microsoft.Winget.Source_8wekyb3d8bbwe\\ripgrep-15.1.0-x86_64-pc-windows-msvc;C:\\Users\\gengi\\go\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Antigravity IDE\\bin;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Kiro\\bin;C:\\home\\gengirish\\.npm-global;C:\\Users\\gengi\\.vscode\\extensions\\ms-python.debugpy-2026.6.0-win32-x64\\bundled\\scripts\\noConfigScripts",
+        "ORIGINAL_TEMP": "C:/Users/gengi/AppData/Local/Temp",
+        "ORIGINAL_TMP": "C:/Users/gengi/AppData/Local/Temp",
+        "OS": "Windows_NT",
+        "PATH": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\node_modules\\.bin;C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\node_modules\\.bin;C:\\Users\\gengi\\Documents\\new-code-fin-agent\\node_modules\\.bin;C:\\Users\\gengi\\Documents\\node_modules\\.bin;C:\\Users\\gengi\\node_modules\\.bin;C:\\Users\\node_modules\\.bin;C:\\node_modules\\.bin;C:\\Program Files\\nodejs\\node_modules\\npm\\node_modules\\@npmcli\\run-script\\lib\\node-gyp-bin;C:\\Users\\gengi\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\local\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Program Files\\Git\\mingw64\\bin;C:\\Program Files\\Git\\usr\\bin;C:\\Users\\gengi\\bin;C:\\Users\\gengi\\AppData\\Roaming\\Code\\User\\globalStorage\\github.copilot-chat\\debugCommand;C:\\Users\\gengi\\AppData\\Roaming\\Code\\User\\globalStorage\\github.copilot-chat\\copilotCli;C:\\Program Files\\Microsoft\\jdk-17.0.19.10-hotspot\\bin;C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\java8path;C:\\Program Files (x86)\\Common Files\\Oracle\\Java\\javapath;C:\\Windows\\system32;C:\\Windows;C:\\Windows\\System32\\Wbem;C:\\Windows\\System32\\WindowsPowerShell\\v1.0;C:\\Windows\\System32\\OpenSSH;C:\\Program Files\\Git\\cmd;C:\\Program Files\\TortoiseGit\\bin;C:\\Program Files\\nodejs;C:\\Program Files\\Microsoft\\jdk-17.0.19.10-hotspot\\bin;%MAVEN_HOME%\\bin;C:\\Program Files\\RedHat\\Podman;C:\\python;C:\\python\\Scripts;C:\\Program Files (x86)\\VMware\\VMware Workstation;C:\\Program Files\\GitHub CLI;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\Go\\bin;C:\\Program Files\\cursor\\resources\\app\\bin;C:\\Users\\gengi\\AppData\\Local\\hermes\\hermes-agent\\venv\\Scripts;C:\\Users\\gengi\\AppData\\Local\\hermes\\bin;C:\\Users\\gengi\\Downloads\\twilio-cli-6.2.4\\bin;C:\\Users\\gengi\\Downloads\\twilio-cli-6.2.4;C:\\Users\\gengi\\.local\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Python\\Python310\\Scripts;C:\\Users\\gengi\\AppData\\Local\\Programs\\Python\\Python310;C:\\python\\Scripts;C:\\python;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\gengi\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\gengi\\AppData\\Roaming\\npm;C:\\apache-maven-3.9.11\\bin;C:\\Program Files\\Java\\jdk1.8.0_202\\bin;C:\\gradle-6.9.4\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Ollama;C:\\Users\\gengi\\AppData\\Local\\Programs\\Antigravity\\bin;C:\\Program Files (x86)\\VMware\\VMware Workstation\\bin;C:\\Users\\gengi\\AppData\\Local\\Google\\Cloud SDK\\google-cloud-sdk\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\MiKTeX\\miktex\\bin\\x64;C:\\Users\\gengi\\.fly\\bin;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\rhysd.actionlint_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\\Program Files\\cursor;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BurntSushi.ripgrep.MSVC_Microsoft.Winget.Source_8wekyb3d8bbwe\\ripgrep-15.1.0-x86_64-pc-windows-msvc;C:\\Users\\gengi\\go\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Antigravity IDE\\bin;C:\\Users\\gengi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1.1-full_build\\bin;C:\\Users\\gengi\\AppData\\Local\\Programs\\Kiro\\bin;C:\\home\\gengirish\\.npm-global;C:\\Users\\gengi\\.vscode\\extensions\\ms-python.debugpy-2026.6.0-win32-x64\\bundled\\scripts\\noConfigScripts;C:\\Program Files\\Git\\usr\\bin\\vendor_perl;C:\\Program Files\\Git\\usr\\bin\\core_perl",
+        "PATHEXT": ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
+        "PKG_CONFIG_PATH": "C:\\Program Files\\Git\\mingw64\\lib\\pkgconfig;C:\\Program Files\\Git\\mingw64\\share\\pkgconfig",
+        "PKG_CONFIG_SYSTEM_INCLUDE_PATH": "C:/Program Files/Git/mingw64/include",
+        "PKG_CONFIG_SYSTEM_LIBRARY_PATH": "C:/Program Files/Git/mingw64/lib",
+        "PLAYWRIGHT_JSON_OUTPUT_NAME": "C:/Users/gengi/Documents/new-code-fin-agent/docs/phase3/evidence/e2e/local-smoke.json",
+        "PLINK_PROTOCOL": "ssh",
+        "PROCESSOR_ARCHITECTURE": "AMD64",
+        "PROCESSOR_IDENTIFIER": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",
+        "PROCESSOR_LEVEL": "6",
+        "PROCESSOR_REVISION": "8e0c",
+        "ProgramData": "C:\\ProgramData",
+        "PROGRAMFILES": "C:\\Program Files",
+        "ProgramFiles(x86)": "C:\\Program Files (x86)",
+        "ProgramW6432": "C:\\Program Files",
+        "PROMPT": "$P$G",
+        "PSModulePath": "C:\\Users\\gengi\\Documents\\WindowsPowerShell\\Modules;C:\\Users\\gengi\\AppData\\Local\\Google\\Cloud SDK\\google-cloud-sdk\\platform\\PowerShell",
+        "PUBLIC": "C:\\Users\\Public",
+        "PWD": "C:/Users/gengi/Documents/new-code-fin-agent/frontend",
+        "PYDEVD_DISABLE_FILE_VALIDATION": "1",
+        "PYTHONSTARTUP": "c:\\Users\\gengi\\AppData\\Roaming\\Code\\User\\workspaceStorage\\717cc3e745bde901c63ecac06f40a6da\\ms-python.python\\pythonrc.py",
+        "PYTHON_BASIC_REPL": "1",
+        "SESSIONNAME": "Console",
+        "SHELL": "C:\\Program Files\\Git\\usr\\bin\\bash.exe",
+        "SHLVL": "3",
+        "SSH_ASKPASS": "C:/Program Files/Git/mingw64/bin/git-askpass.exe",
+        "SYSTEMDRIVE": "C:",
+        "SYSTEMROOT": "C:\\Windows",
+        "TEMP": "C:\\Users\\gengi\\AppData\\Local\\Temp",
+        "TERM": "xterm-256color",
+        "TERM_PROGRAM": "vscode",
+        "TERM_PROGRAM_VERSION": "1.136.1",
+        "TMP": "C:\\Users\\gengi\\AppData\\Local\\Temp",
+        "TMPDIR": "C:\\Users\\gengi\\AppData\\Local\\Temp",
+        "USERDOMAIN": "LENOVO-X13",
+        "USERDOMAIN_ROAMINGPROFILE": "LENOVO-X13",
+        "USERNAME": "gengi",
+        "USERPROFILE": "C:\\Users\\gengi",
+        "VSCODE_DEBUGPY_ADAPTER_ENDPOINTS": "c:\\Users\\gengi\\.vscode\\extensions\\ms-python.debugpy-2026.6.0-win32-x64\\.noConfigDebugAdapterEndpoints\\endpoint-ffba4a3a5b3fe9f2.txt",
+        "VSCODE_GIT_ASKPASS_EXTRA_ARGS": "",
+        "VSCODE_GIT_ASKPASS_MAIN": "c:\\Users\\gengi\\AppData\\Roaming\\Code\\User\\globalStorage\\vscode.git\\askpass\\70789581cae28aa7\\askpass-main.js",
+        "VSCODE_GIT_ASKPASS_NODE": "C:\\Users\\gengi\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+        "VSCODE_GIT_IPC_HANDLE": "\\\\.\\pipe\\vscode-git-18a495d6fa-sock",
+        "VSCODE_PYTHON_AUTOACTIVATE_GUARD": "1",
+        "WINDIR": "C:\\Windows",
+        "ZES_ENABLE_SYSMAN": "1",
+        "_": "C:/Program Files/nodejs/node.exe",
+        "__COMPAT_LAYER": "DetectorsAppHealth",
+        "__PSLockDownPolicy": "0",
+        "NEXT_PUBLIC_E2E_BYPASS_CLERK": "1"
+      }
+    }
+  },
+  "suites": [
+    {
+      "title": "alerts.spec.ts",
+      "file": "alerts.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Alerts",
+          "file": "alerts.spec.ts",
+          "line": 5,
+          "column": 6,
+          "specs": [
+            {
+              "title": "shows empty state with watchlist CTA",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3765,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:30:11.442Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "ace1c4120cace0e80d20-449f7046e015a1161d4c",
+              "file": "alerts.spec.ts",
+              "line": 6,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "compliance.spec.ts",
+      "file": "compliance.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Compliance disclaimers",
+          "file": "compliance.spec.ts",
+          "line": 5,
+          "column": 6,
+          "specs": [
+            {
+              "title": "sidebar disclaimer visible on home",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4047,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:30:16.231Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8235b007d48aa1a16924-b80404e75960d4ba3847",
+              "file": "compliance.spec.ts",
+              "line": 6,
+              "column": 7
+            },
+            {
+              "title": "sidebar disclaimer visible on war room",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2390,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:30:20.330Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8235b007d48aa1a16924-6db6861effc1d7d6092d",
+              "file": "compliance.spec.ts",
+              "line": 12,
+              "column": 7
+            },
+            {
+              "title": "sidebar disclaimer visible on settings",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3390,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:30:22.784Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8235b007d48aa1a16924-260f571c95ff04200b75",
+              "file": "compliance.spec.ts",
+              "line": 18,
+              "column": 7
+            },
+            {
+              "title": "sidebar disclaimer visible on watchlists and alerts",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5178,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:30:26.226Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8235b007d48aa1a16924-7c65b236c043e9a5a8cd",
+              "file": "compliance.spec.ts",
+              "line": 24,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "home-marketing.spec.ts",
+      "file": "home-marketing.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Home marketing",
+          "file": "home-marketing.spec.ts",
+          "line": 5,
+          "column": 6,
+          "specs": [
+            {
+              "title": "hero CTAs link to war room and journal",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6297,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:30:31.471Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e15ea021edc21840a4ce-815e3cb583e9ea9362bd",
+              "file": "home-marketing.spec.ts",
+              "line": 6,
+              "column": 7
+            },
+            {
+              "title": "product pillars describe provenance, debate, and audit",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2552,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:30:37.817Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e15ea021edc21840a4ce-b41431039f78f22d3e85",
+              "file": "home-marketing.spec.ts",
+              "line": 23,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "navigation.spec.ts",
+      "file": "navigation.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Navigation",
+          "file": "navigation.spec.ts",
+          "line": 6,
+          "column": 6,
+          "specs": [
+            {
+              "title": "sidebar links resolve for all product routes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 21518,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: 'War Room' })\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'War Room' })\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: 'War Room' })\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'War Room' })\u001b[22m\n\n    at C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\specs\\navigation.spec.ts:14:72",
+                        "location": {
+                          "file": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\specs\\navigation.spec.ts",
+                          "column": 72,
+                          "line": 14
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 12 |\u001b[39m       \u001b[36mawait\u001b[39m navigateViaSidebar(page\u001b[33m,\u001b[39m route\u001b[33m.\u001b[39mlabel)\u001b[33m;\u001b[39m\n \u001b[90m 13 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page)\u001b[33m.\u001b[39mtoHaveURL(\u001b[36mnew\u001b[39m \u001b[33mRegExp\u001b[39m(\u001b[32m`${route.path.replace(\"/\", \"\\\\/\")}$`\u001b[39m))\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 14 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mgetByRole(\u001b[32m\"heading\"\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m route\u001b[33m.\u001b[39mheading }))\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                        \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 15 |\u001b[39m     }\n \u001b[90m 16 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 17 |\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\specs\\navigation.spec.ts",
+                            "column": 72,
+                            "line": 14
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: 'War Room' })\nExpected: visible\nTimeout: 15000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 15000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'War Room' })\u001b[22m\n\n\n  12 |       await navigateViaSidebar(page, route.label);\n  13 |       await expect(page).toHaveURL(new RegExp(`${route.path.replace(\"/\", \"\\\\/\")}$`));\n> 14 |       await expect(page.getByRole(\"heading\", { name: route.heading })).toBeVisible();\n     |                                                                        ^\n  15 |     }\n  16 |   });\n  17 |\n    at C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\specs\\navigation.spec.ts:14:72"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:30:40.426Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\test-results\\navigation-Navigation-side-276ef-olve-for-all-product-routes-chromium\\test-failed-1.png"
+                        },
+                        {
+                          "name": "video",
+                          "contentType": "video/webm",
+                          "path": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\test-results\\navigation-Navigation-side-276ef-olve-for-all-product-routes-chromium\\video.webm"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\test-results\\navigation-Navigation-side-276ef-olve-for-all-product-routes-chromium\\error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\specs\\navigation.spec.ts",
+                        "column": 72,
+                        "line": 14
+                      }
+                    },
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 11216,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-09-08T07:31:04.209Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\test-results\\navigation-Navigation-side-276ef-olve-for-all-product-routes-chromium-retry1\\trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "flaky"
+                }
+              ],
+              "id": "5d2868f7d23420c27cca-f6ab4d65e38b25f6a056",
+              "file": "navigation.spec.ts",
+              "line": 7,
+              "column": 7
+            },
+            {
+              "title": "pricing is reachable without auth gate",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2334,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:31:17.224Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5d2868f7d23420c27cca-56b354e1c8926427b2e3",
+              "file": "navigation.spec.ts",
+              "line": 18,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "pricing.spec.ts",
+      "file": "pricing.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Pricing",
+          "file": "pricing.spec.ts",
+          "line": 5,
+          "column": 6,
+          "specs": [
+            {
+              "title": "displays tier cards and upgrade CTA",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2327,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:31:19.623Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "727e3f52dedb009881fb-e6e62f88dea0626247ba",
+              "file": "pricing.spec.ts",
+              "line": 6,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "settings-audit.spec.ts",
+      "file": "settings-audit.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Settings audit trail",
+          "file": "settings-audit.spec.ts",
+          "line": 6,
+          "column": 6,
+          "specs": [
+            {
+              "title": "analyst cannot access admin audit log API",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 560,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:31:22.032Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e72186241e3794cdcb0f-107e53b3383684e4c070",
+              "file": "settings-audit.spec.ts",
+              "line": 7,
+              "column": 7
+            },
+            {
+              "title": "admin can list audit log entries",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 331,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:31:22.644Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "e72186241e3794cdcb0f-188ba10c741feaf2399c",
+              "file": "settings-audit.spec.ts",
+              "line": 21,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "settings.spec.ts",
+      "file": "settings.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Settings",
+          "file": "settings.spec.ts",
+          "line": 5,
+          "column": 6,
+          "specs": [
+            {
+              "title": "loads org context from dev auth token",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2883,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:31:23.029Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "d877ffdf71ec720167ae-6dab3abf76c7b636df00",
+              "file": "settings.spec.ts",
+              "line": 6,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "smoke.spec.ts",
+      "file": "smoke.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Smoke",
+          "file": "smoke.spec.ts",
+          "line": 6,
+          "column": 6,
+          "specs": [
+            {
+              "title": "landing page shows hero and healthy API",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2682,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:31:25.975Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "4219922fea2e2bd3c691-97fb9e8f9a7da232dd9d",
+              "file": "smoke.spec.ts",
+              "line": 7,
+              "column": 7
+            },
+            {
+              "title": "sidebar navigation links resolve",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3930,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:31:28.701Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "4219922fea2e2bd3c691-a51ec569ce1f62f40aca",
+              "file": "smoke.spec.ts",
+              "line": 20,
+              "column": 7
+            },
+            {
+              "title": "war room form starts a run and navigates to run detail",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4332,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:31:32.680Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "4219922fea2e2bd3c691-80485b50e3923df04183",
+              "file": "smoke.spec.ts",
+              "line": 38,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "watchlists.spec.ts",
+      "file": "watchlists.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Watchlists",
+          "file": "watchlists.spec.ts",
+          "line": 5,
+          "column": 6,
+          "specs": [
+            {
+              "title": "create watchlist and add ticker",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "timedOut",
+                      "duration": 138132,
+                      "error": {
+                        "message": "\u001b[31mTest timeout of 120000ms exceeded.\u001b[39m",
+                        "stack": "\u001b[31mTest timeout of 120000ms exceeded.\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "message": "\u001b[31mTest timeout of 120000ms exceeded.\u001b[39m"
+                        },
+                        {
+                          "location": {
+                            "file": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\pages\\watchlists.page.ts",
+                            "column": 62,
+                            "line": 31
+                          },
+                          "message": "Error: locator.waitFor: Test timeout of 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('heading', { name: 'E2E 1788852697395', level: 2 }) to be visible\u001b[22m\n\n\n   at ..\\pages\\watchlists.page.ts:31\n\n  29 |     // watchlists query refetches. Wait for that switch, otherwise a following\n  30 |     // addTicker() types into the previous list's form mid-transition.\n> 31 |     await this.page.getByRole(\"heading\", { name, level: 2 }).waitFor();\n     |                                                              ^\n  32 |     await this.tickerInput.waitFor({ state: \"visible\" });\n  33 |   }\n  34 |\n    at WatchlistsPage.createWatchlist (C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\pages\\watchlists.page.ts:31:62)\n    at C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\specs\\watchlists.spec.ts:13:5"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-09-08T07:31:37.073Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\test-results\\watchlists-Watchlists-create-watchlist-and-add-ticker-chromium\\test-failed-1.png"
+                        },
+                        {
+                          "name": "video",
+                          "contentType": "video/webm",
+                          "path": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\test-results\\watchlists-Watchlists-create-watchlist-and-add-ticker-chromium\\video.webm"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\test-results\\watchlists-Watchlists-create-watchlist-and-add-ticker-chromium\\error-context.md"
+                        }
+                      ]
+                    },
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "timedOut",
+                      "duration": 138040,
+                      "error": {
+                        "message": "\u001b[31mTest timeout of 120000ms exceeded.\u001b[39m",
+                        "stack": "\u001b[31mTest timeout of 120000ms exceeded.\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "message": "\u001b[31mTest timeout of 120000ms exceeded.\u001b[39m"
+                        },
+                        {
+                          "location": {
+                            "file": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\pages\\watchlists.page.ts",
+                            "column": 62,
+                            "line": 31
+                          },
+                          "message": "Error: locator.waitFor: Test timeout of 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('heading', { name: 'E2E 1788852838340', level: 2 }) to be visible\u001b[22m\n\n\n   at ..\\pages\\watchlists.page.ts:31\n\n  29 |     // watchlists query refetches. Wait for that switch, otherwise a following\n  30 |     // addTicker() types into the previous list's form mid-transition.\n> 31 |     await this.page.getByRole(\"heading\", { name, level: 2 }).waitFor();\n     |                                                              ^\n  32 |     await this.tickerInput.waitFor({ state: \"visible\" });\n  33 |   }\n  34 |\n    at WatchlistsPage.createWatchlist (C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\pages\\watchlists.page.ts:31:62)\n    at C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\e2e\\specs\\watchlists.spec.ts:13:5"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-09-08T07:33:57.589Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\test-results\\watchlists-Watchlists-create-watchlist-and-add-ticker-chromium-retry1\\test-failed-1.png"
+                        },
+                        {
+                          "name": "video",
+                          "contentType": "video/webm",
+                          "path": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\test-results\\watchlists-Watchlists-create-watchlist-and-add-ticker-chromium-retry1\\video.webm"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\test-results\\watchlists-Watchlists-create-watchlist-and-add-ticker-chromium-retry1\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\gengi\\Documents\\new-code-fin-agent\\frontend\\test-results\\watchlists-Watchlists-create-watchlist-and-add-ticker-chromium-retry1\\trace.zip"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "2bb3f562fa569dfb3bc6-e81aebe0bf2b320f629a",
+              "file": "watchlists.spec.ts",
+              "line": 6,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-09-08T07:28:20.985Z",
+    "duration": 476984.50200000004,
+    "expected": 15,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 1
+  }
+}

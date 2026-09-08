@@ -1,0 +1,21 @@
+\begin{table}[h!]
+    \centering
+    \caption{Proposed Phase~IV plan of action. Priority 1 is a precondition for
+    reporting any predictive or calibration result.}
+    \label{tab:phase4_plan}
+    \small
+    \begin{tabular}{clp{7.8cm}}
+        \toprule
+        \textbf{Wk} & \textbf{Workstream} & \textbf{Deliverable} \\
+        \midrule
+        1--2 & Real evidence corpus & Ingest the full panel from Yahoo, SEC EDGAR, news and social into per-ticker evidence sets; report coverage per source and rerun the ablation against it. \\
+        3--4 & Accuracy \& calibration & Re-establish Section~4.2 and~4.3 on real evidence; widen the panel and add multiple trade dates so $n$ supports a significance claim. \\
+        5 & Recalibrate Eq.~\ref{eq:conviction} & Fit $\beta$ and $\lambda$ against realised outcomes instead of the a-priori constants, and report reliability before and after. \\
+        6 & Semantic contradictions & Replace the lexical lean heuristic with an entailment-based detector; measure agreement with human-labelled conflicts. \\
+        7 & Vector index & Add an IVFFlat/HNSW index under \texttt{vector\_cosine\_ops} on the evidence and lessons embeddings; benchmark retrieval latency against corpus size. \\
+        8 & Flywheel efficacy & With accumulated decision history, measure whether lesson retrieval improves subsequent decision quality --- the longitudinal claim Phase~III could not test. \\
+        9 & Robustness & Drive the structured-output failure rate below the observed level via retry and schema relaxation; add provider-retirement monitoring to the tier router. \\
+        10--12 & Write-up \& defence & Phase~IV report, reproducibility package, and final demonstration. \\
+        \bottomrule
+    \end{tabular}
+\end{table}

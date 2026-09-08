@@ -1,0 +1,15 @@
+\begin{table}[h!]
+    \centering
+    \caption{LLM cost-tier routing. Each tier falls back down an ordered provider list when an API key is absent; rates are USD per 1M input/output tokens.}
+    \label{tab:llm_tiers}
+    \small
+    \begin{tabular}{lclcc}
+        \toprule
+        \textbf{Tier} & \textbf{Nodes} & \textbf{Primary route} & \textbf{Fallbacks} & \textbf{USD/1M in/out} \\
+        \midrule
+        fast & 4 & nim/openai/gpt-oss-20b & anthropic & 0.000/0.000 \\
+        standard & 6 & anthropic/claude-haiku-4-5 & nim & 1.000/5.000 \\
+        premium & 1 & anthropic/claude-sonnet-5 & anthropic & 2.000/10.000 \\
+        \bottomrule
+    \end{tabular}
+\end{table}

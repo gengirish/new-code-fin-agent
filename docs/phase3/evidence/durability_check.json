@@ -1,0 +1,17 @@
+{
+  "thread_id": "durability-c39c6872-2a3c-47ae-98f9-265c8f96b290",
+  "nodes_before_interrupt": 15,
+  "interrupted_before": [
+    "portfolio_manager"
+  ],
+  "claims_at_interrupt": 11,
+  "claims_after_restart": 11,
+  "state_survived_restart": true,
+  "nodes_after_resume": [
+    "portfolio_manager"
+  ],
+  "pre_interrupt_nodes_replayed": [],
+  "no_work_replayed": true,
+  "completed_after_resume": true,
+  "passed": true
+}

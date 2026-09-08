@@ -1,0 +1,324 @@
+[
+  {
+    "id": "gs-yahoo_finance-000",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:quote:GS",
+    "content": "GS last price 1038.61 USD.",
+    "span": "Yahoo Finance quote \u00b7 NYSE \u00b7 USD",
+    "metadata": {
+      "ticker": "GS",
+      "price": 1038.61,
+      "previous_close": 1037.93,
+      "open": null,
+      "day_high": 1041.195,
+      "day_low": 1024.63,
+      "volume": 1428326,
+      "pe_ratio": null,
+      "eps": null,
+      "market_cap": null,
+      "dividend_yield": null,
+      "beta": null,
+      "fifty_two_week_high": 1153.99,
+      "fifty_two_week_low": 733.57,
+      "currency": "USD",
+      "exchange": "NYSE",
+      "short_name": "Goldman Sachs Group, Inc. (The)",
+      "sector": null,
+      "industry": null,
+      "retrieved_at": "2026-09-08T01:18:47.862866+00:00"
+    }
+  },
+  {
+    "id": "gs-yahoo_finance-001",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:GS:2026-08-31",
+    "content": "GS daily OHLCV 2026-08-31: O=1032.5999755859375 H=1032.5999755859375 L=1022.6199951171875 C=1025.9000244140625 V=1359800.",
+    "span": "Yahoo Finance daily \u00b7 2026-08-31",
+    "metadata": {
+      "ticker": "GS",
+      "date": "2026-08-31",
+      "open": 1032.5999755859375,
+      "high": 1032.5999755859375,
+      "low": 1022.6199951171875,
+      "close": 1025.9000244140625,
+      "price": 1025.9000244140625,
+      "volume": 1359800,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:47.862866+00:00"
+    }
+  },
+  {
+    "id": "gs-yahoo_finance-002",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:GS:2026-09-01",
+    "content": "GS daily OHLCV 2026-09-01: O=1004.719970703125 H=1031.1199951171875 L=996.969970703125 C=1002.5599975585938 V=1845600.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-01",
+    "metadata": {
+      "ticker": "GS",
+      "date": "2026-09-01",
+      "open": 1004.719970703125,
+      "high": 1031.1199951171875,
+      "low": 996.969970703125,
+      "close": 1002.5599975585938,
+      "price": 1002.5599975585938,
+      "volume": 1845600,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:47.862866+00:00"
+    }
+  },
+  {
+    "id": "gs-yahoo_finance-003",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:GS:2026-09-02",
+    "content": "GS daily OHLCV 2026-09-02: O=1009.739990234375 H=1021.8400268554688 L=998.0 C=1004.4199829101562 V=2193300.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-02",
+    "metadata": {
+      "ticker": "GS",
+      "date": "2026-09-02",
+      "open": 1009.739990234375,
+      "high": 1021.8400268554688,
+      "low": 998.0,
+      "close": 1004.4199829101562,
+      "price": 1004.4199829101562,
+      "volume": 2193300,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:47.862866+00:00"
+    }
+  },
+  {
+    "id": "gs-yahoo_finance-004",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:GS:2026-09-03",
+    "content": "GS daily OHLCV 2026-09-03: O=1013.5 H=1039.8299560546875 L=1012.5 C=1037.9300537109375 V=1675400.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-03",
+    "metadata": {
+      "ticker": "GS",
+      "date": "2026-09-03",
+      "open": 1013.5,
+      "high": 1039.8299560546875,
+      "low": 1012.5,
+      "close": 1037.9300537109375,
+      "price": 1037.9300537109375,
+      "volume": 1675400,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:47.862866+00:00"
+    }
+  },
+  {
+    "id": "gs-yahoo_finance-005",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:GS:2026-09-04",
+    "content": "GS daily OHLCV 2026-09-04: O=1031.0899658203125 H=1041.199951171875 L=1024.6300048828125 C=1038.6099853515625 V=1429000.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-04",
+    "metadata": {
+      "ticker": "GS",
+      "date": "2026-09-04",
+      "open": 1031.0899658203125,
+      "high": 1041.199951171875,
+      "low": 1024.6300048828125,
+      "close": 1038.6099853515625,
+      "price": 1038.6099853515625,
+      "volume": 1429000,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:47.862866+00:00"
+    }
+  },
+  {
+    "id": "gs-sec_edgar-000",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:450-24-981450:8-K",
+    "content": "[STUB] GS 8-K filed 2024-03-15. Accession 450-24-981450. Synthetic filing snippet for Phase 2 development.",
+    "span": "8-K \u00b7 filed 2024-03-15 \u00b7 accession 450-24-981450 \u00b7 STUB",
+    "metadata": {
+      "ticker": "GS",
+      "cik": "0001881450",
+      "form_type": "8-K",
+      "filing_date": "2024-03-15",
+      "accession_number": "450-24-981450",
+      "primary_document": "gs-8-k.htm",
+      "stub": true,
+      "stub_reason": "no_filings_in_window",
+      "retrieved_at": "2026-09-08T01:18:47.388737+00:00"
+    }
+  },
+  {
+    "id": "gs-news-000",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:GS:f057af39-8f5a-303a-aa9a-96f6326bb101",
+    "content": "Goldman Sachs (GS) Partner: AI Risks Leaving the Next Generation of Bankers Unable to Think for Themselves. CNBC reported that Chris Churchman, The Goldman Sachs Group, Inc. (NYSE:GS) partner who leads the bank\u2019s Marquee digital platform for institutional clients, warned that AI\u2019s spread across Wall Street risks eroding the reasoning skills of the next generation of bankers. Churchman said on Goldman\u2019s internal \u201cExchanges\u201d podcast, \u201cThere\u2019s a huge danger here that in the [\u2026]",
+    "span": "Yahoo! Finance: GS News \u00b7 2026-09-06T22:41:14Z",
+    "metadata": {
+      "ticker": "GS",
+      "title": "Goldman Sachs (GS) Partner: AI Risks Leaving the Next Generation of Bankers Unable to Think for Themselves",
+      "url": "https://finance.yahoo.com/technology/ai/articles/goldman-sachs-gs-partner-ai-224114353.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: GS News",
+      "published_at": "2026-09-06T22:41:14Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:47.298216+00:00"
+    }
+  },
+  {
+    "id": "gs-news-001",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:GS:68b5b3dc-3c01-3216-976d-347e66c7ff85",
+    "content": "Market Chatter: Anthropic May Give Morgan Stanley, Goldman Sachs Key Roles in $2 Trillion IPO. Anthropic could give Morgan Stanley (MS) and Goldman Sachs (GS) key roles in handling its market deb",
+    "span": "Yahoo! Finance: GS News \u00b7 2026-09-04T20:39:14Z",
+    "metadata": {
+      "ticker": "GS",
+      "title": "Market Chatter: Anthropic May Give Morgan Stanley, Goldman Sachs Key Roles in $2 Trillion IPO",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/market-chatter-anthropic-may-morgan-203914549.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: GS News",
+      "published_at": "2026-09-04T20:39:14Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:47.298216+00:00"
+    }
+  },
+  {
+    "id": "gs-news-002",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:GS:99d778f0-6f19-366e-82a2-02b18785b8e9",
+    "content": "How Investors Are Reacting To Five9 (FIVN) Earnings Beats And Growing Optimism Around Its AI Platform. In recent weeks, Five9 reported another quarter of earnings that exceeded analyst estimates and announced that its management team had previously presented at the Goldman Sachs Communacopia + Technology Conference, with the replay available via its investor relations site. This combination of consistent earnings outperformance and heightened analyst optimism around Five9's outlook has drawn fresh attention to its cloud contact-center and AI capabilities. Next, we\u2019ll examine how Five9\u2019s...",
+    "span": "Yahoo! Finance: GS News \u00b7 2026-09-05T05:06:18Z",
+    "metadata": {
+      "ticker": "GS",
+      "title": "How Investors Are Reacting To Five9 (FIVN) Earnings Beats And Growing Optimism Around Its AI Platform",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/investors-reacting-five9-fivn-earnings-050618969.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: GS News",
+      "published_at": "2026-09-05T05:06:18Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:47.298216+00:00"
+    }
+  },
+  {
+    "id": "gs-social-000",
+    "source_type": "social",
+    "source_ref": "reddit:wallstreetbets:stub1053881450",
+    "content": "[STUB] Discussion thread about GS in r/wallstreetbets. Synthetic Reddit post mentioning GS. Score 450. Stub social data (no_social_posts).",
+    "span": "Reddit r/wallstreetbets \u00b7 score 450 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "GS",
+      "post_id": "stub1053881450",
+      "subreddit": "wallstreetbets",
+      "title": "[STUB] Discussion thread about GS in r/wallstreetbets",
+      "score": 450,
+      "created_utc": 2753881450,
+      "created_at": "2057-04-07T15:04:10+00:00",
+      "posted_at": "2057-04-07T15:04:10+00:00",
+      "url": "https://reddit.com/r/wallstreetbets/comments/stub1053881450",
+      "selftext_excerpt": "Synthetic Reddit post mentioning GS. Score 450. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:48.490101+00:00"
+    }
+  },
+  {
+    "id": "gs-social-001",
+    "source_type": "social",
+    "source_ref": "reddit:stocks:stub1053881451",
+    "content": "[STUB] Discussion thread about GS in r/stocks. Synthetic Reddit post mentioning GS. Score 467. Stub social data (no_social_posts).",
+    "span": "Reddit r/stocks \u00b7 score 467 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "GS",
+      "post_id": "stub1053881451",
+      "subreddit": "stocks",
+      "title": "[STUB] Discussion thread about GS in r/stocks",
+      "score": 467,
+      "created_utc": 2753881451,
+      "created_at": "2057-04-07T15:04:11+00:00",
+      "posted_at": "2057-04-07T15:04:11+00:00",
+      "url": "https://reddit.com/r/stocks/comments/stub1053881451",
+      "selftext_excerpt": "Synthetic Reddit post mentioning GS. Score 467. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:48.490101+00:00"
+    }
+  },
+  {
+    "id": "gs-social-002",
+    "source_type": "social",
+    "source_ref": "reddit:investing:stub1053881452",
+    "content": "[STUB] Discussion thread about GS in r/investing. Synthetic Reddit post mentioning GS. Score 484. Stub social data (no_social_posts).",
+    "span": "Reddit r/investing \u00b7 score 484 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "GS",
+      "post_id": "stub1053881452",
+      "subreddit": "investing",
+      "title": "[STUB] Discussion thread about GS in r/investing",
+      "score": 484,
+      "created_utc": 2753881452,
+      "created_at": "2057-04-07T15:04:12+00:00",
+      "posted_at": "2057-04-07T15:04:12+00:00",
+      "url": "https://reddit.com/r/investing/comments/stub1053881452",
+      "selftext_excerpt": "Synthetic Reddit post mentioning GS. Score 484. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:48.490101+00:00"
+    }
+  },
+  {
+    "id": "gs-social-003",
+    "source_type": "social",
+    "source_ref": "stocktwits:GS:10538814500",
+    "content": "[STUB] $GS momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 neutral \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "GS",
+      "post_id": "10538814500",
+      "body": "[STUB] $GS momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": null,
+      "created_at": "2024-03-05T15:30:00Z",
+      "posted_at": "2024-03-05T15:30:00Z",
+      "username": "stub_user_450",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:48.490101+00:00"
+    }
+  },
+  {
+    "id": "gs-social-004",
+    "source_type": "social",
+    "source_ref": "stocktwits:GS:10538814501",
+    "content": "[STUB] $GS momentum looks strong heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bullish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "GS",
+      "post_id": "10538814501",
+      "body": "[STUB] $GS momentum looks strong heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bullish",
+      "created_at": "2024-03-06T15:30:00Z",
+      "posted_at": "2024-03-06T15:30:00Z",
+      "username": "stub_user_451",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:48.490101+00:00"
+    }
+  },
+  {
+    "id": "gs-social-005",
+    "source_type": "social",
+    "source_ref": "stocktwits:GS:10538814502",
+    "content": "[STUB] $GS momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bearish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "GS",
+      "post_id": "10538814502",
+      "body": "[STUB] $GS momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bearish",
+      "created_at": "2024-03-07T15:30:00Z",
+      "posted_at": "2024-03-07T15:30:00Z",
+      "username": "stub_user_452",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:48.490101+00:00"
+    }
+  }
+]

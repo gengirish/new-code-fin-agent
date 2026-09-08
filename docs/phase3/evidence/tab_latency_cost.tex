@@ -1,0 +1,16 @@
+\begin{table}[h!]
+    \centering
+    \caption{End-to-end run latency and metered LLM cost per analysis by arm.}
+    \label{tab:latency_cost}
+    \small
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Arm} & \textbf{Nodes} & \textbf{p50 (s)} & \textbf{p95 (s)} & \textbf{Cost (USD/run)} \\
+        \midrule
+        Full system & 15 & 198.61 & 250.47 & 0.05958 \\
+        No trust layer & 14 & 208.49 & 259.57 & 0.05825 \\
+        No debate & 11 & 209.45 & 542.69 & 0.03500 \\
+        Single pass & 10 & 490.44 & 848.02 & 0.03407 \\
+        \bottomrule
+    \end{tabular}
+\end{table}

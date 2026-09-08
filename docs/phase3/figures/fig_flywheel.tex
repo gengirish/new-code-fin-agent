@@ -1,0 +1,28 @@
+% The decision -> outcome -> lesson flywheel. Per-organisation and compounding:
+% it is not present in any base model and cannot be scraped.
+\begin{figure}[h!]
+    \centering
+    \begin{tikzpicture}[x=30mm, y=15mm, font=\scriptsize]
+
+        \node[pm,    minimum width=26mm] (dec) at (0,0)     {\textbf{decision}\\[1pt]\tiny rating + conviction};
+        \node[risk,  minimum width=26mm] (out) at (1,-0.75) {\textbf{outcome}\\[1pt]\tiny realised return};
+        \node[trust, minimum width=26mm] (les) at (0,-1.5)  {\textbf{lesson}\\[1pt]\tiny embedded, per-org};
+        \node[analyst, minimum width=26mm] (run) at (-1,-0.75) {\textbf{next run}\\[1pt]\tiny PM prompt};
+
+        \draw[flow] (dec) to[out=0,in=90]   node[lbl, above right, pos=0.55]{after the forward window} (out);
+        \draw[flow] (out) to[out=270,in=0]  node[lbl, below right, pos=0.45]{distilled} (les);
+        \draw[flow] (les) to[out=180,in=270] node[lbl, below left, pos=0.55]{top-$k$ by cosine similarity} (run);
+        \draw[flow] (run) to[out=90,in=180] node[lbl, above left, pos=0.45]{informs} (dec);
+
+        \node[font=\tiny\itshape, text=black!60, align=center] at (0,-0.75)
+            {compounds per\\organisation};
+
+    \end{tikzpicture}
+    \caption{The decision--outcome--lesson flywheel. Each decision is scored against the
+    realised outcome once the forward window elapses, distilled into a lesson embedded in
+    the same vector space as the evidence corpus, and retrieved into the portfolio
+    manager's prompt on subsequent runs. The resulting dataset is specific to one firm and
+    accumulates only with use. Phase~III verifies that the loop closes; measuring its
+    effect on decision quality requires history that does not yet exist.}
+    \label{fig:flywheel}
+\end{figure}

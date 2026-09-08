@@ -1,0 +1,341 @@
+[
+  {
+    "id": "jpm-yahoo_finance-000",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:quote:JPM",
+    "content": "JPM last price 358.64 USD.",
+    "span": "Yahoo Finance quote \u00b7 NYSE \u00b7 USD",
+    "metadata": {
+      "ticker": "JPM",
+      "price": 358.64,
+      "previous_close": 362.06,
+      "open": null,
+      "day_high": 362.86,
+      "day_low": 355.23,
+      "volume": 4867465,
+      "pe_ratio": null,
+      "eps": null,
+      "market_cap": null,
+      "dividend_yield": null,
+      "beta": null,
+      "fifty_two_week_high": 366.5,
+      "fifty_two_week_low": 279.1,
+      "currency": "USD",
+      "exchange": "NYSE",
+      "short_name": "JP Morgan Chase & Co.",
+      "sector": null,
+      "industry": null,
+      "retrieved_at": "2026-09-08T01:18:35.396931+00:00"
+    }
+  },
+  {
+    "id": "jpm-yahoo_finance-001",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:JPM:2026-08-31",
+    "content": "JPM daily OHLCV 2026-08-31: O=355.8999938964844 H=357.7699890136719 L=354.7699890136719 C=356.0199890136719 V=7962900.",
+    "span": "Yahoo Finance daily \u00b7 2026-08-31",
+    "metadata": {
+      "ticker": "JPM",
+      "date": "2026-08-31",
+      "open": 355.8999938964844,
+      "high": 357.7699890136719,
+      "low": 354.7699890136719,
+      "close": 356.0199890136719,
+      "price": 356.0199890136719,
+      "volume": 7962900,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:35.396931+00:00"
+    }
+  },
+  {
+    "id": "jpm-yahoo_finance-002",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:JPM:2026-09-01",
+    "content": "JPM daily OHLCV 2026-09-01: O=355.7300109863281 H=359.92999267578125 L=354.1199951171875 C=354.95001220703125 V=5079000.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-01",
+    "metadata": {
+      "ticker": "JPM",
+      "date": "2026-09-01",
+      "open": 355.7300109863281,
+      "high": 359.92999267578125,
+      "low": 354.1199951171875,
+      "close": 354.95001220703125,
+      "price": 354.95001220703125,
+      "volume": 5079000,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:35.396931+00:00"
+    }
+  },
+  {
+    "id": "jpm-yahoo_finance-003",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:JPM:2026-09-02",
+    "content": "JPM daily OHLCV 2026-09-02: O=357.54998779296875 H=361.4700012207031 L=353.7900085449219 C=356.2200012207031 V=5341400.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-02",
+    "metadata": {
+      "ticker": "JPM",
+      "date": "2026-09-02",
+      "open": 357.54998779296875,
+      "high": 361.4700012207031,
+      "low": 353.7900085449219,
+      "close": 356.2200012207031,
+      "price": 356.2200012207031,
+      "volume": 5341400,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:35.396931+00:00"
+    }
+  },
+  {
+    "id": "jpm-yahoo_finance-004",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:JPM:2026-09-03",
+    "content": "JPM daily OHLCV 2026-09-03: O=358.67999267578125 H=362.8500061035156 L=356.3900146484375 C=362.05999755859375 V=5414200.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-03",
+    "metadata": {
+      "ticker": "JPM",
+      "date": "2026-09-03",
+      "open": 358.67999267578125,
+      "high": 362.8500061035156,
+      "low": 356.3900146484375,
+      "close": 362.05999755859375,
+      "price": 362.05999755859375,
+      "volume": 5414200,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:35.396931+00:00"
+    }
+  },
+  {
+    "id": "jpm-yahoo_finance-005",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:JPM:2026-09-04",
+    "content": "JPM daily OHLCV 2026-09-04: O=361.0 H=362.8599853515625 L=355.20001220703125 C=358.6400146484375 V=4873500.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-04",
+    "metadata": {
+      "ticker": "JPM",
+      "date": "2026-09-04",
+      "open": 361.0,
+      "high": 362.8599853515625,
+      "low": 355.20001220703125,
+      "close": 358.6400146484375,
+      "price": 358.6400146484375,
+      "volume": 4873500,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:35.396931+00:00"
+    }
+  },
+  {
+    "id": "jpm-sec_edgar-000",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:656-24-228356:10-Q",
+    "content": "[STUB] JPM 10-Q filed 2024-05-15. Accession 656-24-228356. Synthetic filing snippet for Phase 2 development.",
+    "span": "10-Q \u00b7 filed 2024-05-15 \u00b7 accession 656-24-228356 \u00b7 STUB",
+    "metadata": {
+      "ticker": "JPM",
+      "cik": "0008328356",
+      "form_type": "10-Q",
+      "filing_date": "2024-05-15",
+      "accession_number": "656-24-228356",
+      "primary_document": "jpm-10-q.htm",
+      "stub": true,
+      "stub_reason": "no_filings_in_window",
+      "retrieved_at": "2026-09-08T01:18:35.224931+00:00"
+    }
+  },
+  {
+    "id": "jpm-news-000",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:JPM:24d2fdfd-7b9b-3728-98d1-815fde3ac397",
+    "content": "JPMorgan's Market Value Is Flirting With $1 Trillion Under Jamie Dimon, a Premium Some Call the 'Jamie Premium.' Does That Valuation Price in Too Much Confidence in His Succession Plan?. Highly public CEOs can be good or bad for a business, but sometimes, even when things are good, they can be bad.",
+    "span": "Yahoo! Finance: JPM News \u00b7 2026-09-06T02:35:00Z",
+    "metadata": {
+      "ticker": "JPM",
+      "title": "JPMorgan's Market Value Is Flirting With $1 Trillion Under Jamie Dimon, a Premium Some Call the 'Jamie Premium.' Does That Valuation Price in Too Much Confidence in His Succession Plan?",
+      "url": "https://www.fool.com/investing/2026/09/05/jpmorgans-market-value-is-flirting-with-1-trillion/?.tsrc=rss",
+      "outlet": "Yahoo! Finance: JPM News",
+      "published_at": "2026-09-06T02:35:00Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:35.709862+00:00"
+    }
+  },
+  {
+    "id": "jpm-news-001",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:JPM:888758d5-955a-3cc9-a5c1-25fc932d4ef2",
+    "content": "Banksy, Star Wars and JPMorgan Meet in a $1 Billion Museum. Mellody Hobson co-founded the $1 billion Lucas Museum of Narrative Art while her bank pushes tokenized money onchain.",
+    "span": "Yahoo! Finance: JPM News \u00b7 2026-09-05T22:13:54Z",
+    "metadata": {
+      "ticker": "JPM",
+      "title": "Banksy, Star Wars and JPMorgan Meet in a $1 Billion Museum",
+      "url": "https://beincrypto.com/george-lucas-museum-jpmorgan-hobson/?.tsrc=rss",
+      "outlet": "Yahoo! Finance: JPM News",
+      "published_at": "2026-09-05T22:13:54Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:35.709862+00:00"
+    }
+  },
+  {
+    "id": "jpm-news-002",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:JPM:386fce03-7751-39f2-b15b-2b2606d28872",
+    "content": "JPMorgan Falls Even as 162,000 Jobs Revive Higher Rates. A resilient labor market can support interest income while increasing credit, valuation and policy risks.",
+    "span": "Yahoo! Finance: JPM News \u00b7 2026-09-04T17:05:42Z",
+    "metadata": {
+      "ticker": "JPM",
+      "title": "JPMorgan Falls Even as 162,000 Jobs Revive Higher Rates",
+      "url": "https://finance.yahoo.com/economy/policy/articles/jpmorgan-falls-even-162-000-170542650.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: JPM News",
+      "published_at": "2026-09-04T17:05:42Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:35.709862+00:00"
+    }
+  },
+  {
+    "id": "jpm-news-003",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:JPM:5e38e2ea-47bc-3076-84cb-98d37aa35826",
+    "content": "WEG (BOVESPA:WEGE3) Stock Sees Modest Fair Value Lift As Analysts Split On Growth. Recent research on WEG has sharpened the focus on price targets, with JPMorgan setting a R$56 level and Goldman Sachs at R$42.60. These moves reflect a clear split in analyst views, where some see improving momentum and valuation support, while others point to execution risks around future growth expectations. As you read on, you will see how these differing targets feed into the evolving narrative around WEG and what to watch as sentiment shifts. Stay updated as the Fair Value for WEG shifts...",
+    "span": "Yahoo! Finance: JPM News \u00b7 2026-09-05T05:06:56Z",
+    "metadata": {
+      "ticker": "JPM",
+      "title": "WEG (BOVESPA:WEGE3) Stock Sees Modest Fair Value Lift As Analysts Split On Growth",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/weg-bovespa-wege3-stock-sees-050656334.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: JPM News",
+      "published_at": "2026-09-05T05:06:56Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:35.709862+00:00"
+    }
+  },
+  {
+    "id": "jpm-social-000",
+    "source_type": "social",
+    "source_ref": "reddit:wallstreetbets:stub3058328356",
+    "content": "[STUB] Discussion thread about JPM in r/wallstreetbets. Synthetic Reddit post mentioning JPM. Score 356. Stub social data (no_social_posts).",
+    "span": "Reddit r/wallstreetbets \u00b7 score 356 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "JPM",
+      "post_id": "stub3058328356",
+      "subreddit": "wallstreetbets",
+      "title": "[STUB] Discussion thread about JPM in r/wallstreetbets",
+      "score": 356,
+      "created_utc": 4758328356,
+      "created_at": "2120-10-14T05:52:36+00:00",
+      "posted_at": "2120-10-14T05:52:36+00:00",
+      "url": "https://reddit.com/r/wallstreetbets/comments/stub3058328356",
+      "selftext_excerpt": "Synthetic Reddit post mentioning JPM. Score 356. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:36.761918+00:00"
+    }
+  },
+  {
+    "id": "jpm-social-001",
+    "source_type": "social",
+    "source_ref": "reddit:stocks:stub3058328357",
+    "content": "[STUB] Discussion thread about JPM in r/stocks. Synthetic Reddit post mentioning JPM. Score 373. Stub social data (no_social_posts).",
+    "span": "Reddit r/stocks \u00b7 score 373 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "JPM",
+      "post_id": "stub3058328357",
+      "subreddit": "stocks",
+      "title": "[STUB] Discussion thread about JPM in r/stocks",
+      "score": 373,
+      "created_utc": 4758328357,
+      "created_at": "2120-10-14T05:52:37+00:00",
+      "posted_at": "2120-10-14T05:52:37+00:00",
+      "url": "https://reddit.com/r/stocks/comments/stub3058328357",
+      "selftext_excerpt": "Synthetic Reddit post mentioning JPM. Score 373. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:36.761918+00:00"
+    }
+  },
+  {
+    "id": "jpm-social-002",
+    "source_type": "social",
+    "source_ref": "reddit:investing:stub3058328358",
+    "content": "[STUB] Discussion thread about JPM in r/investing. Synthetic Reddit post mentioning JPM. Score 390. Stub social data (no_social_posts).",
+    "span": "Reddit r/investing \u00b7 score 390 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "JPM",
+      "post_id": "stub3058328358",
+      "subreddit": "investing",
+      "title": "[STUB] Discussion thread about JPM in r/investing",
+      "score": 390,
+      "created_utc": 4758328358,
+      "created_at": "2120-10-14T05:52:38+00:00",
+      "posted_at": "2120-10-14T05:52:38+00:00",
+      "url": "https://reddit.com/r/investing/comments/stub3058328358",
+      "selftext_excerpt": "Synthetic Reddit post mentioning JPM. Score 390. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:36.761918+00:00"
+    }
+  },
+  {
+    "id": "jpm-social-003",
+    "source_type": "social",
+    "source_ref": "stocktwits:JPM:30583283560",
+    "content": "[STUB] $JPM momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bearish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "JPM",
+      "post_id": "30583283560",
+      "body": "[STUB] $JPM momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bearish",
+      "created_at": "2024-05-05T15:30:00Z",
+      "posted_at": "2024-05-05T15:30:00Z",
+      "username": "stub_user_356",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:36.761918+00:00"
+    }
+  },
+  {
+    "id": "jpm-social-004",
+    "source_type": "social",
+    "source_ref": "stocktwits:JPM:30583283561",
+    "content": "[STUB] $JPM momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 neutral \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "JPM",
+      "post_id": "30583283561",
+      "body": "[STUB] $JPM momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": null,
+      "created_at": "2024-05-06T15:30:00Z",
+      "posted_at": "2024-05-06T15:30:00Z",
+      "username": "stub_user_357",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:36.761918+00:00"
+    }
+  },
+  {
+    "id": "jpm-social-005",
+    "source_type": "social",
+    "source_ref": "stocktwits:JPM:30583283562",
+    "content": "[STUB] $JPM momentum looks strong heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bullish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "JPM",
+      "post_id": "30583283562",
+      "body": "[STUB] $JPM momentum looks strong heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bullish",
+      "created_at": "2024-05-07T15:30:00Z",
+      "posted_at": "2024-05-07T15:30:00Z",
+      "username": "stub_user_358",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:36.761918+00:00"
+    }
+  }
+]

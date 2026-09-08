@@ -1,0 +1,52 @@
+% Phase II -> Phase III architecture delta. Carries the report's central framing:
+% the three gaps of Section 1.2 each required a change to the foundations.
+\begin{figure}[h!]
+    \centering
+    \begin{tikzpicture}[x=22mm, y=11mm, font=\scriptsize]
+
+        % ---------------- column headers ----------------------------------
+        \node[font=\small\bfseries] at (0.5,0.9) {Phase II};
+        \node[font=\small\bfseries] at (3.2,0.9) {Phase III};
+        \draw[draw=black!25] (2.0,1.3) -- (2.0,-4.9);
+
+        % ---------------- Phase II column ---------------------------------
+        \node[store, minimum width=30mm] (p2api)   at (0.5,0)    {Flask API};
+        \node[store, minimum width=30mm] (p2agent) at (0.5,-0.95) {agents, fire-and-forget};
+        \node[store, minimum width=30mm] (p2out)   at (0.5,-1.9)  {narrative output};
+        \node[store, minimum width=30mm] (p2conf)  at (0.5,-2.85) {self-reported confidence};
+        \node[store, minimum width=30mm] (p2db)    at (0.5,-3.8)  {\texttt{WHERE org\_id = \ldots}};
+
+        \draw[flow] (p2api) -- (p2agent);
+        \draw[flow] (p2agent) -- (p2out);
+        \draw[flow] (p2out) -- (p2conf);
+
+        % ---------------- Phase III column --------------------------------
+        \node[analyst, minimum width=34mm] (p3api)   at (3.2,0)    {FastAPI + Arq worker};
+        \node[debate,  minimum width=34mm] (p3agent) at (3.2,-0.95) {LangGraph, Postgres checkpointer};
+        \node[analyst, minimum width=34mm] (p3out)   at (3.2,-1.9)  {typed claims, $\geq 1$ evidence ref};
+        \node[trust,   minimum width=34mm] (p3conf)  at (3.2,-2.85) {credibility + contradictions};
+        \node[pm,      minimum width=34mm] (p3db)    at (3.2,-3.8)  {Row-Level Security};
+
+        \draw[flow] (p3api) -- (p3agent);
+        \draw[flow] (p3agent) -- (p3out);
+        \draw[flow] (p3out) -- (p3conf);
+
+        % ---------------- the three gaps ----------------------------------
+        \draw[-{Stealth[length=4pt]}, draw=black!45, dashed] (p2out.east)   -- (p3out.west);
+        \draw[-{Stealth[length=4pt]}, draw=black!45, dashed] (p2conf.east)  -- (p3conf.west);
+        \draw[-{Stealth[length=4pt]}, draw=black!45, dashed] (p2agent.east) -- (p3agent.west);
+        \draw[-{Stealth[length=4pt]}, draw=black!45, dashed] (p2db.east)    -- (p3db.west);
+
+        \node[lbl] at (2.0,-0.62) {gap 3: durability};
+        \node[lbl] at (2.0,-1.57) {gap 1: provenance};
+        \node[lbl] at (2.0,-2.52) {gap 2: calibration};
+        \node[lbl] at (2.0,-3.47) {gap 3: isolation};
+
+    \end{tikzpicture}
+    \caption{The Phase~II to Phase~III delta. Each of the three gaps identified in
+    Section~1.2 required a change to the foundations rather than an additional component,
+    which is why Phase~III is a re-architecture: provenance is a constraint on the output
+    type and the schema, calibration requires an adversarial structure to measure, and
+    durability and isolation are properties of the execution and storage substrate.}
+    \label{fig:architecture_delta}
+\end{figure}

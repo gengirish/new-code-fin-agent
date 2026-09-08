@@ -1,0 +1,16 @@
+\begin{table}[h!]
+    \centering
+    \caption{Ablation results. Accuracy is the 5-day forward-return criterion; Brier score and ECE measure how well conviction tracks realized correctness (lower is better for both).}
+    \label{tab:ablation}
+    \small
+    \begin{tabular}{lcccccc}
+        \toprule
+        \textbf{Arm} & \textbf{Mean $\kappa$} & \textbf{SD $\kappa$} & \textbf{Contra./run} & \textbf{Accuracy (\%)} & \textbf{Brier} & \textbf{ECE} \\
+        \midrule
+        Full system & 0.285 & 0.074 & 1.85 & 50.0 & 0.261 & 0.215 \\
+        No trust layer & 0.513 & 0.074 & 0.00 & 60.0 & 0.225 & 0.130 \\
+        No debate & 0.347 & 0.094 & 1.20 & 50.0 & 0.284 & 0.153 \\
+        Single pass & 0.499 & 0.085 & 0.00 & 55.0 & 0.254 & 0.138 \\
+        \bottomrule
+    \end{tabular}
+\end{table}

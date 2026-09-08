@@ -1,0 +1,23 @@
+\begin{table}[h!]
+    \centering
+    \caption{Capability comparison. Assessed on published descriptions of each system;
+    a return benchmark is deliberately not attempted (Section~\ref{sec:sota}).}
+    \label{tab:sota}
+    \small
+    \begin{tabular}{p{4.3cm}cccc}
+        \toprule
+        \textbf{Capability} & \textbf{RAG chat} & \textbf{FinGPT} & \textbf{TradingAgents} & \textbf{Quorum} \\
+        \midrule
+        Claim bound to a source span & prompted & no & no & \textbf{enforced} \\
+        Adversarial debate & no & no & yes & yes \\
+        Conviction corrected by evidence quality & no & no & no & \textbf{yes} \\
+        Contradiction detection across sources & no & no & no & \textbf{yes} \\
+        Durable, resumable execution & no & n/a & no & \textbf{yes} \\
+        Human-in-the-loop before decision & no & no & no & \textbf{yes} \\
+        Decision $\rightarrow$ outcome $\rightarrow$ lesson memory & no & no & partial & \textbf{yes} \\
+        Database-enforced tenant isolation & no & n/a & no & \textbf{yes} \\
+        Append-only audit trail & no & no & no & \textbf{yes} \\
+        Demonstrated predictive skill & no & partial & \textbf{yes} & \textbf{not shown} \\
+        \bottomrule
+    \end{tabular}
+\end{table}

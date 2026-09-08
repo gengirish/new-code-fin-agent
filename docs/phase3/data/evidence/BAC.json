@@ -1,0 +1,324 @@
+[
+  {
+    "id": "bac-yahoo_finance-000",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:quote:BAC",
+    "content": "BAC last price 62.68 USD.",
+    "span": "Yahoo Finance quote \u00b7 NYSE \u00b7 USD",
+    "metadata": {
+      "ticker": "BAC",
+      "price": 62.68,
+      "previous_close": 62.72,
+      "open": null,
+      "day_high": 62.918,
+      "day_low": 61.96,
+      "volume": 25881711,
+      "pe_ratio": null,
+      "eps": null,
+      "market_cap": null,
+      "dividend_yield": null,
+      "beta": null,
+      "fifty_two_week_high": 65.23,
+      "fifty_two_week_low": 46.12,
+      "currency": "USD",
+      "exchange": "NYSE",
+      "short_name": "Bank of America Corporation",
+      "sector": null,
+      "industry": null,
+      "retrieved_at": "2026-09-08T01:18:40.908777+00:00"
+    }
+  },
+  {
+    "id": "bac-yahoo_finance-001",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:BAC:2026-08-31",
+    "content": "BAC daily OHLCV 2026-08-31: O=62.25 H=62.4900016784668 L=61.900001525878906 C=61.939998626708984 V=43470400.",
+    "span": "Yahoo Finance daily \u00b7 2026-08-31",
+    "metadata": {
+      "ticker": "BAC",
+      "date": "2026-08-31",
+      "open": 62.25,
+      "high": 62.4900016784668,
+      "low": 61.900001525878906,
+      "close": 61.939998626708984,
+      "price": 61.939998626708984,
+      "volume": 43470400,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:40.908777+00:00"
+    }
+  },
+  {
+    "id": "bac-yahoo_finance-002",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:BAC:2026-09-01",
+    "content": "BAC daily OHLCV 2026-09-01: O=61.970001220703125 H=62.83000183105469 L=61.720001220703125 C=61.9900016784668 V=25053700.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-01",
+    "metadata": {
+      "ticker": "BAC",
+      "date": "2026-09-01",
+      "open": 61.970001220703125,
+      "high": 62.83000183105469,
+      "low": 61.720001220703125,
+      "close": 61.9900016784668,
+      "price": 61.9900016784668,
+      "volume": 25053700,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:40.908777+00:00"
+    }
+  },
+  {
+    "id": "bac-yahoo_finance-003",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:BAC:2026-09-02",
+    "content": "BAC daily OHLCV 2026-09-02: O=62.279998779296875 H=63.54999923706055 L=61.939998626708984 C=62.599998474121094 V=28433700.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-02",
+    "metadata": {
+      "ticker": "BAC",
+      "date": "2026-09-02",
+      "open": 62.279998779296875,
+      "high": 63.54999923706055,
+      "low": 61.939998626708984,
+      "close": 62.599998474121094,
+      "price": 62.599998474121094,
+      "volume": 28433700,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:40.908777+00:00"
+    }
+  },
+  {
+    "id": "bac-yahoo_finance-004",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:BAC:2026-09-03",
+    "content": "BAC daily OHLCV 2026-09-03: O=62.810001373291016 H=63.27000045776367 L=62.31999969482422 C=63.040000915527344 V=29942000.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-03",
+    "metadata": {
+      "ticker": "BAC",
+      "date": "2026-09-03",
+      "open": 62.810001373291016,
+      "high": 63.27000045776367,
+      "low": 62.31999969482422,
+      "close": 63.040000915527344,
+      "price": 63.040000915527344,
+      "volume": 29942000,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:40.908777+00:00"
+    }
+  },
+  {
+    "id": "bac-yahoo_finance-005",
+    "source_type": "yahoo_finance",
+    "source_ref": "yahoo:ohlcv:BAC:2026-09-04",
+    "content": "BAC daily OHLCV 2026-09-04: O=62.560001373291016 H=62.91999816894531 L=61.959999084472656 C=62.68000030517578 V=26587200.",
+    "span": "Yahoo Finance daily \u00b7 2026-09-04",
+    "metadata": {
+      "ticker": "BAC",
+      "date": "2026-09-04",
+      "open": 62.560001373291016,
+      "high": 62.91999816894531,
+      "low": 61.959999084472656,
+      "close": 62.68000030517578,
+      "price": 62.68000030517578,
+      "volume": 26587200,
+      "content_kind": "ohlcv_bar",
+      "retrieved_at": "2026-09-08T01:18:40.908777+00:00"
+    }
+  },
+  {
+    "id": "bac-sec_edgar-000",
+    "source_type": "sec_edgar",
+    "source_ref": "sec:760-24-406660:10-K",
+    "content": "[STUB] BAC 10-K filed 2024-01-15. Accession 760-24-406660. Synthetic filing snippet for Phase 2 development.",
+    "span": "10-K \u00b7 filed 2024-01-15 \u00b7 accession 760-24-406660 \u00b7 STUB",
+    "metadata": {
+      "ticker": "BAC",
+      "cik": "0002206660",
+      "form_type": "10-K",
+      "filing_date": "2024-01-15",
+      "accession_number": "760-24-406660",
+      "primary_document": "bac-10-k.htm",
+      "stub": true,
+      "stub_reason": "no_filings_in_window",
+      "retrieved_at": "2026-09-08T01:18:40.902306+00:00"
+    }
+  },
+  {
+    "id": "bac-news-000",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:BAC:cc1c49b7-1725-3fe2-bbf7-4f1d61f084bd",
+    "content": "What's Powering Bank of America's Strong Capital Return Strategy?. Strong earnings momentum, a solid capital cushion and ample buyback capacity are underpinning BAC's shareholder-return strategy.",
+    "span": "Yahoo! Finance: BAC News \u00b7 2026-09-07T15:08:00Z",
+    "metadata": {
+      "ticker": "BAC",
+      "title": "What's Powering Bank of America's Strong Capital Return Strategy?",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/whats-powering-bank-americas-strong-150800237.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: BAC News",
+      "published_at": "2026-09-07T15:08:00Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:41.083151+00:00"
+    }
+  },
+  {
+    "id": "bac-news-001",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:BAC:76f66a17-0d9d-39da-a8ab-78ecc1bb267d",
+    "content": "Bank of America (BAC), What Is Behind The Fresh Attention?. Recent news has put Bank of America (BAC) in focus after it joined 20 other financial institutions to form a joint company that plans to issue a US dollar stablecoin starting in 2027. The stock has been firming up, with a 90 day share price return of 17.11% and a year to date share price return of 12.67%. The 1 year total shareholder return of 27.90% suggests momentum has been building around Bank of America as it issues fresh bonds and leans into digital assets. Scan how Bank of America\u2019s...",
+    "span": "Yahoo! Finance: BAC News \u00b7 2026-09-04T09:06:20Z",
+    "metadata": {
+      "ticker": "BAC",
+      "title": "Bank of America (BAC), What Is Behind The Fresh Attention?",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/bank-america-bac-behind-fresh-090620501.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: BAC News",
+      "published_at": "2026-09-04T09:06:20Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:41.083151+00:00"
+    }
+  },
+  {
+    "id": "bac-news-002",
+    "source_type": "news",
+    "source_ref": "news:yahoo_rss:BAC:ac586652-affa-3b8c-8465-11164d838bb1",
+    "content": "Hormel Foods (HRL) Stock Sees Fair Value Edges Lower After Measured Analyst Revisions. Hormel Foods is back in focus as analysts fine tune their price targets, with fair value edging from US$27.25 to US$26.13 while staying in the same general range. Recent commentary points to a measured tone, with targets clustered in the mid US$20s as Wall Street weighs cleaner portfolio moves against questions on how much upside that might support. As you read on, you will see how these shifting targets fit into the wider Hormel Foods story and what to watch as the narrative evolves. Analyst...",
+    "span": "Yahoo! Finance: BAC News \u00b7 2026-09-04T19:09:07Z",
+    "metadata": {
+      "ticker": "BAC",
+      "title": "Hormel Foods (HRL) Stock Sees Fair Value Edges Lower After Measured Analyst Revisions",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/hormel-foods-hrl-stock-sees-190907929.html?.tsrc=rss",
+      "outlet": "Yahoo! Finance: BAC News",
+      "published_at": "2026-09-04T19:09:07Z",
+      "source_provider": "yahoo_rss",
+      "authority_score": 0.75,
+      "retrieved_at": "2026-09-08T01:18:41.083151+00:00"
+    }
+  },
+  {
+    "id": "bac-social-000",
+    "source_type": "social",
+    "source_ref": "reddit:wallstreetbets:stub550206660",
+    "content": "[STUB] Discussion thread about BAC in r/wallstreetbets. Synthetic Reddit post mentioning BAC. Score 160. Stub social data (no_social_posts).",
+    "span": "Reddit r/wallstreetbets \u00b7 score 160 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "BAC",
+      "post_id": "stub550206660",
+      "subreddit": "wallstreetbets",
+      "title": "[STUB] Discussion thread about BAC in r/wallstreetbets",
+      "score": 160,
+      "created_utc": 2250206660,
+      "created_at": "2041-04-22T01:24:20+00:00",
+      "posted_at": "2041-04-22T01:24:20+00:00",
+      "url": "https://reddit.com/r/wallstreetbets/comments/stub550206660",
+      "selftext_excerpt": "Synthetic Reddit post mentioning BAC. Score 160. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:43.192197+00:00"
+    }
+  },
+  {
+    "id": "bac-social-001",
+    "source_type": "social",
+    "source_ref": "reddit:stocks:stub550206661",
+    "content": "[STUB] Discussion thread about BAC in r/stocks. Synthetic Reddit post mentioning BAC. Score 177. Stub social data (no_social_posts).",
+    "span": "Reddit r/stocks \u00b7 score 177 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "BAC",
+      "post_id": "stub550206661",
+      "subreddit": "stocks",
+      "title": "[STUB] Discussion thread about BAC in r/stocks",
+      "score": 177,
+      "created_utc": 2250206661,
+      "created_at": "2041-04-22T01:24:21+00:00",
+      "posted_at": "2041-04-22T01:24:21+00:00",
+      "url": "https://reddit.com/r/stocks/comments/stub550206661",
+      "selftext_excerpt": "Synthetic Reddit post mentioning BAC. Score 177. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:43.192197+00:00"
+    }
+  },
+  {
+    "id": "bac-social-002",
+    "source_type": "social",
+    "source_ref": "reddit:investing:stub550206662",
+    "content": "[STUB] Discussion thread about BAC in r/investing. Synthetic Reddit post mentioning BAC. Score 194. Stub social data (no_social_posts).",
+    "span": "Reddit r/investing \u00b7 score 194 \u00b7 STUB",
+    "metadata": {
+      "platform": "reddit",
+      "ticker": "BAC",
+      "post_id": "stub550206662",
+      "subreddit": "investing",
+      "title": "[STUB] Discussion thread about BAC in r/investing",
+      "score": 194,
+      "created_utc": 2250206662,
+      "created_at": "2041-04-22T01:24:22+00:00",
+      "posted_at": "2041-04-22T01:24:22+00:00",
+      "url": "https://reddit.com/r/investing/comments/stub550206662",
+      "selftext_excerpt": "Synthetic Reddit post mentioning BAC. Score 194. Stub social data (no_social_posts).",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:43.192197+00:00"
+    }
+  },
+  {
+    "id": "bac-social-003",
+    "source_type": "social",
+    "source_ref": "stocktwits:BAC:5502066600",
+    "content": "[STUB] $BAC momentum looks strong heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bullish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "BAC",
+      "post_id": "5502066600",
+      "body": "[STUB] $BAC momentum looks strong heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bullish",
+      "created_at": "2024-01-05T15:30:00Z",
+      "posted_at": "2024-01-05T15:30:00Z",
+      "username": "stub_user_660",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:43.192197+00:00"
+    }
+  },
+  {
+    "id": "bac-social-004",
+    "source_type": "social",
+    "source_ref": "stocktwits:BAC:5502066601",
+    "content": "[STUB] $BAC momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 Bearish \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "BAC",
+      "post_id": "5502066601",
+      "body": "[STUB] $BAC momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": "Bearish",
+      "created_at": "2024-01-06T15:30:00Z",
+      "posted_at": "2024-01-06T15:30:00Z",
+      "username": "stub_user_661",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:43.192197+00:00"
+    }
+  },
+  {
+    "id": "bac-social-005",
+    "source_type": "social",
+    "source_ref": "stocktwits:BAC:5502066602",
+    "content": "[STUB] $BAC momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+    "span": "StockTwits \u00b7 neutral \u00b7 STUB",
+    "metadata": {
+      "platform": "stocktwits",
+      "ticker": "BAC",
+      "post_id": "5502066602",
+      "body": "[STUB] $BAC momentum looks mixed heading into earnings. Stub message (no_social_posts).",
+      "sentiment": null,
+      "created_at": "2024-01-07T15:30:00Z",
+      "posted_at": "2024-01-07T15:30:00Z",
+      "username": "stub_user_662",
+      "stub": true,
+      "stub_reason": "no_social_posts",
+      "retrieved_at": "2026-09-08T01:18:43.192197+00:00"
+    }
+  }
+]
