@@ -1,0 +1,738 @@
+<title>Quorum Phase III Defense</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+
+<style>
+:root {
+  --ground:   #EFF1F4;
+  --surface:  #FFFFFF;
+  --surface-2:#F6F7F9;
+  --ink:      #131A23;
+  --ink-2:    #4B5765;
+  --ink-3:    #79838F;
+  --rule:     #D6DBE2;
+  --rule-2:   #E7EAEF;
+  --accent:   #1E4C7A;
+  --accent-2: #4F81AC;
+  --accent-wash: #E4EBF3;
+  --good:     #2C6E4F;
+  --defect:   #9A3324;
+  --defect-wash: #F6E8E4;
+  --shadow:   0 1px 2px rgba(19, 26, 35, .06), 0 8px 24px -12px rgba(19, 26, 35, .18);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground:   #0F1318;
+    --surface:  #171D25;
+    --surface-2:#1D242D;
+    --ink:      #E4E8ED;
+    --ink-2:    #A2ADBA;
+    --ink-3:    #78838F;
+    --rule:     #2C343E;
+    --rule-2:   #232B34;
+    --accent:   #86B2DC;
+    --accent-2: #5B87B0;
+    --accent-wash: #1B2733;
+    --good:     #63B189;
+    --defect:   #DD8570;
+    --defect-wash: #2C1F1C;
+    --shadow:   0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"] {
+  --ground:   #0F1318;
+  --surface:  #171D25;
+  --surface-2:#1D242D;
+  --ink:      #E4E8ED;
+  --ink-2:    #A2ADBA;
+  --ink-3:    #78838F;
+  --rule:     #2C343E;
+  --rule-2:   #232B34;
+  --accent:   #86B2DC;
+  --accent-2: #5B87B0;
+  --accent-wash: #1B2733;
+  --good:     #63B189;
+  --defect:   #DD8570;
+  --defect-wash: #2C1F1C;
+  --shadow:   0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------------------------------------------------------- chrome */
+.railhead {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 16px;
+  padding: 10px 22px;
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--rule-2);
+}
+.railhead .mark {
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 19px; font-weight: 600; letter-spacing: -.01em;
+}
+.railhead .ctx {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 11px; color: var(--ink-3);
+  text-transform: uppercase; letter-spacing: .09em;
+}
+.railhead .spacer { flex: 1; }
+.railhead .count {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums;
+}
+
+.deck {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 22px 22px 96px;
+  display: flex; flex-direction: column; gap: 22px;
+}
+
+/* ---------------------------------------------------------------- slide */
+.slide {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  box-shadow: var(--shadow);
+  padding: 34px 40px 36px;
+  scroll-margin-top: 64px;
+  position: relative;
+}
+.slide > .idx {
+  position: absolute; top: 16px; right: 20px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 11px; color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.eyebrow {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 11px; letter-spacing: .11em; text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+h1, h2 {
+  font-family: "Newsreader", Georgia, serif;
+  font-weight: 500; letter-spacing: -.015em;
+  text-wrap: balance; margin: 0;
+}
+h1 { font-size: 40px; line-height: 1.12; }
+h2 { font-size: 27px; line-height: 1.2; margin-bottom: 16px; }
+p  { margin: 0 0 12px; max-width: 68ch; color: var(--ink-2); }
+p.lead { color: var(--ink); font-size: 16.5px; }
+strong { color: var(--ink); font-weight: 600; }
+
+ul, ol { margin: 0 0 12px; padding-left: 20px; color: var(--ink-2); max-width: 68ch; }
+li { margin-bottom: 7px; }
+li::marker { color: var(--ink-3); }
+
+code, .mono {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: .88em;
+}
+code { background: var(--surface-2); padding: 1px 5px; border-radius: 2px; color: var(--ink); }
+
+/* takeaway — the one line the room should leave with */
+.take {
+  margin-top: 18px;
+  border-left: 2px solid var(--accent);
+  padding: 2px 0 2px 14px;
+  color: var(--ink);
+  font-size: 15.5px;
+  max-width: 72ch;
+}
+.take.warn { border-left-color: var(--defect); }
+
+/* ---------------------------------------------------------------- title slide */
+.title-slide { padding: 56px 40px 48px; }
+.title-slide h1 { max-width: 20ch; }
+.title-slide .sub {
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 20px; font-style: italic; color: var(--ink-2);
+  margin-top: 12px; max-width: 40ch; line-height: 1.35;
+}
+.byline {
+  margin-top: 34px; padding-top: 20px; border-top: 1px solid var(--rule-2);
+  display: flex; flex-wrap: wrap; gap: 34px;
+  font-size: 13.5px; color: var(--ink-2);
+}
+.byline .k {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--ink-3); display: block; margin-bottom: 3px;
+}
+.byline .v { color: var(--ink); font-weight: 500; }
+
+/* ---------------------------------------------------------------- tables */
+.tablewrap { overflow-x: auto; margin: 4px 0 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td {
+  padding: 7px 12px 7px 0; text-align: right; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+th:first-child, td:first-child { text-align: left; padding-right: 22px; white-space: normal; }
+thead th {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--ink-3); font-weight: 500;
+  border-bottom: 1px solid var(--rule); padding-bottom: 6px;
+}
+tbody tr { border-bottom: 1px solid var(--rule-2); }
+tbody tr:last-child { border-bottom: none; }
+tbody td { color: var(--ink-2); }
+tbody td:first-child { color: var(--ink); }
+tr.hero td { background: var(--accent-wash); color: var(--ink); font-weight: 500; }
+tr.hero td:first-child { font-weight: 600; }
+.num-good { color: var(--good); font-weight: 600; }
+.num-bad  { color: var(--defect); font-weight: 600; }
+
+/* capability matrix uses marks, not numbers */
+.cap td { text-align: center; }
+.cap td:first-child { text-align: left; }
+.yes { color: var(--good); font-weight: 600; }
+.no  { color: var(--ink-3); }
+.na  { color: var(--ink-3); font-style: italic; }
+.notshown { color: var(--defect); font-weight: 600; }
+
+/* ---------------------------------------------------------------- stat row */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px;
+         background: var(--rule-2); border: 1px solid var(--rule-2); margin: 18px 0 6px; }
+.stat { background: var(--surface); padding: 14px 16px; }
+.stat .v {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 26px; font-weight: 500; color: var(--ink);
+  font-variant-numeric: tabular-nums; line-height: 1.1;
+}
+.stat .v.good { color: var(--good); }
+.stat .k {
+  font-size: 12px; color: var(--ink-3); margin-top: 5px;
+}
+
+/* ---------------------------------------------------------------- two-col */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: start; }
+@media (max-width: 780px) { .cols { grid-template-columns: 1fr; } }
+
+.defect-block {
+  border-left: 2px solid var(--defect);
+  background: var(--defect-wash);
+  padding: 14px 16px; margin-bottom: 14px;
+}
+.defect-block h3 {
+  margin: 0 0 6px; font-size: 14.5px; font-family: "IBM Plex Sans", sans-serif;
+  font-weight: 600; color: var(--ink);
+}
+.defect-block p { margin: 0; font-size: 13.5px; }
+
+/* ---------------------------------------------------------------- graph svg */
+.figure { margin: 6px 0 4px; overflow-x: auto; }
+.figure svg { display: block; max-width: 100%; height: auto; }
+.caption { font-size: 12.5px; color: var(--ink-3); margin-top: 8px; max-width: 70ch; }
+
+/* ---------------------------------------------------------------- demo list */
+ol.demo { counter-reset: step; list-style: none; padding-left: 0; max-width: 74ch; }
+ol.demo li {
+  counter-increment: step; position: relative; padding-left: 40px; margin-bottom: 14px;
+  color: var(--ink-2);
+}
+ol.demo li::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute; left: 0; top: 1px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12px; color: var(--accent); font-weight: 600;
+}
+ol.demo b { color: var(--ink); font-weight: 600; }
+
+.footnote {
+  font-size: 12.5px; color: var(--ink-3);
+  border-top: 1px solid var(--rule-2); padding-top: 12px; margin-top: 22px;
+}
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html { scroll-behavior: smooth; }
+</style>
+
+<header class="railhead">
+  <span class="mark">Quorum</span>
+  <span class="ctx">M.Tech Phase III</span>
+  <span class="spacer"></span>
+  <span class="count" id="pos">01 / 12</span>
+</header>
+
+<main class="deck" id="deck">
+
+  <!-- 01 ------------------------------------------------------------- -->
+  <section class="slide title-slide" id="s1">
+    <span class="idx">01</span>
+    <div class="eyebrow">Project Report — Phase III</div>
+    <h1>A provenance-bound multi-agent system for equity research</h1>
+    <p class="sub">Every claim bound to its evidence. Conviction contested before it is
+      reported. A negative result reported as one.</p>
+    <div class="byline">
+      <div><span class="k">Submitted by</span><span class="v">Girish Basavaraj Hiremath</span> · 24MDA030</div>
+      <div><span class="k">Guide</span><span class="v">Dr. Anushree Kini</span></div>
+      <div><span class="k">Department</span><span class="v">Data Science &amp; AI</span>, IIIT Dharwad</div>
+    </div>
+  </section>
+
+  <!-- 02 ------------------------------------------------------------- -->
+  <section class="slide" id="s2">
+    <span class="idx">02</span>
+    <div class="eyebrow">The problem</div>
+    <h2>“You recommended this position eight months ago. Show me why.”</h2>
+    <p class="lead">A boutique firm must answer that to an auditor, from a record, long after
+      the analyst who wrote the thesis has moved on.</p>
+    <p>A language model writes the thesis fluently. It cannot answer the question:</p>
+    <ul>
+      <li>it cannot show <strong>which source supports which sentence</strong>;</li>
+      <li>its stated confidence reflects <strong>its own generation</strong>, not the quality of
+        the evidence behind it;</li>
+      <li>nothing durable survives the session — no decision record, no audit trail.</li>
+    </ul>
+    <div class="take">Fluency is not defensibility. The gap is structural, so the fix has to
+      be structural too — not a better prompt.</div>
+  </section>
+
+  <!-- 03 ------------------------------------------------------------- -->
+  <section class="slide" id="s3">
+    <span class="idx">03</span>
+    <div class="eyebrow">Related work</div>
+    <h2>What already exists, and what it does not do</h2>
+    <div class="tablewrap">
+      <table class="cap">
+        <thead>
+          <tr><th>Capability</th><th>RAG chat</th><th>FinGPT</th><th>TradingAgents</th><th>Quorum</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Claim bound to a source span</td><td class="no">prompted</td><td class="no">no</td><td class="no">no</td><td class="yes">enforced</td></tr>
+          <tr><td>Adversarial debate</td><td class="no">no</td><td class="no">no</td><td class="yes">yes</td><td class="yes">yes</td></tr>
+          <tr><td>Conviction corrected by evidence quality</td><td class="no">no</td><td class="no">no</td><td class="no">no</td><td class="yes">yes</td></tr>
+          <tr><td>Contradiction detection across sources</td><td class="no">no</td><td class="no">no</td><td class="no">no</td><td class="yes">yes</td></tr>
+          <tr><td>Durable, resumable execution</td><td class="no">no</td><td class="na">n/a</td><td class="no">no</td><td class="yes">yes</td></tr>
+          <tr><td>Human-in-the-loop before decision</td><td class="no">no</td><td class="no">no</td><td class="no">no</td><td class="yes">yes</td></tr>
+          <tr><td>Decision → outcome → lesson memory</td><td class="no">no</td><td class="no">no</td><td class="no">partial</td><td class="yes">yes</td></tr>
+          <tr><td>Database-enforced tenant isolation</td><td class="no">no</td><td class="na">n/a</td><td class="no">no</td><td class="yes">yes</td></tr>
+          <tr><td>Append-only audit trail</td><td class="no">no</td><td class="no">no</td><td class="no">no</td><td class="yes">yes</td></tr>
+          <tr><td>Demonstrated predictive skill</td><td class="no">no</td><td class="no">partial</td><td class="yes">yes</td><td class="notshown">not shown</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="take">Prior systems optimise the recommendation. None make the audit trail a
+      precondition of producing one. The last row is ours to answer for — and slide 08 does.</div>
+  </section>
+
+  <!-- 04 ------------------------------------------------------------- -->
+  <section class="slide" id="s4">
+    <span class="idx">04</span>
+    <div class="eyebrow">Architecture</div>
+    <h2>Thirteen agents, fixed topology, bounded loops</h2>
+    <div class="figure">
+      <svg viewBox="0 0 900 300" role="img" aria-label="Agent graph: four analysts feed a credibility scorer, then a bounded bull/bear debate, a trader, a three-member risk committee, a contradiction detector, and finally the portfolio manager behind a human-in-the-loop interrupt.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,1 L9,5 L0,9 z" fill="var(--ink-3)"></path>
+          </marker>
+        </defs>
+        <g font-family="IBM Plex Sans, sans-serif" font-size="12" text-anchor="middle">
+          <!-- row 1: analysts -->
+          <g>
+            <rect x="14"  y="14" width="122" height="34" rx="2" fill="var(--accent-wash)" stroke="var(--accent-2)"></rect>
+            <text x="75"  y="35" fill="var(--ink)">fundamentals</text>
+            <rect x="166" y="14" width="122" height="34" rx="2" fill="var(--accent-wash)" stroke="var(--accent-2)"></rect>
+            <text x="227" y="35" fill="var(--ink)">sentiment</text>
+            <rect x="318" y="14" width="122" height="34" rx="2" fill="var(--accent-wash)" stroke="var(--accent-2)"></rect>
+            <text x="379" y="35" fill="var(--ink)">news</text>
+            <rect x="470" y="14" width="122" height="34" rx="2" fill="var(--accent-wash)" stroke="var(--accent-2)"></rect>
+            <text x="531" y="35" fill="var(--ink)">technical</text>
+            <rect x="640" y="14" width="140" height="34" rx="2" fill="var(--surface-2)" stroke="var(--ink-3)"></rect>
+            <text x="710" y="35" fill="var(--ink)">credibility scorer</text>
+          </g>
+          <path d="M136,31 H166" stroke="var(--ink-3)" fill="none" marker-end="url(#ar)"></path>
+          <path d="M288,31 H318" stroke="var(--ink-3)" fill="none" marker-end="url(#ar)"></path>
+          <path d="M440,31 H470" stroke="var(--ink-3)" fill="none" marker-end="url(#ar)"></path>
+          <path d="M592,31 H640" stroke="var(--ink-3)" fill="none" marker-end="url(#ar)"></path>
+
+          <!-- row 2: debate -->
+          <path d="M710,48 V72 H75 V96" stroke="var(--ink-3)" fill="none" marker-end="url(#ar)"></path>
+          <rect x="14"  y="96" width="122" height="34" rx="2" fill="var(--surface-2)" stroke="var(--ink-3)"></rect>
+          <text x="75"  y="117" fill="var(--ink)">bull researcher</text>
+          <rect x="166" y="96" width="122" height="34" rx="2" fill="var(--surface-2)" stroke="var(--ink-3)"></rect>
+          <text x="227" y="117" fill="var(--ink)">bear researcher</text>
+          <rect x="318" y="96" width="100" height="34" rx="2" fill="var(--surface-2)" stroke="var(--ink-3)"></rect>
+          <text x="368" y="117" fill="var(--ink)">trader</text>
+          <path d="M136,113 H166" stroke="var(--ink-3)" fill="none" marker-end="url(#ar)"></path>
+          <path d="M288,113 H318" stroke="var(--ink-3)" fill="none" marker-end="url(#ar)"></path>
+          <path d="M227,96 C227,74 75,74 75,96" stroke="var(--ink-3)" stroke-dasharray="3 3" fill="none" marker-end="url(#ar)"></path>
+          <text x="151" y="80" fill="var(--ink-3)" font-size="10.5" font-style="italic">≤ 2 rounds</text>
+
+          <!-- row 3: risk -->
+          <path d="M368,130 V154 H75 V178" stroke="var(--ink-3)" fill="none" marker-end="url(#ar)"></path>
+          <rect x="14"  y="178" width="122" height="34" rx="2" fill="var(--surface-2)" stroke="var(--ink-3)"></rect>
+          <text x="75"  y="199" fill="var(--ink)">risk aggressive</text>
+          <rect x="166" y="178" width="140" height="34" rx="2" fill="var(--surface-2)" stroke="var(--ink-3)"></rect>
+          <text x="236" y="199" fill="var(--ink)">risk conservative</text>
+          <rect x="336" y="178" width="122" height="34" rx="2" fill="var(--surface-2)" stroke="var(--ink-3)"></rect>
+          <text x="397" y="199" fill="var(--ink)">risk neutral</text>
+          <path d="M136,195 H166" stroke="var(--ink-3)" fill="none" marker-end="url(#ar)"></path>
+          <path d="M306,195 H336" stroke="var(--ink-3)" fill="none" marker-end="url(#ar)"></path>
+          <text x="236" y="166" fill="var(--ink-3)" font-size="10.5" font-style="italic">≤ 1 round</text>
+
+          <!-- row 4: contradiction -> PM -->
+          <path d="M397,212 V236 H75 V254" stroke="var(--ink-3)" fill="none" marker-end="url(#ar)"></path>
+          <rect x="14"  y="254" width="152" height="34" rx="2" fill="var(--surface-2)" stroke="var(--ink-3)"></rect>
+          <text x="90"  y="275" fill="var(--ink)">contradiction detector</text>
+          <path d="M166,271 H222" stroke="var(--ink-3)" fill="none" marker-end="url(#ar)"></path>
+          <line x1="200" y1="246" x2="200" y2="296" stroke="var(--defect)" stroke-dasharray="4 3"></line>
+          <text x="200" y="240" fill="var(--defect)" font-size="10.5" font-family="IBM Plex Mono, monospace">HITL interrupt</text>
+          <rect x="222" y="254" width="152" height="34" rx="2" fill="var(--accent-wash)" stroke="var(--accent)" stroke-width="1.5"></rect>
+          <text x="298" y="275" fill="var(--ink)" font-weight="600">portfolio manager</text>
+          <path d="M374,271 H420" stroke="var(--ink-3)" fill="none" marker-end="url(#ar)"></path>
+          <rect x="420" y="256" width="60" height="30" rx="2" fill="var(--surface-2)" stroke="var(--ink-3)"></rect>
+          <text x="450" y="275" fill="var(--ink-2)">END</text>
+        </g>
+      </svg>
+    </div>
+    <div class="take">Fixed topology, bounded loops, one interrupt before the decision — so
+      every run is replayable and every stage is attributable. The graph is compiled with a
+      Postgres checkpointer and <code>interrupt_before=["portfolio_manager"]</code>.</div>
+  </section>
+
+  <!-- 05 ------------------------------------------------------------- -->
+  <section class="slide" id="s5">
+    <span class="idx">05</span>
+    <div class="eyebrow">The central idea</div>
+    <h2>Provenance is a schema property, not a prompt</h2>
+    <div class="cols">
+      <div>
+        <p>A claim with no evidence reference is not a structure the schema can build. The
+          model is never asked to remember to cite — it has <strong>no path</strong> to emitting
+          an uncited claim.</p>
+        <p>The join table <code>claim_evidence</code> cannot be empty for a valid claim, and
+          the claim type will not construct without it. That moves the guarantee out of the
+          prompt, where it is a request, and into the type system, where it is a
+          precondition.</p>
+        <p>Every evidence row carries the region it came from — the filing item, the article,
+          the post — plus the extracted content and a retrieval timestamp.</p>
+      </div>
+      <div>
+        <div class="stats">
+          <div class="stat"><div class="v good">100%</div><div class="k">of claims carried ≥ 1 evidence reference</div></div>
+          <div class="stat"><div class="v">865</div><div class="k">claims, full system, 20 runs</div></div>
+          <div class="stat"><div class="v">1.86</div><div class="k">evidence refs per claim</div></div>
+          <div class="stat"><div class="v">4</div><div class="k">source adapters: filings, prices, news, social</div></div>
+        </div>
+        <p class="caption">Held in every ablation arm, not only the full system. What the
+          measurement establishes is the absence of an escape route: no malformed output,
+          provider retry, or gateway recovery path produced an uncited claim.</p>
+      </div>
+    </div>
+    <div class="take">The honest boundary: this measures that a span <em>exists and is
+      retrievable</em>, not that the span entails the claim. Entailment checking is Phase IV.</div>
+  </section>
+
+  <!-- 06 ------------------------------------------------------------- -->
+  <section class="slide" id="s6">
+    <span class="idx">06</span>
+    <div class="eyebrow">Method</div>
+    <h2>Conviction: contested, then corrected</h2>
+    <div class="cols">
+      <div>
+        <p><strong>Source credibility</strong> over four weighted dimensions — authority,
+          recency, corroboration, bias-freedom:</p>
+        <p class="mono" style="color:var(--ink);font-size:14px">
+          C(s) = 0.40·A(s) + 0.20·R(s) + 0.20·O(s) + 0.20·B(s)
+        </p>
+        <p>SEC filings score highest on authority (0.95), news 0.65, market data 0.55,
+          social 0.30.</p>
+      </div>
+      <div>
+        <p><strong>Portfolio-manager conviction</strong>, adjusted for evidence quality and
+          internal disagreement:</p>
+        <p class="mono" style="color:var(--ink);font-size:14px">
+          κ′ = clip( β(b)·κ − 0.05·n<sub>high</sub>, 0.05, 1.0 )
+        </p>
+        <p>with β(high)&nbsp;=&nbsp;1.0, β(medium)&nbsp;=&nbsp;0.9, β(low)&nbsp;=&nbsp;0.75.</p>
+      </div>
+    </div>
+    <div class="take">Hold on to these two expressions. The main experimental finding is that
+      their constants are mis-set — and the ablation localises it to exactly that.</div>
+  </section>
+
+  <!-- 07 ------------------------------------------------------------- -->
+  <section class="slide" id="s7">
+    <span class="idx">07</span>
+    <div class="eyebrow">Result 1 — infrastructure</div>
+    <h2>Provenance held without exception</h2>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Arm</th><th>Runs</th><th>Claims</th><th>Cited</th><th>Ev./claim</th><th>Stance ok</th><th>Dissent</th></tr>
+        </thead>
+        <tbody>
+          <tr class="hero"><td>Full system</td><td>20</td><td>865</td><td class="num-good">100.0%</td><td>1.86</td><td>100.0%</td><td>100.0%</td></tr>
+          <tr><td>No trust layer</td><td>20</td><td>865</td><td class="num-good">100.0%</td><td>1.83</td><td>100.0%</td><td>100.0%</td></tr>
+          <tr><td>No debate</td><td>20</td><td>546</td><td class="num-good">100.0%</td><td>1.83</td><td>100.0%</td><td>100.0%</td></tr>
+          <tr><td>Single pass</td><td>20</td><td>545</td><td class="num-good">100.0%</td><td>2.02</td><td>100.0%</td><td>100.0%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption">80 runs over a 20-ticker panel spanning 8 sectors, trade date
+      2026-06-01. Live language models, ingested evidence, historical prices — every run
+      record carries those tags, so a stub run can never be reported as though it were live.</p>
+    <div class="take">Not because the model complied. Because there was no escape route.</div>
+  </section>
+
+  <!-- 08 ------------------------------------------------------------- -->
+  <section class="slide" id="s8">
+    <span class="idx">08</span>
+    <div class="eyebrow">Result 2 — the negative result</div>
+    <h2>The system collapses to a single recommendation</h2>
+    <p class="lead">The full system returned <code>HOLD</code> on all twenty tickers. With a
+      constant output, accuracy measures only the HOLD-band rate. <strong>No predictive skill
+      is claimed.</strong></p>
+    <div class="figure">
+      <svg viewBox="0 0 720 220" role="img" aria-label="Mean portfolio-manager conviction by ablation arm. Full system 0.285, no trust layer 0.513, no debate 0.347, single pass 0.499.">
+        <g font-family="IBM Plex Sans, sans-serif" font-size="12.5">
+          <!-- gridlines + ticks -->
+          <g stroke="var(--rule-2)" stroke-width="1">
+            <line x1="188" y1="18" x2="188" y2="176"></line>
+            <line x1="360" y1="18" x2="360" y2="176"></line>
+            <line x1="532" y1="18" x2="532" y2="176"></line>
+            <line x1="704" y1="18" x2="704" y2="176"></line>
+          </g>
+          <g fill="var(--ink-3)" font-size="11" font-family="IBM Plex Mono, monospace" text-anchor="middle">
+            <text x="188" y="194">0.0</text>
+            <text x="360" y="194">0.2</text>
+            <text x="532" y="194">0.4</text>
+            <text x="704" y="194">0.6</text>
+          </g>
+          <text x="446" y="212" fill="var(--ink-3)" font-size="11" text-anchor="middle">mean portfolio-manager conviction κ′</text>
+
+          <!-- bars: x = 188 + value/0.6*516 -->
+          <g>
+            <text x="176" y="35" text-anchor="end" fill="var(--ink)" font-weight="600">Full system</text>
+            <rect x="188" y="22" width="245" height="18" rx="2" fill="var(--accent)"></rect>
+            <text x="443" y="36" fill="var(--ink)" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600">0.285</text>
+          </g>
+          <g>
+            <text x="176" y="74" text-anchor="end" fill="var(--ink-2)">No trust layer</text>
+            <rect x="188" y="61" width="441" height="18" rx="2" fill="var(--accent-2)"></rect>
+            <text x="639" y="75" fill="var(--ink-2)" font-family="IBM Plex Mono, monospace" font-size="12">0.513</text>
+          </g>
+          <g>
+            <text x="176" y="113" text-anchor="end" fill="var(--ink-2)">No debate</text>
+            <rect x="188" y="100" width="298" height="18" rx="2" fill="var(--accent-2)"></rect>
+            <text x="496" y="114" fill="var(--ink-2)" font-family="IBM Plex Mono, monospace" font-size="12">0.347</text>
+          </g>
+          <g>
+            <text x="176" y="152" text-anchor="end" fill="var(--ink-2)">Single pass</text>
+            <rect x="188" y="139" width="429" height="18" rx="2" fill="var(--accent-2)"></rect>
+            <text x="627" y="153" fill="var(--ink-2)" font-family="IBM Plex Mono, monospace" font-size="12">0.499</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <p class="caption">Removing the trust layer raises mean conviction from 0.285 to 0.513 and
+      produces three BUY calls where the full system produced none. That difference is what
+      localises the cause.</p>
+    <div class="take warn">The trust layer, meant to <em>calibrate</em> conviction, currently
+      <em>suppresses</em> it uniformly — and removes the system's ability to tell one name
+      from another.</div>
+  </section>
+
+  <!-- 09 ------------------------------------------------------------- -->
+  <section class="slide" id="s9">
+    <span class="idx">09</span>
+    <div class="eyebrow">Diagnosis</div>
+    <h2>Two constants, not a broken idea</h2>
+    <div class="defect-block">
+      <h3>Defect 1 — the confidence bands are unreachable</h3>
+      <p>Thresholds assume 0.70 for <em>high</em> and 0.45 for <em>medium</em>. Measured
+        aggregate credibility was mean 0.602, maximum 0.652. With the observed ~2
+        medium-severity contradictions (−0.24), the score lands near 0.36 — below the
+        <em>medium</em> floor. Reaching <em>high</em> would require credibility of 0.94, which
+        the weighting cannot produce for any realistic mixed-source corpus.</p>
+    </div>
+    <div class="defect-block">
+      <h3>Defect 2 — one contradiction is fabricated by construction</h3>
+      <p>The bull-versus-bear contradiction fires whenever both theses exist, with severity
+        <code>max(gap, 0.7)</code>. The floor forces at least <em>medium</em> regardless of
+        actual disagreement — an automatic −0.12 on every run that contained a debate at all.</p>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Arm</th><th>Mean κ′</th><th>SD κ′</th><th>Contra./run</th><th>Accuracy</th><th>Brier</th><th>ECE</th></tr>
+        </thead>
+        <tbody>
+          <tr class="hero"><td>Full system</td><td>0.285</td><td>0.074</td><td>1.85</td><td>50.0%</td><td>0.261</td><td>0.215</td></tr>
+          <tr><td>No trust layer</td><td>0.513</td><td>0.074</td><td>0.00</td><td>60.0%</td><td>0.225</td><td>0.130</td></tr>
+          <tr><td>No debate</td><td>0.347</td><td>0.094</td><td>1.20</td><td>50.0%</td><td>0.284</td><td>0.153</td></tr>
+          <tr><td>Single pass</td><td>0.499</td><td>0.085</td><td>0.00</td><td>55.0%</td><td>0.254</td><td>0.138</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption">The <code>no_debate</code> arm isolates defect 2 cleanly: contradictions
+      fall by exactly the unconditional entry (1.85 → 1.20) and conviction recovers to 0.347.</p>
+    <div class="take">The portfolio manager is told on every run that its evidence is weak. It
+      behaves as a careful analyst would — it declines to take a position.</div>
+  </section>
+
+  <!-- 10 ------------------------------------------------------------- -->
+  <section class="slide" id="s10">
+    <span class="idx">10</span>
+    <div class="eyebrow">Result 3 — the guarantees hold</div>
+    <h2>Isolation, durability, and what it costs</h2>
+    <div class="cols">
+      <div>
+        <h3 style="font-size:14px;margin:0 0 8px;font-weight:600">Cross-tenant isolation</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Role</th><th>Superuser</th><th>Rows visible</th></tr></thead>
+            <tbody>
+              <tr><td><code>quorum</code> (app role, local)</td><td>yes</td><td>23 of 23</td></tr>
+              <tr class="hero"><td><code>rls_probe</code></td><td>no</td><td class="num-good">1 of 23</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="caption">Identical unqualified query, identical session context, two database
+          roles. Postgres Row-Level Security — not an application <code>WHERE</code> clause.</p>
+
+        <h3 style="font-size:14px;margin:20px 0 8px;font-weight:600">Durability probe</h3>
+        <p style="font-size:13.5px">15 nodes ran, then the process was killed at the interrupt.
+          11 claims before restart, <strong>11 after</strong>. Pre-interrupt nodes replayed:
+          <strong>none</strong>. The run resumed and completed.</p>
+      </div>
+      <div>
+        <h3 style="font-size:14px;margin:0 0 8px;font-weight:600">Cost of an audited thesis</h3>
+        <div class="stats">
+          <div class="stat"><div class="v">199<span style="font-size:15px;color:var(--ink-3)">s</span></div><div class="k">median end-to-end latency</div></div>
+          <div class="stat"><div class="v">$0.0596</div><div class="k">metered LLM cost per run</div></div>
+        </div>
+        <p class="caption">Against the objective of a documented thesis in under five minutes,
+          the system meets its latency target with margin.</p>
+        <p style="font-size:13.5px;margin-top:14px">The adversarial debate is the dominant
+          cost. Removing it cuts spend from $0.0596 to $0.0350 and cuts evidence-bound claims
+          from 43.2 to 27.3 per run — roughly 40% of tokens for 59% more cited claims.</p>
+      </div>
+    </div>
+    <div class="take">Whether that trade is worth paying for cannot be settled until the trust
+      layer is recalibrated and conviction is allowed to vary.</div>
+  </section>
+
+  <!-- 11 ------------------------------------------------------------- -->
+  <section class="slide" id="s11">
+    <span class="idx">11</span>
+    <div class="eyebrow">Live demonstration</div>
+    <h2>What you are about to see</h2>
+    <ol class="demo">
+      <li><b>Start an analysis</b> — thirteen agents fire in fixed order, streamed over SSE.
+        It takes about three minutes, so it starts first and the explanation runs over it.</li>
+      <li><b>The interrupt</b> — the run stops before the portfolio manager and waits for a
+        human. No decision row is written until someone approves.</li>
+      <li><b>Follow a claim to its span</b> — click any sentence in the thesis, land on the
+        exact evidence region it cites, with its source and retrieval time.</li>
+      <li><b>Conviction and the band</b> — see the low band and the HOLD, live, and the
+        diagnosis from slide 09 in the actual output.</li>
+      <li><b>Audit trail and export</b> — the append-only log, and the PDF with its
+        “Not investment advice” footer.</li>
+      <li><b>Two organisations, one query</b> — different rows. RLS in effect.</li>
+    </ol>
+    <p class="footnote">Runbook, pre-flight checks and fallbacks:
+      <code>docs/phase3/DEMO_RUNBOOK.md</code>. If the deployment is cold or the API reports
+      stub mode, the demo falls back to a recorded run — a stub run is never presented as
+      though it were live.</p>
+  </section>
+
+  <!-- 12 ------------------------------------------------------------- -->
+  <section class="slide" id="s12">
+    <span class="idx">12</span>
+    <div class="eyebrow">Where it stands</div>
+    <h2>Delivered, not delivered, and what Phase IV must do</h2>
+    <div class="cols">
+      <div>
+        <p><strong>Delivered.</strong> Provenance enforced by construction and measured at 100%
+          over 865 claims. Durable, resumable execution with no replayed work. Verified
+          cross-tenant isolation at the database. About six cents and 200 seconds per audited
+          thesis.</p>
+        <p><strong>Not delivered.</strong> Predictive skill. The full system collapses to a
+          single recommendation, and the cause is localised to two constants in the trust
+          layer.</p>
+        <p><strong>Why the distinction matters.</strong> The system was built so a negative
+          result would be visible rather than absorbed into a plausible-sounding thesis. It
+          was.</p>
+      </div>
+      <div>
+        <h3 style="font-size:14px;margin:0 0 10px;font-weight:600">Phase IV, in order</h3>
+        <ol>
+          <li><strong>Recalibrate the trust layer.</strong> Refit band thresholds to the
+            credibility scale the scorer actually occupies; remove the 0.7 severity floor.
+            Every accuracy claim is blocked behind this.</li>
+          <li><strong>Re-run the panel</strong> once conviction can vary — and only then
+            report calibration as a result.</li>
+          <li><strong>Close the flywheel</strong> — decision → outcome → lesson, with an ANN
+            index on the pgvector columns, which are currently a sequential scan.</li>
+          <li><strong>Widen the panel</strong> beyond twenty names and a single trade date.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="take">The infrastructure result stands on its own. The calibration result is
+      the honest gap — and it is a tuning problem with a located cause, which is a far better
+      position than a number nobody can explain.</div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var pos = document.getElementById('pos');
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+
+  function current() {
+    var best = 0, bestDist = Infinity;
+    slides.forEach(function (s, i) {
+      var d = Math.abs(s.getBoundingClientRect().top - 60);
+      if (d < bestDist) { bestDist = d; best = i; }
+    });
+    return best;
+  }
+
+  function paint() {
+    pos.textContent = pad(current() + 1) + ' / ' + pad(slides.length);
+  }
+
+  function go(delta) {
+    var next = Math.min(slides.length - 1, Math.max(0, current() + delta));
+    slides[next].scrollIntoView({ block: 'start' });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
+    else if (e.key === 'Home') { e.preventDefault(); slides[0].scrollIntoView({ block: 'start' }); }
+    else if (e.key === 'End') { e.preventDefault(); slides[slides.length - 1].scrollIntoView({ block: 'start' }); }
+  });
+
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(function () { paint(); ticking = false; });
+  }, { passive: true });
+
+  paint();
+})();
+</script>
