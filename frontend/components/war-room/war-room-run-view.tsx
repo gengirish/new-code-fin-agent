@@ -167,6 +167,14 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
     }
   }, [events, queryClient, runId]);
 
+  // Claims poll only while the run is in flight, so a run that finishes inside
+  // one poll interval leaves the last (empty) response cached and the trust
+  // panel blank until a reload. Refetch once on the terminal transition.
+  useEffect(() => {
+    if (!isTerminal && !isAwaitingReview) return;
+    void queryClient.invalidateQueries({ queryKey: ["analysis-run-claims", runId] });
+  }, [isTerminal, isAwaitingReview, queryClient, runId]);
+
   const journalDecision = useMemo(
     () => journalQuery.data?.find((d) => d.analysis_run_id === runId) ?? null,
     [journalQuery.data, runId],

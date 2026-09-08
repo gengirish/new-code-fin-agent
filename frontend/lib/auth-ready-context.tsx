@@ -4,7 +4,6 @@ import { useAuth, useOrganization } from "@clerk/nextjs";
 import { createContext, useContext } from "react";
 
 import { getDevAuthToken } from "@/lib/auth";
-import { isClerkPublishableKeySet } from "@/lib/clerk-config";
 
 export type AuthReadyState = {
   isLoaded: boolean;

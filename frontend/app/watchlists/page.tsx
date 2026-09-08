@@ -211,7 +211,12 @@ export default function WatchlistsPage() {
                 placeholder="Watchlist name"
                 className="w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-sm outline-none ring-accent focus:ring-1"
               />
-              <Button type="submit" className="mt-2 w-full" disabled={createMutation.isPending}>
+              <Button
+                type="submit"
+                data-testid="watchlist-create-submit"
+                className="mt-2 w-full"
+                disabled={createMutation.isPending}
+              >
                 {createMutation.isPending ? "Creating…" : "Create"}
               </Button>
             </form>

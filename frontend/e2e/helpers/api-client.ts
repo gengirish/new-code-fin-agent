@@ -243,3 +243,18 @@ export async function getAuditLog(
   }
   return (await response.json()) as AuditLogEntryResponse[];
 }
+
+/** Fetch a generated report's raw bytes with the dev auth token. */
+export async function downloadReportBytes(
+  request: APIRequestContext,
+  url: string,
+  token?: string,
+): Promise<Buffer> {
+  const res = await request.get(url, {
+    headers: { Authorization: `Bearer ${token ?? devAuthToken()}` },
+  });
+  if (!res.ok()) {
+    throw new Error(`report download failed (${res.status()})`);
+  }
+  return res.body();
+}

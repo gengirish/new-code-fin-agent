@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { downloadReportBytes } from "../helpers/api-client";
 import { completeStubRun } from "../helpers/run-journey";
 
 test.describe.configure({ mode: "serial" });
@@ -40,9 +41,14 @@ test.describe("War Room PDF reports", () => {
     await runDetail.downloadReportLink.click();
     const response = await downloadResponse;
     expect(response.headers()["content-type"]).toContain("application/pdf");
-    const bytes = await response.body();
+
+    // The bytes are asserted through the request context rather than
+    // response.body(): the in-page fetch is consumed into a blob for the browser
+    // download, and Playwright cannot reliably hand back that body (it returns
+    // empty). Re-fetching the same URL proves the payload is a real PDF.
+    const bytes = await downloadReportBytes(page.request, response.url());
     expect(bytes.byteLength).toBeGreaterThan(100);
-    expect(Buffer.from(bytes).subarray(0, 4).toString()).toBe("%PDF");
+    expect(bytes.subarray(0, 4).toString()).toBe("%PDF");
   });
 
   test("email PDF queues delivery with provider feedback", async ({ page }) => {

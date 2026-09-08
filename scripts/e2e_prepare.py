@@ -26,9 +26,13 @@ E2E_ANALYST_SUB = UUID("e2222222-2222-4222-8222-222222222222")
 E2E_VIEWER_SUB = UUID("e3333333-3333-4333-8333-333333333333")
 E2E_ADMIN_SUB = UUID("e4444444-4444-4444-8444-444444444444")
 E2E_ORG_SLUG = "e2e-org"
-E2E_ANALYST_EMAIL = "analyst@e2e.quorum.local"
-E2E_VIEWER_EMAIL = "viewer@e2e.quorum.local"
-E2E_ADMIN_EMAIL = "admin@e2e.quorum.local"
+# example.com is reserved for documentation (RFC 2606) and is never routable.
+# Do NOT use a `.local`/`.test`/`.invalid` TLD here: those are RFC 6761
+# special-use names, and email-validator rejects them, so any endpoint that
+# validates a recipient address fails on the fixture rather than on its own logic.
+E2E_ANALYST_EMAIL = "analyst@e2e.example.com"
+E2E_VIEWER_EMAIL = "viewer@e2e.example.com"
+E2E_ADMIN_EMAIL = "admin@e2e.example.com"
 
 
 def make_dev_token(
@@ -114,7 +118,14 @@ async def _upsert_user(
         await session.flush()
         print(f"Created user: {email}")
     else:
-        print(f"User already exists: {email}")
+        # Keep the fixture idempotent: the row is keyed on clerk_user_id, so a
+        # changed seed email must be written through to the existing user.
+        if user.email != email or user.full_name != full_name:
+            user.email = email
+            user.full_name = full_name
+            print(f"Updated user: {email}")
+        else:
+            print(f"User already exists: {email}")
     return user
 
 

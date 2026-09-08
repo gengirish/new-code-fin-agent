@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 import { syncAuthOrg } from "@/lib/api";
 import { AuthReadyProvider } from "@/lib/auth-ready-context";
-import { isClerkPublishableKeySet } from "@/lib/clerk-config";
+import { isClerkClientEnabled } from "@/lib/clerk-config";
 import { setClerkTokenGetter } from "@/lib/auth";
 import { PostHogIdentify } from "@/components/posthog-identify";
 import { initPostHog } from "@/lib/analytics";
@@ -70,7 +70,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     initPostHog();
   }, []);
 
-  const clerkEnabled = isClerkPublishableKeySet();
+  const clerkEnabled = isClerkClientEnabled();
 
   return (
     <QueryClientProvider client={queryClient}>

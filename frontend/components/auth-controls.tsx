@@ -8,10 +8,10 @@ import {
   UserButton,
 } from "@clerk/nextjs";
 
-import { isClerkPublishableKeySet } from "@/lib/clerk-config";
+import { isClerkClientEnabled } from "@/lib/clerk-config";
 
 export function AuthControls() {
-  if (!isClerkPublishableKeySet()) {
+  if (!isClerkClientEnabled()) {
     return (
       <p className="text-xs text-muted-foreground">
         Sign-in is not configured in this environment.

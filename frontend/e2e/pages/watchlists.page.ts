@@ -4,6 +4,7 @@ export class WatchlistsPage {
   readonly heading: Locator;
   readonly sidebar: Locator;
   readonly createToggle: Locator;
+  readonly createSubmit: Locator;
   readonly nameInput: Locator;
   readonly tickerInput: Locator;
 
@@ -11,6 +12,7 @@ export class WatchlistsPage {
     this.heading = page.getByRole("heading", { name: "Watchlists" });
     this.sidebar = page.getByTestId("watchlist-sidebar");
     this.createToggle = page.getByTestId("watchlist-create-toggle");
+    this.createSubmit = page.getByTestId("watchlist-create-submit");
     this.nameInput = page.getByTestId("watchlist-name-input");
     this.tickerInput = page.getByTestId("watchlist-ticker-input");
   }
@@ -22,7 +24,12 @@ export class WatchlistsPage {
   async createWatchlist(name: string) {
     await this.createToggle.click();
     await this.nameInput.fill(name);
-    await this.sidebar.getByRole("button", { name: "Create" }).click();
+    await this.createSubmit.click();
+    // The panel on the right re-renders onto the newly created list once the
+    // watchlists query refetches. Wait for that switch, otherwise a following
+    // addTicker() types into the previous list's form mid-transition.
+    await this.page.getByRole("heading", { name, level: 2 }).waitFor();
+    await this.tickerInput.waitFor({ state: "visible" });
   }
 
   async addTicker(ticker: string) {

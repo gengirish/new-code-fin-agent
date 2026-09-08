@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 
 from quorum.api.deps import AuthServiceDep, CurrentAuth, CurrentOrg, DbSession, SettingsDep
 from quorum.repositories.organization import OrganizationRepository
@@ -18,7 +18,10 @@ class MeResponse(BaseModel):
     user_id: UUID
     org_id: UUID
     role: str
-    email: EmailStr
+    # Persisted, already-validated address. Deliberately not EmailStr: outbound
+    # validation of a stored value turns a bad row into a 500 on a core endpoint,
+    # and email-validator rejects RFC 6761 reserved TLDs such as `.local`.
+    email: str
     org_name: str | None = None
     clerk_org_id: str | None = None
 
