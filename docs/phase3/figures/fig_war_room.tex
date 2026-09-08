@@ -14,15 +14,19 @@
             \textbf{Figure asset missing:} \texttt{figures/fig\_war\_room.png}\\[2pt]
             Capture the War~Room on a \emph{completed} run and save it to that path.}}%
     }
-    % Caption describes ONLY what the supplied frame actually shows: a run still in
-    % flight, trust panel not yet populated. If the screenshot is retaken on a completed
-    % run, rewrite this to describe the claims and their evidence spans.
-    \caption{The War Room during a live analysis of MSFT on the production deployment.
-    Each agent reports as it completes, so the analyst watches the pipeline advance
-    rather than waiting on an opaque call. The run is still in flight here: conviction
-    reads zero and is withheld pending the portfolio manager, and the trust and
-    provenance panel is still empty because claims appear only as analysts finish their
-    steps. This is the human-in-the-loop boundary of Section~3.4 made visible --- no
-    decision exists yet for an analyst to accept.}
+    % Caption describes ONLY what the supplied frame shows: an AAPL run halted at the
+    % human-in-the-loop gate with 42 claims accumulated, both theses written, and the
+    % confidence band already reading low.
+    \caption{The human-in-the-loop boundary of Section~3.4 on the production deployment.
+    The run has halted at \textsc{awaiting review} --- \texttt{interrupt\_before}
+    \texttt{["portfolio\_manager"]} --- with 42 evidence-bound claims accumulated and both
+    sides of the debate written, but no decision yet in existence: conviction reads zero
+    and is explicitly withheld pending the portfolio manager. The bull and bear theses
+    argue over the same evidence rather than restating one another, which is what the
+    adversarial structure is for. Note the confidence band already reading \emph{low},
+    the behaviour Section~\ref{sec:ablation} diagnoses: the trust layer reaches that
+    verdict on essentially every run, and the portfolio manager is told the evidence is
+    weak before it ever forms a view. The footer carries the ``not investment advice''
+    disclaimer required on every thesis surface.}
     \label{fig:war_room}
 \end{figure}
