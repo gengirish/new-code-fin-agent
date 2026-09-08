@@ -49,8 +49,24 @@ measuring only the HOLD-band rate. `fig_conviction.pgf` replaces it — convicti
 plus assigned confidence band per arm, which shows the effect the trust layer actually
 had.
 
-Still to draw: a War Room screenshot with a claim expanded to its evidence span
-(needs the app running; see Outstanding work).
+### The one raster exception
+
+`figures/fig_war_room.png` is a screenshot of the running product, so it cannot be a
+vector drawing — it is the only binary asset in the report. It is **not** in the repo yet;
+`figures/fig_war_room.tex` wraps it in `\IfFileExists`, so the report still compiles
+without it and prints a visible "Figure asset missing" box naming the path rather than
+silently dropping the figure.
+
+To supply it: capture the War Room on production and save to
+`docs/phase3/figures/fig_war_room.png`. No script can do this unattended —
+`/war-room/[runId]` is behind Clerk on production, and enabling dev-auth there to let
+Playwright in would violate the project's own rule against stub/dev flags in production.
+
+**Capture a completed run, not one in flight.** The figure earns its place by showing a
+claim expanded to the evidence span it cites; a `PENDING` run shows an empty trust panel
+and 0% conviction, which demonstrates the streaming UI but not the provenance claim. The
+current caption is written for an in-flight frame — if you supply a completed run, rewrite
+it to describe the claims and their evidence spans.
 
 ## Framing
 
