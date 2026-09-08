@@ -101,7 +101,6 @@ class TestStubEmbedReexport:
 
 class TestHorizonDeltas:
     def test_market_data_horizons_match_memory_service(self) -> None:
-
         from quorum.repositories.market_data import OUTCOME_HORIZON_DAYS
         from quorum.services.memory_service import HORIZON_DELTAS
 
@@ -263,4 +262,3 @@ async def test_generate_lesson_uses_embedding_service() -> None:
         mock_embed.assert_awaited_once()
         create_kwargs = mock_lesson_repo.create.await_args.kwargs
         assert create_kwargs["embedding"] == fake_embedding
-

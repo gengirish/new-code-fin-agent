@@ -97,16 +97,27 @@ def extract_section_text(text: str, form_type: str) -> tuple[str, str] | None:
     if form_type not in _SECTION_START:
         return None
     lowered = text.lower()
-    start_idx = _find_first_match(lowered, _SECTION_START[form_type])
-    if start_idx is None:
+
+    # A 10-K/10-Q names its sections at least twice: once in the table of contents
+    # and once at the section itself. Taking the FIRST match returns the contents
+    # entry, whose "body" is the next few TOC lines (page numbers and item titles) —
+    # syntactically a valid citation, substantively worthless. Evaluate every
+    # candidate start and keep the one with the longest body, which is the real
+    # section: a TOC entry terminates almost immediately at the following TOC line.
+    best_body: str | None = None
+    for start_idx in _iter_match_starts(lowered, _SECTION_START[form_type]):
+        tail = text[start_idx:]
+        end_rel = _find_first_match(tail.lower(), _SECTION_END[form_type], skip=200)
+        body = tail[:end_rel].strip() if end_rel is not None else tail.strip()
+        body = _strip_section_heading(body, form_type)
+        if len(body) < _MIN_PARAGRAPH_LEN:
+            continue
+        if best_body is None or len(body) > len(best_body):
+            best_body = body
+
+    if best_body is None:
         return None
-    tail = text[start_idx:]
-    end_rel = _find_first_match(tail.lower(), _SECTION_END[form_type], skip=200)
-    body = tail[:end_rel].strip() if end_rel is not None else tail.strip()
-    body = _strip_section_heading(body, form_type)
-    if len(body) < _MIN_PARAGRAPH_LEN:
-        return None
-    return section_label(form_type), body
+    return section_label(form_type), best_body
 
 
 def extract_8k_items(text: str) -> list[tuple[str, str]]:
@@ -189,6 +200,14 @@ def filing_content_kind(form_type: str) -> Literal["section", "8k", "metadata"]:
     return "metadata"
 
 
+def _iter_match_starts(lowered: str, patterns: tuple[str, ...]) -> list[int]:
+    """Every start offset matching any pattern, ascending and de-duplicated."""
+    offsets: set[int] = set()
+    for pattern in patterns:
+        offsets.update(match.start() for match in re.finditer(pattern, lowered))
+    return sorted(offsets)
+
+
 def _find_first_match(
     text: str,
     patterns: tuple[str, ...],
@@ -197,11 +216,16 @@ def _find_first_match(
 ) -> int | None:
     best: int | None = None
     for pattern in patterns:
-        match = re.search(pattern, text)
-        if match is None:
-            continue
-        idx = match.start()
-        if idx < skip:
+        # Find the first match at or beyond `skip`. Using re.search and then
+        # discarding a too-early hit would drop the pattern entirely, even when a
+        # later valid match exists — which made a table-of-contents section appear
+        # to have no end marker and therefore run to the end of the filing.
+        idx = None
+        for match in re.finditer(pattern, text):
+            if match.start() >= skip:
+                idx = match.start()
+                break
+        if idx is None:
             continue
         if best is None or idx < best:
             best = idx

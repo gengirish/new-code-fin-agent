@@ -6,6 +6,7 @@ import pytest
 from quorum.agents.llm_gateway import (
     LLMGateway,
     _is_model_unavailable_error,
+    _is_truncated_output_error,
     _parse_failed_generation,
     _recover_oversized_claims,
     _schema_max_claims,
@@ -68,10 +69,10 @@ def test_rate_limit_is_not_treated_as_model_unavailable() -> None:
 def test_gateway_fails_over_to_next_route_on_eol(monkeypatch: pytest.MonkeyPatch) -> None:
     """A retired model must not abort the run — the next tier route serves it."""
     monkeypatch.delenv("QUORUM_LLM_STUB", raising=False)
-    for key in ("GOOGLE_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY", "NIM_API_KEY"):
+    for key in ("GOOGLE_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_API_KEY"):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setenv("GROQ_API_KEY", "gsk_test")
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setenv("NIM_API_KEY", "nvapi-test")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
 
     built: list[tuple[str, str]] = []
 
@@ -82,7 +83,7 @@ def test_gateway_fails_over_to_next_route_on_eol(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr("quorum.agents.llm_gateway._build_chat_model", fake_build)
 
     gateway = LLMGateway(tier="fast", stub=False)
-    assert (gateway.provider, gateway.model) == ("groq", "llama-3.1-8b-instant")
+    assert gateway.provider == "nim"
 
     calls: list[object] = []
 
@@ -93,16 +94,16 @@ def test_gateway_fails_over_to_next_route_on_eol(monkeypatch: pytest.MonkeyPatch
         return "ok"
 
     assert gateway._invoke_with_failover(invoke) == "ok"
-    assert built[-1] == ("openai", "gpt-4o-mini")
+    assert built[-1] == ("anthropic", "claude-haiku-4-5")
     # The working route is pinned so later nodes skip the dead model.
-    assert (gateway.provider, gateway.model) == ("openai", "gpt-4o-mini")
+    assert (gateway.provider, gateway.model) == ("anthropic", "claude-haiku-4-5")
 
 
 def test_gateway_reraises_when_all_routes_are_gone(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("QUORUM_LLM_STUB", raising=False)
-    for key in ("GOOGLE_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY", "NIM_API_KEY"):
+    for key in ("GOOGLE_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_API_KEY"):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setenv("GROQ_API_KEY", "gsk_test")
+    monkeypatch.setenv("NIM_API_KEY", "nvapi-test")
     monkeypatch.setattr(
         "quorum.agents.llm_gateway._build_chat_model",
         lambda *a, **k: object(),
@@ -114,3 +115,71 @@ def test_gateway_reraises_when_all_routes_are_gone(monkeypatch: pytest.MonkeyPat
 
     with pytest.raises(RuntimeError, match="410"):
         gateway._invoke_with_failover(always_gone)
+
+
+_TRUNCATED_ERROR = (
+    "1 validation error for AnalystNodeOutput  Invalid JSON: EOF while parsing a "
+    'string at line 1 column 582 [type=json_invalid, input_value=\'{"summary":"Based '
+    'on the..."evidence_ids":[  "]}]}\', input_type=str]'
+)
+
+
+def test_truncated_json_is_detected() -> None:
+    assert _is_truncated_output_error(RuntimeError(_TRUNCATED_ERROR)) is True
+
+
+def test_truncated_json_is_not_a_model_unavailable_error() -> None:
+    assert _is_model_unavailable_error(RuntimeError(_TRUNCATED_ERROR)) is False
+
+
+def _fast_tier_gateway(monkeypatch: pytest.MonkeyPatch) -> LLMGateway:
+    monkeypatch.delenv("QUORUM_LLM_STUB", raising=False)
+    monkeypatch.setenv("NIM_API_KEY", "nvapi-test")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+    monkeypatch.setattr(
+        "quorum.agents.llm_gateway._build_chat_model",
+        lambda *a, **k: object(),
+    )
+    return LLMGateway(tier="fast", stub=False)
+
+
+def test_truncated_output_retries_same_model_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Cut-off JSON is transient — one retry on the same route should recover it."""
+    gateway = _fast_tier_gateway(monkeypatch)
+    before = (gateway.provider, gateway.model)
+    calls = {"n": 0}
+
+    def invoke(_chat: object) -> str:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError(_TRUNCATED_ERROR)
+        return "ok"
+
+    assert gateway._invoke_with_failover(invoke) == "ok"
+    assert calls["n"] == 2
+    # A transient truncation must not move the gateway off its route.
+    assert (gateway.provider, gateway.model) == before
+
+
+def test_repeated_truncation_falls_over_to_next_route(monkeypatch: pytest.MonkeyPatch) -> None:
+    gateway = _fast_tier_gateway(monkeypatch)
+    calls = {"n": 0}
+
+    def invoke(_chat: object) -> str:
+        calls["n"] += 1
+        if calls["n"] <= 2:
+            raise RuntimeError(_TRUNCATED_ERROR)
+        return "ok"
+
+    assert gateway._invoke_with_failover(invoke) == "ok"
+    assert gateway.provider == "anthropic"
+
+
+def test_truncation_on_every_route_reraises(monkeypatch: pytest.MonkeyPatch) -> None:
+    gateway = _fast_tier_gateway(monkeypatch)
+
+    def always_truncated(_chat: object) -> str:
+        raise RuntimeError(_TRUNCATED_ERROR)
+
+    with pytest.raises(RuntimeError, match="EOF while parsing"):
+        gateway._invoke_with_failover(always_truncated)

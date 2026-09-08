@@ -20,10 +20,19 @@ _PROVIDER_KEYS: dict[str, tuple[str, ...]] = {
 # NVIDIA NIM retires model endpoints on a published EOL date (410 Gone afterwards).
 # Keep this pointing at a currently-served model; NIM is last in every tier route
 # because its catalog churns faster than the other providers'.
-NIM_DEFAULT_MODEL = "meta/llama-3.3-70b-instruct"
+NIM_DEFAULT_MODEL = "openai/gpt-oss-20b"
 
 # USD per 1M tokens (input, output) — used for run cost metering.
 MODEL_COSTS: dict[str, tuple[float, float]] = {
+    # NVIDIA's build endpoint is credit-metered, not billed per token. Recorded as
+    # zero rather than a fabricated rate — report NIM-served runs as "cost not
+    # metered", never as free.
+    "openai/gpt-oss-20b": (0.0, 0.0),
+    # Anthropic first-party API rates.
+    "claude-haiku-4-5": (1.00, 5.00),
+    "claude-sonnet-5": (2.00, 10.00),
+    "claude-opus-5": (5.00, 25.00),
+    # Retired models, kept so historical runs still price correctly.
     "meta/llama-3.3-70b-instruct": (0.20, 0.20),
     "llama-3.1-8b-instant": (0.05, 0.08),
     "llama-3.3-70b-versatile": (0.59, 0.79),
@@ -55,25 +64,27 @@ TIER_NODE_DEFAULTS: dict[str, LLMTier] = {
 }
 
 # Preferred provider + model per tier, then cheaper fallbacks when a key is missing.
+#
+# Repointed 2026-09-08: every model previously listed here had been retired by its
+# provider and returned 404/410, so a run fell through every route in every tier and
+# failed outright. Only routes verified against the live provider APIs on that date
+# are listed. The retired Groq (llama-3.1-8b-instant, llama-3.3-70b-versatile),
+# Google (gemini-2.0-flash, gemini-2.0-flash-lite) and OpenAI (gpt-4o-mini) routes
+# were removed rather than guessed at — re-add them with a model id confirmed
+# against `GET /v1/models` for that provider, never from memory. Their MODEL_COSTS
+# entries are retained above so historical runs still price correctly.
 TIER_ROUTES: dict[LLMTier, list[tuple[str, str]]] = {
     "fast": [
-        ("groq", "llama-3.1-8b-instant"),
-        ("google", "gemini-2.0-flash-lite"),
-        ("openai", "gpt-4o-mini"),
         ("nim", NIM_DEFAULT_MODEL),
+        ("anthropic", "claude-haiku-4-5"),
     ],
     "standard": [
-        ("groq", "llama-3.3-70b-versatile"),
-        ("google", "gemini-2.0-flash"),
-        ("anthropic", "claude-3-5-haiku-latest"),
-        ("openai", "gpt-4o-mini"),
+        ("anthropic", "claude-haiku-4-5"),
         ("nim", NIM_DEFAULT_MODEL),
     ],
     "premium": [
-        ("google", "gemini-2.0-flash"),
-        ("anthropic", "claude-3-5-haiku-latest"),
-        ("openai", "gpt-4o-mini"),
-        ("groq", "llama-3.3-70b-versatile"),
+        ("anthropic", "claude-sonnet-5"),
+        ("anthropic", "claude-haiku-4-5"),
     ],
 }
 

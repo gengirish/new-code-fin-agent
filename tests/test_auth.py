@@ -66,9 +66,7 @@ async def test_viewer_cannot_post_api_keys(
         await session.commit()
         await session.refresh(viewer)
 
-    headers = dev_auth_header(
-        org_a.id, Role.VIEWER, viewer.email, user_id=viewer_clerk_sub
-    )
+    headers = dev_auth_header(org_a.id, Role.VIEWER, viewer.email, user_id=viewer_clerk_sub)
     response = await async_client.post(KEYS_PATH, json={"name": "blocked"}, headers=headers)
 
     assert response.status_code == 403

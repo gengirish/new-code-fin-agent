@@ -160,6 +160,8 @@ class LLMGateway:
         try:
             return invoke_fn(self._chat)
         except Exception as exc:
+            if _is_truncated_output_error(exc):
+                return self._retry_truncated(invoke_fn, exc)
             if _is_model_unavailable_error(exc):
                 return self._invoke_on_next_route(invoke_fn, exc)
             if self.provider != "anthropic" or not _is_rate_limit_error(exc):
@@ -179,6 +181,23 @@ class LLMGateway:
                         raise
             raise
 
+    def _retry_truncated(self, invoke_fn: Any, original: Exception) -> Any:
+        """Cut-off JSON is transient — retry the same model once, then change route.
+
+        Reasoning models occasionally stop mid-token and hand back an unparseable
+        fragment. The provider SDK parses structured output inside the chat model,
+        so this surfaces as a hard exception outside LangChain's include_raw net.
+        """
+        logger.warning(
+            "Truncated structured output from %s/%s — retrying", self.provider, self.model
+        )
+        try:
+            return invoke_fn(self._chat)
+        except Exception as retry_exc:
+            if not _is_truncated_output_error(retry_exc):
+                raise
+        return self._invoke_on_next_route(invoke_fn, original)
+
     def _invoke_on_next_route(self, invoke_fn: Any, original: Exception) -> Any:
         """A retired/unknown model must not kill the run — walk the tier's remaining routes."""
         for provider, model in tier_route_candidates(self.tier):
@@ -196,7 +215,7 @@ class LLMGateway:
                 )
                 result = invoke_fn(chat)
             except Exception as next_exc:
-                if _is_model_unavailable_error(next_exc):
+                if _is_model_unavailable_error(next_exc) or _is_truncated_output_error(next_exc):
                     continue
                 raise
             # Pin the working route so later calls on this gateway skip the dead model.
@@ -277,6 +296,43 @@ _MODEL_GONE_MARKERS = (
 )
 
 
+# Anthropic model families that removed the sampling parameters (temperature /
+# top_p / top_k) and return 400 if any is sent. Everything from Claude 4.6 onward
+# except Haiku 4.5, which still accepts them. Matched by prefix so dated snapshot
+# ids (e.g. "claude-sonnet-4-6-20260101") are covered too.
+_NO_SAMPLING_MODEL_PREFIXES = (
+    "claude-opus-4-6",
+    "claude-opus-4-7",
+    "claude-opus-4-8",
+    "claude-opus-5",
+    "claude-sonnet-4-6",
+    "claude-sonnet-5",
+    "claude-fable-5",
+    "claude-mythos-5",
+)
+
+
+def _anthropic_accepts_temperature(model: str) -> bool:
+    """False for Claude models that reject `temperature` with a 400."""
+    normalized = str(model).strip().lower()
+    return not normalized.startswith(_NO_SAMPLING_MODEL_PREFIXES)
+
+
+_TRUNCATED_OUTPUT_MARKERS = (
+    "eof while parsing",
+    "unterminated string",
+    "invalid json",
+    "json_invalid",
+    "expecting value",
+    "unexpected end of json",
+)
+
+
+def _is_truncated_output_error(exc: BaseException) -> bool:
+    """True when the model returned a cut-off / unparseable JSON payload."""
+    return any(marker in str(exc).lower() for marker in _TRUNCATED_OUTPUT_MARKERS)
+
+
 def _is_model_unavailable_error(exc: BaseException) -> bool:
     """True for permanent model-level failures (410 Gone, 404 unknown model)."""
     msg = str(exc).lower()
@@ -332,11 +388,16 @@ def _build_chat_model(
             from langchain_anthropic import ChatAnthropic
 
             keys = anthropic_api_keys()
-            return ChatAnthropic(
-                model=model or "claude-3-5-haiku-latest",
-                temperature=temperature,
-                api_key=api_key or (keys[0] if keys else None),
-            )
+            resolved_model = model or "claude-haiku-4-5"
+            kwargs: dict[str, Any] = {
+                "model": resolved_model,
+                "api_key": api_key or (keys[0] if keys else None),
+            }
+            # Claude 4.6 and later removed the sampling parameters: sending
+            # `temperature` returns 400 "`temperature` is deprecated for this model".
+            if _anthropic_accepts_temperature(resolved_model):
+                kwargs["temperature"] = temperature
+            return ChatAnthropic(**kwargs)
         if provider == "openai":
             from langchain_openai import ChatOpenAI
 

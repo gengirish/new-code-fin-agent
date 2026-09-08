@@ -39,3 +39,13 @@ frontend/node_modules/
 frontend/.next/
 frontend/tsconfig.tsbuildinfo
 *.tsbuildinfo
+
+# Phase III report build artifacts (the .tex, .bib and evidence/ are tracked)
+docs/phase3/*.aux
+docs/phase3/*.bbl
+docs/phase3/*.blg
+docs/phase3/*.lof
+docs/phase3/*.log
+docs/phase3/*.lot
+docs/phase3/*.out
+docs/phase3/*.toc

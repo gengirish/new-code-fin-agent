@@ -233,6 +233,7 @@ async def test_module_level_getters_use_default_adapter() -> None:
         out = await get_fundamentals_data("AAPL")
     assert "valuation" in out
 
+
 @pytest.mark.asyncio
 async def test_get_technical_data_stub_mode(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("QUORUM_INGESTION_STUB", "1")

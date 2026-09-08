@@ -57,7 +57,9 @@ def test_download_url_uses_api_path_when_r2_unconfigured_even_with_s3_url() -> N
 
 
 @pytest.mark.unit
-def test_download_url_uses_presigned_url_when_r2_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_download_url_uses_presigned_url_when_r2_configured(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     class _R2Storage(StorageClient):
         @property
         def is_configured(self) -> bool:

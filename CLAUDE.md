@@ -77,13 +77,13 @@ fundamentals → sentiment → news → technical (analysts)
 
 ### LLM cost-tier routing (`quorum/agents/llm_tiers.py`)
 
-Nodes map to tiers — `fast` (analysts), `standard` (debate/trader), `premium` (PM). Each tier has an ordered provider list (NIM/Groq/Gemini/OpenAI/Anthropic) that falls back to the next when an API key is missing. `MODEL_COSTS` meters USD per run. When no LLM keys are present, `QUORUM_LLM_STUB` forces deterministic labeled output (`run.mode = "stub"`).
+Nodes map to tiers — `fast` (analysts), `standard` (debate/trader), `premium` (PM). Each tier has an ordered provider list that falls back to the next when an API key is missing **or when a model has been retired by its provider** (`_invoke_on_next_route`). As of 2026-09-08 the routes are `fast` → NIM `openai/gpt-oss-20b`, `standard` → `claude-haiku-4-5`, `premium` → `claude-sonnet-5`; the Groq/Google/OpenAI routes were removed because every model in them had been decommissioned and returned 404/410. **Re-add a route only with a model id confirmed against that provider's live `GET /v1/models`, never from memory** — stale ids in this table took the whole system down. Note Claude 4.6+ models reject `temperature`, so the gateway omits it for them. `MODEL_COSTS` meters USD per run. When no LLM keys are present, `QUORUM_LLM_STUB` forces deterministic labeled output (`run.mode = "stub"`).
 
 ### Data model & multi-tenancy
 
 - **Schema is Alembic-only** (`alembic/versions/`) — never `create_all()` at runtime, no unauthenticated setup/seed endpoints. RLS policies ship in the same migration as their table.
 - **Every tenant table has `org_id UUID NOT NULL` with Postgres RLS.** Session context (`SET app.current_org_id`) is set once in `get_db` / worker middleware — repositories never set it themselves. Cross-org isolation is covered by `tests/test_rls.py`.
-- First-class domain tables (not log lines): `evidence`, `claims`, `claim_evidence`, `decisions`, `outcomes`, `lessons`. `evidence.embedding` is a pgvector column (ivfflat cosine index).
+- First-class domain tables (not log lines): `evidence`, `claims`, `claim_evidence`, `decisions`, `outcomes`, `lessons`. `evidence.embedding` and `lessons.embedding` are pgvector `vector(1536)` columns, written by `gemini-embedding-001` at `output_dimensionality=1536`. **No ANN index exists on either** — similarity search is a sequential scan. (An earlier version of this file claimed an ivfflat cosine index; no migration creates one.) Adding an IVFFlat/HNSW index under `vector_cosine_ops` is outstanding.
 - **`audit_logs` is append-only** — never UPDATE/DELETE. Log: decision finalized, report shared, member invited, API key created, data export.
 
 ### Ingestion (`quorum/ingestion/`)

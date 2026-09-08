@@ -57,7 +57,15 @@ def _sample_state() -> dict:
 def test_returns_list_of_dicts_with_expected_keys():
     scored = score_sources(_sample_state())
     assert isinstance(scored, list) and scored
-    required = {"authority", "recency", "corroboration", "bias", "credibility", "source_type", "label"}
+    required = {
+        "authority",
+        "recency",
+        "corroboration",
+        "bias",
+        "credibility",
+        "source_type",
+        "label",
+    }
     for item in scored:
         assert required.issubset(item.keys())
 
@@ -101,7 +109,11 @@ def test_recent_news_scores_higher_recency_than_old():
     old_state = {
         "news_data": {
             "articles": [
-                {"title": "Old news", "url": "https://reuters.com/a", "published_date": "2010-01-01"}
+                {
+                    "title": "Old news",
+                    "url": "https://reuters.com/a",
+                    "published_date": "2010-01-01",
+                }
             ]
         }
     }
