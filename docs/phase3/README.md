@@ -26,7 +26,19 @@ Split by type, on the same "never hand-type a number" discipline as the tables:
 | Type | Tool | Regenerate with |
 |---|---|---|
 | Structural diagrams | TikZ, one `figures/fig_*.tex` per figure, `\input` into the report | edit the `.tex` |
+| System architecture | TikZ **generated from the architecture spec** | `python scripts/phase3_architecture_figure.py` |
 | Data plots | matplotlib **PGF backend** → `figures/fig_*.pgf`, `\input` into the report | `python scripts/phase3_figures.py` |
+
+`fig_architecture.tex` is generated from `docs/architecture/quorum.architecture.json` —
+the same typed spec that renders the repository's browsable Archify HTML diagram. The
+architecture is therefore authored once and rendered twice, so the report cannot drift
+from the diagram the repo ships. The generator reuses the spec's own `pos`/`size`
+coordinates, so both renderings share a layout rather than inventing two. Re-run it after
+any change to the spec; **do not hand-edit `fig_architecture.tex`.**
+
+Its only deviations from the spec are presentational: boxes are drawn at 85% of spec width
+(centres unchanged) and edge labels at 4.2pt, because several labels have to sit in a
+~12mm gap between columns.
 
 **Every figure in the report is `\input` LaTeX source — there are no binary figure
 assets.** The plots use matplotlib's PGF backend rather than PNG or PDF export, so they

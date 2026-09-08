@@ -563,6 +563,12 @@ Section~\ref{sec:sota}, where it can be read against measured results.
 \newpage
 \section{Data and Methods}
 
+Figure~\ref{fig:architecture} gives the system in one view before the sections below take
+it apart: the request path across the top, the analysis path through the worker and the
+LangGraph engine beneath it, and the managed services each depends on.
+
+\input{figures/fig_architecture.tex}
+
 \subsection{Data Sources}
 
 All market intelligence enters the system through a single narrow interface. Four
