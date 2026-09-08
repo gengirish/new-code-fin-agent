@@ -2,6 +2,7 @@ import os
 
 from arq.connections import RedisSettings
 from arq.cron import cron
+from arq.worker import func
 
 from quorum.config import get_settings
 from quorum.infra.production import validate_production_settings
@@ -19,6 +20,14 @@ from quorum.workers.tasks import (
 
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379")
 
+# Arq's default job_timeout is 300s, which the analysis graph outgrew: it makes ~15
+# sequential LLM calls (4 analysts → credibility → bull/bear rounds → trader → 3 risk
+# agents → contradiction → PM) and runs were being killed mid-graph. Scoped to the two
+# graph-running tasks so short jobs keep failing fast on the 300s default.
+ANALYSIS_JOB_TIMEOUT = 1800
+# Re-analyze does ingestion + a full in-process run_analysis_task + alerting.
+REANALYZE_JOB_TIMEOUT = 2100
+
 
 async def worker_startup(_ctx: dict) -> None:
     validate_production_settings(get_settings(), role="worker")
@@ -30,11 +39,11 @@ class WorkerSettings:
     functions = [
         health_check_task,
         ingest_ticker_task,
-        run_analysis_task,
+        func(run_analysis_task, timeout=ANALYSIS_JOB_TIMEOUT),
         measure_outcomes_task,
         generate_lesson_task,
         send_report_email_task,
-        watchlist_item_reanalyze_task,
+        func(watchlist_item_reanalyze_task, timeout=REANALYZE_JOB_TIMEOUT),
         watchlist_autopilot_task,
         schedule_due_outcome_measurements_task,
     ]
