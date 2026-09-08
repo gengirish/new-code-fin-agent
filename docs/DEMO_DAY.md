@@ -22,7 +22,7 @@ Optional: set `DEMO_FAST_RUNS=1` on API + worker for ~2× faster runs (one debat
 
 ## 1. The one-sentence contribution (lead with this)
 
-> Quorum is a **durable multi-agent system that produces auditable equity theses** — every claim is bound to a source span, a bull/bear/risk debate produces a *calibrated* conviction, and each decision is scored against real outcomes so past lessons feed future runs.
+> Quorum is a **durable multi-agent system that produces auditable equity theses** — every claim is bound to a source span, a bull/bear/risk debate produces a conviction *corrected for evidence quality and internal disagreement*, and each decision is scored against real outcomes so past lessons feed future runs.
 
 **What's novel vs. a generic RAG chatbot** (say this explicitly — panels probe it):
 
@@ -30,7 +30,16 @@ Optional: set `DEMO_FAST_RUNS=1` on API + worker for ~2× faster runs (one debat
 |---|---|
 | Answer is a black box | **Provenance:** every claim → `evidence_ids` (≥1), clickable to the source span |
 | Single model, single pass | **Adversarial debate:** bull ⇄ bear + 3-way risk committee, bounded rounds |
-| Confidence is vibes | **Calibration:** credibility scoring + contradiction detection *lower* conviction on weak/conflicting evidence |
+| Confidence is vibes | **Conviction correction:** credibility scoring + contradiction detection *lower* conviction on weak/conflicting evidence |
+
+> **Say "corrected", not "calibrated".** The mechanism demonstrably moves conviction
+> (mean 0.513 → 0.285 with the trust layer on, 80-run live panel). But the Phase III
+> evaluation found the layer is currently **mis-tuned**: its band thresholds are
+> unreachable given the credibility scale the scorer produces, one contradiction is
+> emitted unconditionally, and the system collapsed to HOLD on all 20 tickers. Claiming
+> achieved calibration contradicts our own report — and a panel member who has read
+> Section 4.3 will catch it. Lead with the finding instead; it is the stronger answer.
+> See `docs/phase3/README.md`.
 | Stateless | **Flywheel:** decision → outcome → lesson, retrieved via pgvector into the next run's PM prompt |
 | Fire-and-forget HTTP call | **Durable execution:** LangGraph on a Postgres checkpointer, resumable, human-in-the-loop `interrupt()` before the PM decision |
 
@@ -86,6 +95,17 @@ Pick the ticker the panel names if they name one; otherwise `AAPL`. **Fallback t
 - **"Is it secure / multi-tenant?"** — Postgres RLS on `org_id`, Clerk org auth, scoped+hashed API keys, append-only audit log; cross-org isolation is tested.
 - **"Which models / what does a run cost?"** — Cost-tier routing (`quorum/agents/llm_tiers.py`): cheap models for the four analyst nodes, mid-tier for debate, premium only for the single PM synthesis; USD metered per run.
 - **"Why did conviction come out low/high here?"** — Show the trust panel: `confidence_band` + contradictions drove the PM's conviction adjustment.
+
+- **"Is the conviction actually calibrated?"** — *No, and we measured it.* An 80-run live
+  ablation on real ingested evidence shows the trust layer lowers conviction sharply
+  (0.513 → 0.285) but currently **over**-corrects: the band thresholds (0.70 / 0.45) sit
+  above the credibility scale the scorer actually produces (mean 0.602, max 0.652), and
+  the bull-vs-bear contradiction is emitted unconditionally at ≥ medium severity via a
+  `max(gap, 0.7)` floor. The system therefore returned HOLD on all 20 tickers, so accuracy
+  and calibration statistics are uninformative. Both constants were chosen a priori and
+  never fitted; recalibrating them against outcomes is the first Phase IV workstream.
+  Answering this honestly is a stronger position than claiming a result we did not
+  establish.
 
 ---
 

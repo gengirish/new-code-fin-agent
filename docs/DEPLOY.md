@@ -18,7 +18,9 @@ Set on **both** `new-code-fin-api` and `quorum-worker` unless noted.
 |----------|-----|--------|-------|
 | `DATABASE_URL` | yes | yes | `postgresql+asyncpg://…@…neon.tech/…?sslmode=require` |
 | `REDIS_URL` | yes | yes | **Write token** — see format below |
-| `GROQ_API_KEY` / LLM keys | yes | yes | Live mode; do **not** set `QUORUM_LLM_STUB` |
+| `NIM_API_KEY` | yes | yes | **Required** — the `fast` tier (4 analyst nodes) routes here |
+| `ANTHROPIC_API_KEY` | yes | yes | **Required** — `standard` and `premium` tiers route here |
+| `ANTHROPIC_API_KEY_BACKUP` | yes | yes | Second Claude key, used on 429 failover |
 | `CLERK_SECRET_KEY` | yes | no | API auth only — worker has no HTTP surface |
 | `CLERK_JWKS_URL` | yes | no | JWT verification (API) |
 | `CORS_ORIGINS` | yes | no | e.g. `https://app.example.com` |
@@ -27,7 +29,8 @@ Set on **both** `new-code-fin-api` and `quorum-worker` unless noted.
 | `R2_*` | optional | Report artifact storage |
 | `LANGSMITH_API_KEY` | optional | Agent tracing |
 | `SENTRY_DSN` | optional | Error tracking |
-| `GROQ_API_KEY` / LLM keys | yes (live mode) | Set on API + worker; do **not** set `QUORUM_LLM_STUB` |
+| `GROQ_API_KEY` / `GOOGLE_API_KEY` / `OPENAI_API_KEY` | optional | No tier routes to these by default — their previous models were retired. Harmless to leave set. |
+| `QUORUM_LLM_STUB` | never in prod | Forces labeled stub output **even when keys exist** |
 | `QUORUM_LLM_STUB` | dev/CI only | Unset in production — forces labeled stub output even when keys exist |
 | `QUORUM_INGESTION_STUB` | dev/CI only | Do not set in `fly.toml` — forces synthetic Yahoo/SEC/news data |
 
@@ -176,10 +179,52 @@ python scripts/preflight_production.py --api-url https://new-code-fin-api.fly.de
 cd frontend && npm run test:e2e:deployed
 ```
 
+### Verify LLM routing actually resolves (health will not tell you)
+
+`GET /api/v1/health` reporting `llm: "live"` only means the stub flags are unset. It does
+**not** call a model, so it stays green while every route in the tier table points at a
+retired model — which is exactly the outage of 2026-09-08. Check inside the deployed app:
+
+```bash
+fly ssh console -a quorum-worker -C "python -c \"from quorum.agents.llm_tiers import resolve_tier; [print(t, resolve_tier(t).provider, resolve_tier(t).model) for t in ('fast','standard','premium')]\""
+```
+
+Expected (2026-09-08): `fast nim openai/gpt-oss-20b`, `standard anthropic claude-haiku-4-5`,
+`premium anthropic claude-sonnet-5`. A `stub` provider means no key resolved.
+
+To prove a key actually works, make one real call (~$0.01):
+
+```bash
+fly ssh console -a quorum-worker -C "python -c \"
+from quorum.agents.llm_gateway import gateway_for_node, build_messages
+from quorum.agents.schemas import PortfolioManagerOutput
+g = gateway_for_node('portfolio_manager')
+o = g.structured(PortfolioManagerOutput, build_messages('PM. Structured only.','Ticker AAPL. Trader proposes buy. Give a rated decision.'), context={'ticker':'AAPL','agent':'portfolio_manager'})
+print('OK', g.provider, g.model, o.rating, round(g.usage.cost_usd,5))\""
+```
+
+### Verify the database role cannot bypass Row-Level Security
+
+**This is not checkable from the migrations, and the schema is inert if it is wrong.**
+PostgreSQL exempts superusers and `BYPASSRLS` roles from RLS entirely; `FORCE ROW LEVEL
+SECURITY` extends enforcement to the table *owner*, not to a superuser. So a correct
+`org_isolation` policy on every table still leaks across tenants if the app connects as a
+superuser.
+
+```bash
+psql "$DATABASE_URL" -c "SELECT current_user, usesuper, userepl FROM pg_user WHERE usename = current_user;"
+```
+
+`usesuper` must be `f`. Also confirm the role lacks `BYPASSRLS` (`rolbypassrls` in
+`pg_roles`). Note the local `docker compose` Postgres provisions its role **as a
+superuser**, which is why `tests/test_rls.py` cannot observe isolation locally — those
+failures are an environment artifact, not a policy defect.
+
 Manual checklist:
 
 1. `GET /api/v1/health` → ok
-2. Confirm live mode: no `QUORUM_LLM_STUB` secret; no `QUORUM_INGESTION_STUB` in fly env
+2. Confirm live mode: no `QUORUM_LLM_STUB` secret; no `QUORUM_INGESTION_STUB` in fly env;
+   then run the two verification blocks above — health alone does not cover either
 3. Worker running: `fly machine list -a quorum-worker`
 4. Create analysis run for `AAPL` → reaches **awaiting review** at PM (HITL), no stub banner
 5. **Generate report** → **Download** returns HTML (R2 optional; API serves when unconfigured)

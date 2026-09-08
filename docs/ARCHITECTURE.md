@@ -51,6 +51,21 @@ fundamentals → sentiment → news → technical
 
 Every node emits **typed claims** with `evidence_ids` (min 1). Stub mode when no LLM keys — always labeled.
 
+## LLM cost-tier routing (`agents/llm_tiers.py`)
+
+| Tier | Nodes | Route as of 2026-09-08 |
+|------|-------|------------------------|
+| `fast` | 4 analysts | NIM `openai/gpt-oss-20b` → `claude-haiku-4-5` |
+| `standard` | debate, trader, risk | `claude-haiku-4-5` → NIM `openai/gpt-oss-20b` |
+| `premium` | portfolio manager | `claude-sonnet-5` → `claude-haiku-4-5` |
+
+A 404/410 mid-run walks to the next route in the tier (`_invoke_on_next_route`) rather
+than failing the run. **Confirm any new model id against the provider's live
+`GET /v1/models`** — on 2026-09-08 every id in this table had been retired and production
+analysis fell through every tier. Claude 4.6+ rejects `temperature`, so the gateway omits
+it for those models. NIM is credit-metered, so its `MODEL_COSTS` entry is `0.0` and
+NIM-served runs are *cost not metered*, not free.
+
 ## Trust layer (Salvage Phase E)
 
 | Stage | Module | Output in state |
@@ -74,7 +89,7 @@ Persisted on run completion: `analysis_runs.config.trust`. Exposed on `GET /anal
 
 | Table | Role |
 |-------|------|
-| `evidence` | Provenance spans + metadata + optional embedding |
+| `evidence` | Provenance spans + metadata + optional `vector(1536)` embedding (`gemini-embedding-001`, MRL-truncated). **No ANN index exists** on this or `lessons.embedding` — similarity search is a sequential scan. Fine at current corpus sizes, not as the flywheel accumulates. |
 | `claims` / `claim_evidence` | Agent outputs cite evidence |
 | `analysis_runs` / `agent_steps` | Durable run + per-node output |
 | `decisions` / `outcomes` / `lessons` | Flywheel + pgvector retrieval; `outcomes.benchmark_symbol` records the per-ticker benchmark used for alpha |
