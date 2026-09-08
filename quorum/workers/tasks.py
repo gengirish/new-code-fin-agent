@@ -1,4 +1,7 @@
+import asyncio
+import contextlib
 import logging
+from typing import Any
 from uuid import UUID, uuid4
 
 from arq import create_pool
@@ -10,6 +13,7 @@ from quorum.agents.stream import publish_run_event
 from quorum.config import get_settings
 from quorum.domain.models import Organization
 from quorum.infra.db import get_session_factory, set_org_context
+from quorum.infra.email_client import get_email_client
 from quorum.infra.redis_client import get_redis
 from quorum.ingestion.news import NewsSource
 from quorum.ingestion.orchestrator import ResilientIngestionOrchestrator
@@ -23,7 +27,6 @@ from quorum.services.ingestion_service import IngestionService
 from quorum.services.memory_service import MemoryService
 from quorum.services.report_service import ReportService
 from quorum.services.watchlist_service import WatchlistService
-from quorum.infra.email_client import get_email_client
 
 logger = logging.getLogger(__name__)
 
@@ -245,6 +248,45 @@ async def _maybe_auto_resume_stub(
     )
 
 
+async def _fail_run_after_cancel(
+    factory: Any,
+    service: AnalysisService,
+    settings: Any,
+    org_uuid: UUID,
+    run_uuid: UUID,
+    run_id: str,
+    message: str,
+) -> None:
+    """Mark an abandoned run failed, using a session of its own.
+
+    Runs while the parent task is being torn down, so it must not reuse that
+    task's session — that connection is already unwinding.
+    """
+    try:
+        async with factory() as session:
+            await set_org_context(session, org_uuid)
+            run = await service.get_run(session, org_uuid, run_uuid)
+            if run is not None and run.status not in ("completed", "failed", "cancelled"):
+                await service._run_repo.update_status(
+                    session,
+                    run_uuid,
+                    status="failed",
+                    error_message=message,
+                )
+            await session.commit()
+    except Exception:
+        logger.exception("Could not mark cancelled run %s as failed", run_id)
+        return
+    try:
+        await publish_run_event(
+            get_redis(settings),
+            run_id,
+            {"type": "run_failed", "status": "failed", "error": message},
+        )
+    except Exception:
+        logger.warning("Failed to publish run_failed event for cancelled run %s", run_id)
+
+
 async def run_analysis_task(
     ctx: dict,
     run_id: str,
@@ -273,6 +315,21 @@ async def run_analysis_task(
             )
             await service.execute_run(session, org_uuid, run_uuid)
             await _maybe_auto_resume_stub(session, service, org_uuid, run_uuid)
+        except asyncio.CancelledError:
+            # Arq enforces job_timeout by cancelling this coroutine. CancelledError is a
+            # BaseException, so the handler below never sees it and the run would sit at
+            # its pre-run status forever. Shield the status write so it survives teardown,
+            # then let the cancellation continue unchanged.
+            message = "Run cancelled by the worker (job timeout or shutdown)"
+            logger.warning("run_analysis_task cancelled for run %s", run_id)
+            cleanup = asyncio.create_task(
+                _fail_run_after_cancel(
+                    factory, service, settings, org_uuid, run_uuid, run_id, message
+                )
+            )
+            with contextlib.suppress(asyncio.CancelledError):
+                await asyncio.shield(cleanup)
+            raise
         except Exception as exc:
             await session.rollback()
             await set_org_context(session, org_uuid)
