@@ -1,0 +1,436 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Quorum — Auditable Investment Thesis Platform",
+    "output": "quorum-architecture.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1090,
+      432
+    ],
+    "repository": {
+      "url": "https://github.com/gengirish/new-code-fin-agent",
+      "revision": "a5dc2221b115f6b0a30fb3500f4e8b6639367e54"
+    },
+    "views": [
+      {
+        "id": "request-path",
+        "label": "Request path",
+        "focus": [
+          "users",
+          "web",
+          "api",
+          "db"
+        ],
+        "note": "Browser to Next.js to FastAPI to Postgres, with no long work in the HTTP path."
+      },
+      {
+        "id": "analysis-run",
+        "label": "Analysis run",
+        "focus": [
+          "api",
+          "redis",
+          "worker",
+          "graph",
+          "llm"
+        ],
+        "note": "Enqueue on Redis, drain in the Arq worker, execute the LangGraph, stream events back."
+      },
+      {
+        "id": "provenance",
+        "label": "Provenance and memory",
+        "focus": [
+          "sources",
+          "worker",
+          "graph",
+          "db",
+          "r2"
+        ],
+        "note": "Evidence, claims, decisions and lessons persist with pgvector recall and exportable artifacts."
+      },
+      {
+        "id": "tenancy",
+        "label": "Tenancy and billing",
+        "focus": [
+          "clerk",
+          "stripe",
+          "api",
+          "db"
+        ],
+        "note": "Clerk orgs gate the API; org_id plus Postgres RLS isolates every tenant table."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "clerk",
+      "type": "security",
+      "label": "Clerk",
+      "sublabel": "Orgs + sessions",
+      "tag": "scoped API keys",
+      "pos": [
+        300,
+        20
+      ],
+      "size": [
+        200,
+        62
+      ],
+      "sources": [
+        {
+          "path": "quorum/api/deps.py",
+          "label": "get_current_org"
+        }
+      ]
+    },
+    {
+      "id": "stripe",
+      "type": "external",
+      "label": "Stripe",
+      "sublabel": "Seats + metered usage",
+      "pos": [
+        560,
+        20
+      ],
+      "size": [
+        200,
+        62
+      ],
+      "sources": [
+        {
+          "path": "quorum/services/billing_service.py"
+        }
+      ]
+    },
+    {
+      "id": "users",
+      "type": "external",
+      "label": "Analysts",
+      "sublabel": "Boutique investment team",
+      "pos": [
+        50,
+        134
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Quorum Web",
+      "sublabel": "Next.js 15 · React 19",
+      "tag": "Vercel",
+      "pos": [
+        300,
+        130
+      ],
+      "size": [
+        200,
+        72
+      ],
+      "sources": [
+        {
+          "path": "frontend/app/layout.tsx"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "FastAPI",
+      "sublabel": "api → services → repositories",
+      "tag": "Fly.io",
+      "pos": [
+        560,
+        130
+      ],
+      "size": [
+        200,
+        72
+      ],
+      "sources": [
+        {
+          "path": "quorum/main.py"
+        },
+        {
+          "path": "quorum/api/v1/router.py"
+        }
+      ]
+    },
+    {
+      "id": "redis",
+      "type": "messagebus",
+      "label": "Upstash Redis",
+      "sublabel": "Arq queue + run events",
+      "pos": [
+        820,
+        134
+      ],
+      "size": [
+        210,
+        64
+      ],
+      "sources": [
+        {
+          "path": "quorum/infra/run_stream.py"
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "type": "cloud",
+      "label": "Cloudflare R2",
+      "sublabel": "Report PDFs + exports",
+      "pos": [
+        50,
+        246
+      ],
+      "size": [
+        190,
+        64
+      ],
+      "sources": [
+        {
+          "path": "quorum/infra/storage.py"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "Neon Postgres",
+      "sublabel": "pgvector · evidence, claims, lessons",
+      "tag": "RLS by org_id",
+      "pos": [
+        300,
+        242
+      ],
+      "size": [
+        200,
+        72
+      ],
+      "sources": [
+        {
+          "path": "alembic/env.py"
+        }
+      ]
+    },
+    {
+      "id": "graph",
+      "type": "backend",
+      "label": "LangGraph Analysis",
+      "sublabel": "Analysts → debate → risk → PM",
+      "tag": "interrupt before PM",
+      "pos": [
+        560,
+        242
+      ],
+      "size": [
+        200,
+        72
+      ],
+      "sources": [
+        {
+          "path": "quorum/agents/graph.py"
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Arq Worker",
+      "sublabel": "Analysis · ingestion · outcomes",
+      "tag": "Fly.io",
+      "pos": [
+        820,
+        242
+      ],
+      "size": [
+        210,
+        72
+      ],
+      "sources": [
+        {
+          "path": "quorum/workers/tasks.py"
+        }
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "external",
+      "label": "LLM Tier Routing",
+      "sublabel": "fast · standard · premium",
+      "tag": "stub mode when unkeyed",
+      "pos": [
+        560,
+        350
+      ],
+      "size": [
+        200,
+        62
+      ],
+      "sources": [
+        {
+          "path": "quorum/agents/llm_tiers.py"
+        }
+      ]
+    },
+    {
+      "id": "sources",
+      "type": "external",
+      "label": "Ingestion Sources",
+      "sublabel": "Yahoo · SEC · news · social",
+      "tag": "cached + rate limited",
+      "pos": [
+        820,
+        350
+      ],
+      "size": [
+        210,
+        62
+      ],
+      "sources": [
+        {
+          "path": "quorum/ingestion/orchestrator.py"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user-web",
+      "from": "users",
+      "to": "web",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "clerk-web",
+      "from": "clerk",
+      "to": "web",
+      "label": "sign-in",
+      "labelDy": 32
+    },
+    {
+      "id": "clerk-api",
+      "from": "clerk",
+      "to": "api",
+      "label": "verify JWT · API key",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "top",
+      "labelDy": 32
+    },
+    {
+      "id": "web-api",
+      "from": "web",
+      "to": "api",
+      "label": "REST + SSE",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-stripe",
+      "from": "api",
+      "to": "stripe",
+      "label": "seats + usage",
+      "variant": "dashed",
+      "labelDx": 40
+    },
+    {
+      "id": "api-redis",
+      "from": "api",
+      "to": "redis",
+      "label": "enqueue run",
+      "variant": "emphasis"
+    },
+    {
+      "id": "redis-worker",
+      "from": "redis",
+      "to": "worker",
+      "label": "Arq dequeue",
+      "variant": "emphasis",
+      "labelDy": 32
+    },
+    {
+      "id": "worker-graph",
+      "from": "worker",
+      "to": "graph",
+      "label": "execute run",
+      "variant": "emphasis"
+    },
+    {
+      "id": "graph-llm",
+      "from": "graph",
+      "to": "llm",
+      "label": "tiered completions",
+      "labelDy": 26
+    },
+    {
+      "id": "sources-worker",
+      "from": "sources",
+      "to": "worker",
+      "label": "fetch evidence"
+    },
+    {
+      "id": "api-db",
+      "from": "api",
+      "to": "db",
+      "label": "SQL via repositories",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "graph-db",
+      "from": "graph",
+      "to": "db",
+      "label": "checkpointer · claims",
+      "labelDy": 56
+    },
+    {
+      "id": "api-r2",
+      "from": "api",
+      "to": "r2",
+      "label": "store artifacts",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Client and identity",
+      "items": [
+        "Next.js 15 App Router on Vercel",
+        "Clerk orgs gate every request; scoped, hashed API keys"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Analysis pipeline",
+      "items": [
+        "Router returns a run id; the Arq worker does the long work",
+        "Analysts → credibility → bull/bear debate → trader → risk → contradiction → PM"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Provenance and flywheel",
+      "items": [
+        "Every typed claim links to at least one evidence span",
+        "1536-dim pgvector embeddings; decision → outcome → lesson"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Isolation and audit",
+      "items": [
+        "org_id plus Postgres RLS on every tenant table",
+        "Append-only audit_logs; Alembic-only schema"
+      ]
+    }
+  ]
+}
