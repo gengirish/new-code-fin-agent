@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-09-08T08:01:18.452439+00:00",
+  "generated_at": "2026-09-09T11:16:05.264515+00:00",
   "suites": [
     {
       "label": "Smoke (local)",
@@ -29,14 +29,14 @@
     },
     {
       "label": "Smoke (deployed)",
-      "started": "2026-09-08T07:39:44.897Z",
+      "started": "2026-09-09T11:15:02.515Z",
       "total": 9,
       "passed": 9,
       "flaky": 0,
       "failed": 0,
       "skipped": 0,
       "pass_rate_pct": 100.0,
-      "duration_s": 40.5,
+      "duration_s": 36.8,
       "failures": []
     }
   ]

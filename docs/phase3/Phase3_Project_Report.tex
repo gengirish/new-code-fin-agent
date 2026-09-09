@@ -1207,15 +1207,20 @@ which is the reference environment. It is recorded as an environment-sensitive
 flake pending a run under instrumentation, rather than closed by relaxing the
 assertion.
 
-These figures are a measurement taken on 2026-09-08, not a standing property of
-the repository. Frontend work has landed since --- the four fixes described above,
-a progress affordance on the debate panel, and a light/dark theming pass that
-touches components this suite exercises --- and none of it has been re-measured
-against the suite. The numbers in Table~\ref{tab:e2e} should therefore be read
-against that date rather than against the current tip, and re-running the suite is
-the first step before quoting them again. The ablation figures of
-Section~\ref{sec:ablation} carry their own harness commit and timestamp in
-Table~\ref{tab:experiment_config} for the same reason.
+These figures are measurements with dates attached, not standing properties of the
+repository. The deployed row was re-run on 2026-09-09 against the live Vercel and
+Fly deployment with every local service stopped, so it reflects production as it
+currently stands --- including a debate-panel progress affordance and a light/dark
+theming pass that landed after the local suites were last measured. It passed nine
+of nine.
+
+The two local rows date from 2026-09-08 and have \emph{not} been re-measured since
+that frontend work landed, which matters because the theming pass touches
+components the journey suite exercises. They should be read against that date
+rather than against the current tip, and re-running them is the first step before
+quoting them again. The ablation figures of Section~\ref{sec:ablation} carry their
+own harness commit and timestamp in Table~\ref{tab:experiment_config} for the same
+reason.
 
 Finally, what this verification does not establish. The suite exercises one
 browser engine at one desktop viewport; there is no visual-regression baseline,
