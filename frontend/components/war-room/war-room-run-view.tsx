@@ -427,7 +427,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           <AgentStepFeed events={displayEvents} />
-          <DebateFeed events={displayEvents} />
+          <DebateFeed events={displayEvents} runStatus={run?.status} />
         </div>
         <TrustPanel
           claims={claimsQuery.data ?? []}
