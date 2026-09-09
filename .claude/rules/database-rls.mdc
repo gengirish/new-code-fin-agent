@@ -1,0 +1,48 @@
+---
+description: Postgres schema, Alembic migrations, RLS tenant isolation, pgvector
+globs: quorum/repositories/**/*,quorum/alembic/**/*,quorum/domain/**/*
+alwaysApply: false
+---
+
+# Database & RLS Rules
+
+## Schema authority
+
+Alembic migrations ONLY. Every tenant table has `org_id UUID NOT NULL`.
+
+## RLS pattern
+
+```sql
+ALTER TABLE evidence ENABLE ROW LEVEL SECURITY;
+CREATE POLICY org_isolation ON evidence
+  USING (org_id = current_setting('app.current_org_id')::uuid);
+```
+
+Set context in every request/worker session:
+
+```python
+await session.execute(text("SET app.current_org_id = :oid"), {"oid": str(org_id)})
+```
+
+## First-class Quorum tables
+
+`evidence`, `claims`, `claim_evidence`, `decisions`, `outcomes`, `lessons` — not log lines.
+
+## pgvector
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+-- evidence.embedding vector(1536)
+CREATE INDEX ON evidence USING ivfflat (embedding vector_cosine_ops);
+```
+
+## Repository pattern
+
+One repository per aggregate. Repos set no RLS — session context is set in deps/worker middleware.
+
+## Migrations checklist
+
+- [ ] `org_id` + index on every tenant table
+- [ ] RLS policy in same migration as table create
+- [ ] No `create_all()` anywhere in app code
+- [ ] Seed via CLI script only, requires auth or `ENV=dev`

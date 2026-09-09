@@ -1,0 +1,47 @@
+---
+description: Next.js 15 App Router, streaming UI, and shadcn patterns for Quorum
+globs: frontend/**/*.{ts,tsx},web/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Next.js Frontend Conventions
+
+## Structure
+
+```
+frontend/
+├── app/
+│   ├── (marketing)/     # landing, SEO, llms.txt
+│   ├── (app)/           # authed: war-room, journal, settings
+│   └── api/             # optional BFF routes only
+├── components/ui/       # shadcn
+├── lib/api/             # TanStack Query hooks
+└── hooks/               # useRunStream, useProvenance
+```
+
+## Data fetching
+
+- TanStack Query for REST; SSE hook for `/runs/{id}/stream`
+- Clerk for auth; pass org context to API via session token
+- Optimistic updates only for non-critical UI — runs are server-authoritative
+
+## Key surfaces (build early)
+
+1. **War Room** — live agent steps, debate transcript, confidence meter
+2. **Trust panel** — click claim → highlight evidence span
+3. **Decision Journal** — past calls + outcomes + calibration chart
+4. **Degraded banner** — visible when API reports stub mode
+
+## Streaming
+
+```typescript
+// useRunStream.ts — EventSource to /api/v1/runs/{id}/stream
+type RunEvent =
+  | { type: "agent_step"; agent: string; claims: Claim[] }
+  | { type: "debate"; round: number; transcript: string }
+  | { type: "decision"; action: string; conviction: number };
+```
+
+## Compliance
+
+"Not investment advice" disclaimer on every thesis view and shared report link.

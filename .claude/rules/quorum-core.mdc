@@ -1,0 +1,41 @@
+---
+description: Quorum product vision, architecture non-negotiables, and phase workflow
+alwaysApply: true
+---
+
+# Quorum — Core Rules
+
+Read `MASTER_PROMPT.md` before major changes. Product: **defensible, auditable investment theses** for boutique investment firms (2–50 people).
+
+## Non-negotiables
+
+- **Stack:** Python 3.12 FastAPI (async) · Pydantic v2 · SQLAlchemy 2.0 typed · Alembic · Neon Postgres + pgvector · Upstash Redis · LangGraph + Postgres checkpointer · Arq worker · Next.js 15 + shadcn/ui + TanStack Query
+- **Layering:** `api → services → domain → repositories → infra`. No business logic in routers. No SQL in services.
+- **Schema:** Alembic only. Never `create_all()` at runtime. No unauthenticated setup/seed endpoints.
+- **Tenancy:** Postgres RLS on `org_id`. Artifacts in R2/S3 — never local filesystem in prod.
+- **Agents:** Typed claims + evidence refs on every node. Worker executes graph; never fire-and-forget in HTTP. Stub mode when no LLM keys — label clearly, never fake conviction.
+- **Scope:** NOT robo-advisor, NOT trade executor, NOT generic portfolio chatbot.
+
+## Module layout
+
+```
+quorum/
+├── api/          # thin routers only
+├── services/     # use-cases
+├── domain/       # pure models, enums, contracts
+├── repositories/ # SQLAlchemy data access
+├── agents/       # LangGraph graph, nodes, prompts
+├── ingestion/    # Source interface adapters
+├── infra/        # db, redis, storage, llm_gateway, queue
+├── workers/      # Arq tasks
+├── evals/        # CI eval harness
+└── alembic/
+```
+
+## Build phases
+
+Follow `MASTER_PROMPT.md` Part 4. After each phase: run tests + evals, summarize, commit. Ask user only when scope/cost/regulatory surface changes.
+
+## Salvage rule
+
+Port **logic** from `financial-data-ingestion` and `TradingAgents` — not old structure. See `.cursor/skills/quorum-salvage/SKILL.md`.

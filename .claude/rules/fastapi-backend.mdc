@@ -1,0 +1,51 @@
+---
+description: FastAPI backend layering, routers, and service patterns for Quorum
+globs: quorum/**/*.py,backend/**/*.py
+alwaysApply: false
+---
+
+# FastAPI Backend Conventions
+
+## App factory
+
+```python
+def create_app() -> FastAPI:
+    app = FastAPI(title="Quorum API", lifespan=lifespan)
+    app.include_router(v1_router, prefix="/api/v1")
+    return app
+```
+
+Never put business logic in route handlers — delegate to services.
+
+## Router pattern
+
+```python
+@router.post("/runs", response_model=AnalysisRunResponse)
+async def create_run(
+    body: CreateRunRequest,
+    org: OrgContext = Depends(get_current_org),
+    db: AsyncSession = Depends(get_db),
+    service: AnalysisService = Depends(get_analysis_service),
+) -> AnalysisRunResponse:
+    return await service.create_run(org.id, body)
+```
+
+## Dependencies (`api/deps.py`)
+
+- `get_db` — async session with RLS context set via `SET app.current_org_id`
+- `get_current_org` — Clerk/WorkOS + membership role
+- `require_role("analyst")` — RBAC guard
+
+## Services
+
+- Accept domain types; return domain types or Pydantic schemas
+- Call repositories — never raw SQLAlchemy in services
+- Dispatch long work to Arq — return run id immediately
+
+## Config
+
+Pydantic Settings from env. No default secrets. `.env.example` documents all vars.
+
+## Errors
+
+Use domain exceptions → HTTP mapping in middleware. Never leak stack traces in prod.
