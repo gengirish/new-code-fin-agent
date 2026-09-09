@@ -23,6 +23,7 @@ from quorum.ingestion.yahoo import YahooFinanceSource
 from quorum.repositories.ingestion_run import IngestionRunRepository
 from quorum.services.alert_service import AlertService
 from quorum.services.analysis_service import AnalysisService
+from quorum.services.auth_service import is_placeholder_email
 from quorum.services.ingestion_service import IngestionService
 from quorum.services.memory_service import MemoryService
 from quorum.services.report_service import ReportService
@@ -430,6 +431,13 @@ async def send_report_email_task(
     to_email: str,
 ) -> dict[str, str]:
     """Email a generated report PDF to the requesting analyst."""
+    if is_placeholder_email(to_email):
+        logger.warning(
+            "send_report_email_task skipped: undeliverable placeholder address",
+            extra={"report_id": report_id, "org_id": org_id, "to_email": to_email},
+        )
+        return {"status": "skipped", "reason": "placeholder_email", "to_email": to_email}
+
     settings = get_settings()
     factory = get_session_factory(settings)
     report_uuid = UUID(report_id)

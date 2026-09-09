@@ -1,5 +1,6 @@
 import base64
 import json
+import logging
 import re
 from dataclasses import dataclass
 from uuid import UUID
@@ -12,11 +13,36 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from quorum.config import Settings
 from quorum.domain.auth import AuthContext
 from quorum.domain.enums import Role
-from quorum.domain.models import Organization
+from quorum.domain.models import Organization, User
+from quorum.infra.clerk_client import ClerkClient, get_clerk_client
 from quorum.infra.db import set_org_context
 from quorum.repositories.membership import MembershipRepository
 from quorum.repositories.organization import OrganizationRepository
 from quorum.repositories.user import UserRepository
+
+logger = logging.getLogger(__name__)
+
+# Synthetic address used when neither the token nor the Clerk API yields a real
+# email. `.clerk` is not a routable TLD — anything sent here hard-bounces, so
+# callers must check `is_placeholder_email` before attempting delivery.
+PLACEHOLDER_EMAIL_DOMAIN = "users.clerk"
+
+# Clerk JWT templates name the email claim inconsistently across versions.
+_EMAIL_CLAIM_KEYS = (
+    "email",
+    "email_address",
+    "primary_email_address",
+    "primary_email",
+)
+
+
+def placeholder_email_for(clerk_sub: str) -> str:
+    return f"{clerk_sub}@{PLACEHOLDER_EMAIL_DOMAIN}"
+
+
+def is_placeholder_email(email: str | None) -> bool:
+    return bool(email) and email.strip().lower().endswith(f"@{PLACEHOLDER_EMAIL_DOMAIN}")
+
 
 _CLERK_ROLE_MAP: dict[str, Role] = {
     "admin": Role.ADMIN,
@@ -47,10 +73,12 @@ class AuthService:
         user_repo: UserRepository | None = None,
         membership_repo: MembershipRepository | None = None,
         org_repo: OrganizationRepository | None = None,
+        clerk_client: ClerkClient | None = None,
     ) -> None:
         self._user_repo = user_repo or UserRepository()
         self._membership_repo = membership_repo or MembershipRepository()
         self._org_repo = org_repo or OrganizationRepository()
+        self._clerk_client = clerk_client or get_clerk_client()
         self._jwks_client: PyJWKClient | None = None
 
     async def authenticate_bearer(
@@ -225,8 +253,8 @@ class AuthService:
             return org
 
         resolved_name = name or org_claims.name or f"Organization {org_claims.clerk_org_id[-8:]}"
-        resolved_slug = slug or org_claims.slug or self._slugify(
-            resolved_name, org_claims.clerk_org_id
+        resolved_slug = (
+            slug or org_claims.slug or self._slugify(resolved_name, org_claims.clerk_org_id)
         )
         existing_slug = await self._org_repo.get_by_slug(session, resolved_slug)
         if existing_slug is not None:
@@ -255,17 +283,24 @@ class AuthService:
                 detail="Token missing subject claim",
             )
 
-        email = str(claims.get("email") or claims.get("primary_email_address") or "")
+        email = self._extract_email(claims)
         await set_org_context(session, org.id)
 
         user = await self._user_repo.get_by_clerk_id(session, clerk_sub)
         if user is None:
+            email = email or await self._clerk_client.get_primary_email(clerk_sub) or ""
             user = await self._user_repo.create(
                 session,
                 clerk_id=clerk_sub,
-                email=email or f"{clerk_sub}@users.clerk",
+                email=email or placeholder_email_for(clerk_sub),
                 full_name=email.split("@")[0] if email else clerk_sub,
             )
+        elif is_placeholder_email(user.email):
+            # The row predates a working email claim (or Clerk was unreachable
+            # then). Heal it now so report delivery stops bouncing.
+            resolved = email or await self._clerk_client.get_primary_email(clerk_sub)
+            if resolved:
+                await self._backfill_email(session, user, resolved, clerk_sub)
 
         membership = await self._membership_repo.get_for_user_org(
             session, user_id=user.id, org_id=org.id
@@ -290,6 +325,37 @@ class AuthService:
             role=role_str,
             email=user.email,
         )
+
+    async def _backfill_email(
+        self,
+        session: AsyncSession,
+        user: User,
+        resolved: str,
+        clerk_sub: str,
+    ) -> None:
+        # users.email is UNIQUE — a duplicate row holding this address would
+        # otherwise raise here and break every request for this user.
+        existing = await self._user_repo.get_by_email(session, resolved)
+        if existing is not None and existing.id != user.id:
+            logger.warning(
+                "skipped email backfill: address already belongs to another user",
+                extra={"clerk_user_id": clerk_sub, "user_id": str(user.id)},
+            )
+            return
+        user.email = resolved
+        if not user.full_name or user.full_name == clerk_sub:
+            user.full_name = resolved.split("@")[0]
+
+    @staticmethod
+    def _extract_email(claims: dict) -> str:
+        for key in _EMAIL_CLAIM_KEYS:
+            value = claims.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+        user_claim = claims.get("user")
+        if isinstance(user_claim, dict):
+            return AuthService._extract_email(user_claim)
+        return ""
 
     @staticmethod
     def _extract_org_claims(claims: dict) -> ClerkOrgClaims:

@@ -86,8 +86,8 @@ def test_download_report_endpoint_returns_html(
     report_id = uuid4()
     headers = dev_auth_header(org_id, Role.ANALYST, f"reports-{uuid4().hex[:8]}@test.quorum")
 
-    from quorum.infra.db import get_session_factory
     from quorum.config import get_settings
+    from quorum.infra.db import get_session_factory
 
     factory = get_session_factory(get_settings())
     now = datetime.now(UTC)
@@ -196,3 +196,43 @@ def _render_html_for_test(run: AnalysisRun) -> str:
     from quorum.services.report_service import _render_html
 
     return _render_html(run, [], [])
+
+
+@pytest.mark.unit
+def test_normalize_email_rejects_clerk_placeholder_address() -> None:
+    from fastapi import HTTPException
+    from quorum.api.v1.reports import _normalize_email
+
+    with pytest.raises(HTTPException) as exc_info:
+        _normalize_email("user_3G7zX0tDAomqFIcLnR3qXIJRQYN@users.clerk")
+
+    assert exc_info.value.status_code == 422
+    assert "No deliverable email" in exc_info.value.detail
+    assert _normalize_email("pm@fund.com") == "pm@fund.com"
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_send_report_email_task_skips_placeholder_address() -> None:
+    from quorum.workers.tasks import send_report_email_task
+
+    result = await send_report_email_task({}, str(uuid4()), str(uuid4()), "user_1@users.clerk")
+
+    assert result["status"] == "skipped"
+    assert result["reason"] == "placeholder_email"
+
+
+@pytest.mark.unit
+def test_clerk_client_extracts_primary_email() -> None:
+    from quorum.infra.clerk_client import _extract_primary_email
+
+    payload = {
+        "primary_email_address_id": "idn_2",
+        "email_addresses": [
+            {"id": "idn_1", "email_address": "old@fund.com"},
+            {"id": "idn_2", "email_address": "pm@fund.com"},
+        ],
+    }
+    assert _extract_primary_email(payload) == "pm@fund.com"
+    assert _extract_primary_email({"email_addresses": []}) is None
+    assert _extract_primary_email({}) is None

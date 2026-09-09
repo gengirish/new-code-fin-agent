@@ -15,6 +15,7 @@ from quorum.domain.auth import OrgContext
 from quorum.domain.enums import AuditAction, AuditResourceType, Role
 from quorum.infra.email_client import get_email_client
 from quorum.services.audit_service import AuditService
+from quorum.services.auth_service import is_placeholder_email
 from quorum.services.report_service import ReportFormat, ReportService
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -63,6 +64,16 @@ def _get_audit_service() -> AuditService:
 
 
 def _normalize_email(value: str) -> str:
+    if is_placeholder_email(value):
+        # Synthesized at sign-in when Clerk gave us no email claim. Queueing it
+        # would report success and then hard-bounce, so refuse up front.
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                "No deliverable email is on file for your account. Pass an explicit "
+                "email address, or add an email claim to your Clerk JWT template."
+            ),
+        )
     try:
         return validate_email(value, check_deliverability=False).normalized
     except EmailNotValidError as exc:
