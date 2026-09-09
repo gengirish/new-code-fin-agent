@@ -1,6 +1,7 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: ["class", '[data-color-theme="dark"]'],
   content: [
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -23,16 +24,21 @@ const config: Config = {
         accent: {
           DEFAULT: "hsl(var(--accent))",
           foreground: "hsl(var(--accent-foreground))",
+          hover: "hsl(var(--accent-hover))",
         },
+        warning: "hsl(var(--warning))",
         bull: "hsl(var(--bull))",
         bear: "hsl(var(--bear))",
-        destructive: "hsl(var(--destructive))",
+        destructive: {
+          DEFAULT: "hsl(var(--destructive))",
+          foreground: "hsl(var(--destructive-foreground))",
+        },
         success: "hsl(var(--success))",
         ring: "hsl(var(--ring))",
       },
       boxShadow: {
-        panel: "0 1px 0 hsl(var(--border) / 0.8), 0 8px 32px -8px rgba(0,0,0,0.55)",
-        glow: "0 0 40px -8px hsl(var(--accent) / 0.35)",
+        panel: "var(--shadow-panel)",
+        glow: "var(--shadow-glow)",
       },
       borderRadius: {
         DEFAULT: "0.5rem",

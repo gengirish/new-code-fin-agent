@@ -3,6 +3,7 @@ import { Newsreader, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 
 import { AppShell } from "@/components/app-shell";
 import { Providers } from "@/components/providers";
+import { themeInitScript } from "@/lib/theme";
 
 import "./globals.css";
 
@@ -91,15 +92,25 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#b8952a" },
-    { media: "(prefers-color-scheme: light)", color: "#b8952a" },
+    { media: "(prefers-color-scheme: dark)", color: "#080a0f" },
+    { media: "(prefers-color-scheme: light)", color: "#faf8f4" },
   ],
-  colorScheme: "dark",
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
+    <html
+      lang="en"
+      data-color-theme="dark"
+      data-color-theme-preference="system"
+      suppressHydrationWarning
+      className={`${display.variable} ${sans.variable} ${mono.variable}`}
+    >
+      <head>
+        {/* Resolve the theme before first paint so the page never flashes. */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="min-h-screen font-sans">
         <Providers>
           <AppShell>{children}</AppShell>

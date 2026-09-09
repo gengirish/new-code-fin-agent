@@ -81,7 +81,7 @@ export function HitlReviewPanel({ runId }: HitlReviewPanelProps) {
   const convictionPct = Math.round(conviction * 100);
 
   return (
-    <Panel data-testid="hitl-review-panel" className="border-amber-500/30 bg-amber-500/5">
+    <Panel data-testid="hitl-review-panel" className="border-warning/30 bg-warning/5">
       <PanelHeader
         title="Human review required"
         description="The workflow paused before portfolio manager synthesis. Review the debate and approve or override the draft decision."
@@ -105,7 +105,7 @@ export function HitlReviewPanel({ runId }: HitlReviewPanelProps) {
       {interrupt && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-0.5 font-medium uppercase tracking-wide text-amber-400 ring-1 ring-amber-500/25">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-2.5 py-0.5 font-medium uppercase tracking-wide text-warning ring-1 ring-warning/25">
               <AlertTriangle className="h-3 w-3" />
               Awaiting review
             </span>

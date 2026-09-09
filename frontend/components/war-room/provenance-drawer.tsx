@@ -66,7 +66,7 @@ function EvidenceCard({
         {item.stub && (
           <span
             data-testid="provenance-stub-badge"
-            className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-400 ring-1 ring-amber-500/30"
+            className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-warning ring-1 ring-warning/30"
           >
             Stub
           </span>

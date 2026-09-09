@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { AuthControls } from "@/components/auth-controls";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { listAlerts } from "@/lib/api";
 import { useAuthReady } from "@/lib/auth-ready-context";
 import { cn } from "@/lib/utils";
@@ -116,6 +117,7 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
       </nav>
 
       <div className="space-y-4 border-t border-border/60 p-4">
+        <ThemeToggle />
         <AuthControls />
         <p
           data-testid="compliance-disclaimer"

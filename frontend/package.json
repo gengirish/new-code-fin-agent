@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^7.5.12",
+    "@clerk/themes": "^2.4.57",
     "@serwist/next": "^9.5.11",
     "@tanstack/react-query": "^5.101.2",
     "clsx": "^2.1.1",

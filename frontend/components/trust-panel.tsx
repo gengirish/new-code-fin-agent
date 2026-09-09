@@ -31,7 +31,7 @@ function credibilityLabel(score: number): string {
 function credibilityColor(score: number): string {
   if (score >= 0.8) return "bg-success/15 text-success ring-success/30";
   if (score >= 0.6) return "bg-accent/10 text-accent ring-accent/25";
-  if (score >= 0.4) return "bg-amber-500/10 text-amber-400 ring-amber-500/25";
+  if (score >= 0.4) return "bg-warning/10 text-warning ring-warning/25";
   return "bg-destructive/10 text-destructive ring-destructive/25";
 }
 
@@ -45,7 +45,7 @@ function averageCredibility(claim: Claim, scores: Record<string, number>): numbe
 
 function bandBadgeClass(band: string): string {
   if (band === "high") return "bg-success/15 text-success ring-success/30";
-  if (band === "medium") return "bg-amber-500/15 text-amber-400 ring-amber-500/30";
+  if (band === "medium") return "bg-warning/15 text-warning ring-warning/30";
   return "bg-destructive/15 text-destructive ring-destructive/30";
 }
 

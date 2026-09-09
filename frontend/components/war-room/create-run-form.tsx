@@ -68,7 +68,7 @@ export function CreateRunForm() {
           type="submit"
           data-testid="war-room-submit"
           disabled={mutation.isPending}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-6 py-3 text-sm font-medium text-accent-foreground shadow-glow transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-6 py-3 text-sm font-medium text-accent-foreground shadow-glow transition-all hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50"
         >
           {mutation.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />

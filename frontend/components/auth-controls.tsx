@@ -34,7 +34,7 @@ export function AuthControls() {
           <SignUpButton mode="redirect">
             <button
               type="button"
-              className="w-full rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-foreground transition-all hover:brightness-110"
+              className="w-full rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-foreground transition-all hover:bg-accent-hover"
             >
               Sign up
             </button>

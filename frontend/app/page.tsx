@@ -52,7 +52,7 @@ export default async function HomePage() {
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
             href="/war-room"
-            className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-glow transition-all hover:brightness-110 active:scale-[0.98]"
+            className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-glow transition-all hover:bg-accent-hover active:scale-[0.98]"
           >
             Launch War Room
             <ArrowRight className="h-4 w-4" />

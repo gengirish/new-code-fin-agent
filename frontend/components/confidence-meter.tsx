@@ -22,7 +22,7 @@ function bandLabel(band: string): string {
 
 function bandColor(band: string): string {
   if (band === "high") return "text-success";
-  if (band === "medium") return "text-amber-400";
+  if (band === "medium") return "text-warning";
   if (band === "low") return "text-destructive";
   return "text-muted-foreground";
 }

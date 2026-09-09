@@ -9,6 +9,7 @@ import {
   Key,
   Loader2,
   Mail,
+  Palette,
   Shield,
   Trash2,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
+import { ThemePreferenceControl } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
@@ -136,7 +138,7 @@ function SettingsContent() {
       <PageHeader
         eyebrow="Workspace"
         title="Settings"
-        description="Organization, billing, compliance, and API keys."
+        description="Appearance, organization, billing, compliance, and API keys."
       />
 
       <div className="space-y-4 animate-in animate-in-delay-1">
@@ -145,6 +147,23 @@ function SettingsContent() {
             <p className="text-sm text-success">{checkoutSuccessNotice}</p>
           </Panel>
         )}
+
+        <Panel>
+          <div className="flex items-start gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 ring-1 ring-accent/20">
+              <Palette className="h-5 w-5 text-accent" />
+            </div>
+            <div className="flex-1">
+              <h2 className="font-display text-base font-medium text-foreground">Appearance</h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                Color theme for this browser. Stored locally, not synced across devices.
+              </p>
+              <div className="mt-4">
+                <ThemePreferenceControl />
+              </div>
+            </div>
+          </div>
+        </Panel>
 
         <Panel>
           <div className="flex items-start gap-4">
@@ -436,7 +455,7 @@ function SettingsContent() {
                         />
                         <div className="mt-3 flex flex-wrap gap-2">
                           <Button
-                            className="bg-destructive text-destructive-foreground hover:brightness-110"
+                            className="bg-destructive text-destructive-foreground hover:opacity-90"
                             disabled={deletionMutation.isPending}
                             onClick={() => deletionMutation.mutate()}
                           >

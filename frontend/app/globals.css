@@ -13,11 +13,52 @@
     --muted-foreground: 220 10% 62%;
     --accent: 43 72% 52%;
     --accent-foreground: 220 24% 6%;
+    --accent-hover: 43 72% 60%;
+    --warning: 43 90% 62%;
     --bull: 158 42% 42%;
     --bear: 8 72% 58%;
     --destructive: 0 72% 58%;
+    --destructive-foreground: 0 0% 100%;
     --success: 158 48% 44%;
     --ring: 43 72% 52%;
+
+    /* Elevation + ambience. Dark leans on black scrim; light cannot. */
+    --shadow-panel: 0 1px 0 hsl(var(--border) / 0.8), 0 8px 32px -8px rgba(0, 0, 0, 0.55);
+    --shadow-glow: 0 0 40px -8px hsl(var(--accent) / 0.35);
+    --glow: 201 162 39;
+    --glow-strength: 0.07;
+    --grid-strength: 0.35;
+
+    color-scheme: dark;
+  }
+
+  :root[data-color-theme="light"] {
+    --background: 40 30% 98%;
+    --foreground: 220 24% 10%;
+    --surface: 0 0% 100%;
+    --surface-raised: 40 20% 96%;
+    --border: 220 12% 86%;
+    --muted: 220 8% 46%;
+    --muted-foreground: 220 10% 38%;
+    /* Gold at 52% lightness fails AA on white; text-accent appears 52x. */
+    --accent: 43 76% 30%;
+    --accent-foreground: 40 30% 98%;
+    --accent-hover: 43 76% 23%;
+    --warning: 38 78% 34%;
+    --bull: 158 48% 30%;
+    --bear: 8 68% 44%;
+    --destructive: 0 70% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 158 48% 30%;
+    --ring: 43 76% 34%;
+
+    --shadow-panel: 0 1px 0 hsl(var(--border) / 0.9), 0 8px 24px -12px hsl(220 24% 20% / 0.18);
+    --shadow-glow: 0 0 40px -10px hsl(var(--accent) / 0.22);
+    --glow: 201 162 39;
+    --glow-strength: 0.05;
+    --grid-strength: 0.55;
+
+    color-scheme: light;
   }
 
   html {
@@ -27,7 +68,11 @@
   body {
     @apply bg-background text-foreground font-sans;
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(201, 162, 39, 0.07), transparent),
+      radial-gradient(
+        ellipse 80% 50% at 50% -20%,
+        rgb(var(--glow) / var(--glow-strength)),
+        transparent
+      ),
       linear-gradient(to bottom, hsl(var(--background)), hsl(var(--background)));
   }
 
@@ -40,8 +85,8 @@
 @layer components {
   .grid-fade {
     background-image:
-      linear-gradient(hsl(var(--border) / 0.35) 1px, transparent 1px),
-      linear-gradient(90deg, hsl(var(--border) / 0.35) 1px, transparent 1px);
+      linear-gradient(hsl(var(--border) / var(--grid-strength)) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--border) / var(--grid-strength)) 1px, transparent 1px);
     background-size: 48px 48px;
     mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black, transparent);
   }
@@ -77,5 +122,11 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in {
+    animation: none;
   }
 }
