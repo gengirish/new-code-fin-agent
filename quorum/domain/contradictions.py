@@ -260,9 +260,7 @@ def adjust_conviction_for_trust(
         adjusted *= 0.75
     elif confidence_band == "medium":
         adjusted *= 0.9
-    high_severity = sum(
-        1 for row in contradictions or [] if str(row.get("severity")) == "high"
-    )
+    high_severity = sum(1 for row in contradictions or [] if str(row.get("severity")) == "high")
     adjusted -= 0.05 * high_severity
     return round(max(0.05, min(1.0, adjusted)), 3)
 

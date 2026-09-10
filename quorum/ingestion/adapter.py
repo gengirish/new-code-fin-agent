@@ -4,24 +4,40 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import UTC, datetime
 from typing import Any
 
 from quorum.config import Settings, get_settings
+from quorum.infra.redis_client import get_redis
 from quorum.ingestion.base import (
-    SourceItem,
-    SourceResult,
-    deterministic_seed,
+    NoMarketDataError,
+    VendorNotConfiguredError,
+    VendorRateLimitError,
     ingestion_stub_enabled,
     normalize_ticker,
-    utc_now,
 )
 from quorum.ingestion.cache import RedisCache
+from quorum.ingestion.indicators import (
+    build_verified_market_snapshot,
+    format_indicator_guidance,
+)
 from quorum.ingestion.news import NewsSource
+from quorum.ingestion.ohlcv import (
+    df_to_ohlcv_records,
+    fetch_yfinance_technical,
+    pandas_json_safe,
+    stub_technical,
+)
+from quorum.ingestion.payloads import (
+    articles_from_news,
+    empty_technical,
+    fundamentals_from_sources,
+    headline_tone_summary,
+    lookback_as_of,
+    social_summary,
+)
 from quorum.ingestion.sec import SECEdgarSource
 from quorum.ingestion.social import SocialSource
 from quorum.ingestion.yahoo import YahooFinanceSource
-from quorum.infra.redis_client import get_redis
 
 logger = logging.getLogger(__name__)
 
@@ -30,279 +46,10 @@ _ADAPTER_PREFIX = "adapter"
 _CACHE_UNSET = object()
 
 
-def _json_safe(obj: Any) -> Any:
-    """Recursively convert common non-JSON types for serialization."""
-    if obj is None or isinstance(obj, (bool, int, float, str)):
-        return obj
-    if isinstance(obj, datetime):
-        return obj.isoformat()
-    try:
-        import numpy as np
-
-        if isinstance(obj, np.ndarray):
-            return obj.tolist()
-        if isinstance(obj, (np.integer, np.floating, np.bool_)):
-            return obj.item()
-    except ImportError:
-        pass
-    try:
-        import pandas as pd
-
-        if isinstance(obj, pd.Timestamp):
-            return obj.isoformat()
-        if isinstance(obj, pd.Series):
-            return {str(i): _json_safe(v) for i, v in obj.items()}
-        if isinstance(obj, pd.DataFrame):
-            return df_to_ohlcv_records(obj) if not obj.empty else []
-    except ImportError:
-        pass
-    if isinstance(obj, dict):
-        return {str(k): _json_safe(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple)):
-        return [_json_safe(v) for v in obj]
-    return str(obj)
-
-
-def df_to_ohlcv_records(df: Any) -> list[dict[str, Any]]:
-    """Convert a pandas OHLCV frame to JSON-safe row dicts."""
-    try:
-        import pandas as pd
-    except ImportError:
-        return []
-
-    if df is None or not isinstance(df, pd.DataFrame) or df.empty:
-        return []
-
-    out = df.copy()
-    if isinstance(out.index, pd.DatetimeIndex):
-        out = out.reset_index()
-        if out.columns[0] != "Date" and "index" in out.columns:
-            out = out.rename(columns={"index": "Date"})
-
-    records: list[dict[str, Any]] = []
-    for _, row in out.iterrows():
-        rec: dict[str, Any] = {}
-        for col in out.columns:
-            val = row[col]
-            if isinstance(val, (pd.Timestamp, datetime)):
-                rec[str(col)] = val.isoformat()
-            elif isinstance(val, float) and pd.isna(val):
-                rec[str(col)] = None
-            else:
-                safe = _json_safe(val)
-                rec[str(col)] = None if safe == "nan" else safe
-        records.append(rec)
-    return records
-
-
-def simple_price_indicators(closes: Any) -> dict[str, Any]:
-    """RSI(14) and SMA(20/50) from a close price series."""
-    try:
-        import numpy as np
-        import pandas as pd
-    except ImportError:
-        return {}
-
-    s = closes.dropna() if hasattr(closes, "dropna") else pd.Series(closes).dropna()
-    if len(s) < 15:
-        return {}
-
-    delta = s.diff()
-    gain = delta.clip(lower=0).rolling(14).mean()
-    loss = (-delta.clip(upper=0)).rolling(14).mean()
-    rs = gain / loss.replace(0, np.nan)
-    rsi = 100 - (100 / (1 + rs))
-    out: dict[str, Any] = {}
-    out["rsi_14"] = float(rsi.iloc[-1]) if pd.notna(rsi.iloc[-1]) else None
-    out["sma_20"] = float(s.rolling(20).mean().iloc[-1]) if len(s) >= 20 else None
-    out["sma_50"] = float(s.rolling(50).mean().iloc[-1]) if len(s) >= 50 else None
-    return out
-
-
 def _cache_date(value: str | None = None) -> str:
     if value:
         return value[:10]
     return RedisCache.cache_date()
-
-
-def _articles_from_news(result: SourceResult) -> list[dict[str, Any]]:
-    articles: list[dict[str, Any]] = []
-    for item in result.items:
-        meta = item.metadata or {}
-        articles.append(
-            {
-                "title": meta.get("title") or item.span,
-                "description": item.content,
-                "url": meta.get("url"),
-                "published_at": meta.get("published_at"),
-                "source": meta.get("source") or meta.get("source_name"),
-                "source_ref": item.source_ref,
-            }
-        )
-    return _json_safe(articles)
-
-
-def _headline_tone_summary(articles: list[dict[str, Any]]) -> dict[str, Any]:
-    titles = [str(a.get("title") or "") for a in articles[:20] if a.get("title")]
-    return {
-        "aggregate_score": None,
-        "aggregate_label": "neutral",
-        "note": "Headline tone is a placeholder summary; no LLM sentiment model configured.",
-        "article_count": len(articles),
-        "headline_sample": titles[:5],
-    }
-
-
-def _social_summary(result: SourceResult) -> list[dict[str, Any]]:
-    posts: list[dict[str, Any]] = []
-    for item in result.items:
-        meta = item.metadata or {}
-        posts.append(
-            {
-                "platform": meta.get("platform"),
-                "content": item.content[:400],
-                "url": meta.get("url"),
-                "posted_at": meta.get("posted_at") or meta.get("created_at"),
-                "sentiment": meta.get("sentiment"),
-                "source_ref": item.source_ref,
-            }
-        )
-    return _json_safe(posts)
-
-
-def _fundamentals_from_sources(
-    ticker: str,
-    yahoo: SourceResult,
-    sec: SourceResult,
-) -> dict[str, Any]:
-    quote_meta: dict[str, Any] = {}
-    if yahoo.items:
-        quote_meta = dict(yahoo.items[0].metadata or {})
-
-    filings_10k: list[dict[str, Any]] = []
-    filings_10q: list[dict[str, Any]] = []
-    for item in sec.items:
-        meta = item.metadata or {}
-        form = meta.get("form_type")
-        row = {
-            "form_type": form,
-            "filing_date": meta.get("filing_date") or meta.get("filed_at"),
-            "accession_number": meta.get("accession_number") or meta.get("accession_no"),
-            "source_ref": item.source_ref,
-            "span": item.span,
-        }
-        if form == "10-K":
-            filings_10k.append(row)
-        elif form == "10-Q":
-            filings_10q.append(row)
-
-    return {
-        "ticker": ticker,
-        "source": "Quorum Yahoo + SEC ingestion sources",
-        "valuation": _json_safe(
-            {
-                "price": quote_meta.get("price"),
-                "pe_ratio": quote_meta.get("pe_ratio"),
-                "eps": quote_meta.get("eps"),
-                "market_cap": quote_meta.get("market_cap"),
-                "dividend_yield": quote_meta.get("dividend_yield"),
-                "beta": quote_meta.get("beta"),
-                "fifty_two_week_high": quote_meta.get("fifty_two_week_high"),
-                "fifty_two_week_low": quote_meta.get("fifty_two_week_low"),
-            }
-        ),
-        "company_profile": _json_safe(
-            {
-                "name": quote_meta.get("short_name"),
-                "sector": quote_meta.get("sector"),
-                "industry": quote_meta.get("industry"),
-                "exchange": quote_meta.get("exchange"),
-                "currency": quote_meta.get("currency"),
-            }
-        ),
-        "real_time": _json_safe(
-            {
-                "price": quote_meta.get("price"),
-                "previous_close": quote_meta.get("previous_close"),
-                "open": quote_meta.get("open"),
-                "day_high": quote_meta.get("day_high"),
-                "day_low": quote_meta.get("day_low"),
-                "volume": quote_meta.get("volume"),
-            }
-        ),
-        "financials": {"yahoo_indicators": quote_meta},
-        "sec_filings": {
-            "filings_10k": filings_10k[:5],
-            "filings_10q": filings_10q[:5],
-        },
-        "sec_company_facts_summary": {"available": bool(sec.items), "filing_count": len(sec.items)},
-        "stub": yahoo.stub or sec.stub,
-    }
-
-
-def _stub_technical(ticker: str, date: str) -> dict[str, Any]:
-    seed = deterministic_seed(ticker)
-    base = round(50.0 + (seed % 450), 2)
-    ohlcv: list[dict[str, Any]] = []
-    for offset in range(60):
-        close = round(base * (1 + ((seed + offset) % 21 - 10) / 1000), 4)
-        bar_date = f"2024-01-{offset + 1:02d}" if offset < 31 else f"2024-02-{offset - 30:02d}"
-        ohlcv.append(
-            {
-                "Date": bar_date,
-                "Open": round(close * 0.99, 4),
-                "High": round(close * 1.01, 4),
-                "Low": round(close * 0.98, 4),
-                "Close": close,
-                "Volume": (seed + offset) % 5_000_000 + 100_000,
-            }
-        )
-    try:
-        import pandas as pd
-
-        indicators = simple_price_indicators(pd.Series([r["Close"] for r in ohlcv]))
-    except ImportError:
-        indicators = {"rsi_14": 50.0, "sma_20": base, "sma_50": base * 0.98}
-
-    return {
-        "ticker": ticker,
-        "date": date,
-        "source": "Quorum stub OHLCV + derived indicators",
-        "ohlcv": ohlcv,
-        "indicators": _json_safe(indicators),
-        "stub": True,
-    }
-
-
-async def _fetch_yfinance_technical(ticker: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    return await asyncio.to_thread(_fetch_yfinance_technical_sync, ticker)
-
-
-def _fetch_yfinance_technical_sync(ticker: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    import yfinance as yf
-
-    hist = yf.Ticker(ticker).history(period="3mo", interval="1d", auto_adjust=True)
-    if hist is None or hist.empty:
-        return [], {}
-
-    if hasattr(hist.columns, "nlevels") and hist.columns.nlevels > 1:
-        hist.columns = hist.columns.get_level_values(0)
-
-    ohlcv = df_to_ohlcv_records(hist)
-    indicators: dict[str, Any] = {}
-    if "Close" in hist.columns:
-        indicators = simple_price_indicators(hist["Close"].astype(float))
-        try:
-            info = yf.Ticker(ticker).info or {}
-            indicators["yahoo_financial_gauge"] = {
-                "beta": info.get("beta"),
-                "fifty_two_week_high": info.get("fiftyTwoWeekHigh"),
-                "fifty_two_week_low": info.get("fiftyTwoWeekLow"),
-            }
-        except Exception:
-            pass
-
-    return ohlcv, _json_safe(indicators)
 
 
 class MarketDataAdapter:
@@ -346,7 +93,7 @@ class MarketDataAdapter:
             except Exception as exc:
                 logger.debug("Adapter cache get failed: %s", exc)
         payload = await builder(symbol, date)
-        payload = _json_safe(payload)
+        payload = pandas_json_safe(payload)
         if cache is not None:
             try:
                 await cache.set(cache_key, symbol, date, payload)
@@ -354,7 +101,9 @@ class MarketDataAdapter:
                 logger.debug("Adapter cache set failed: %s", exc)
         return payload
 
-    async def get_fundamentals_data(self, ticker: str, *, date: str | None = None) -> dict[str, Any]:
+    async def get_fundamentals_data(
+        self, ticker: str, *, date: str | None = None
+    ) -> dict[str, Any]:
         cache_date = _cache_date(date)
 
         async def _build(symbol: str, _date: str) -> dict[str, Any]:
@@ -362,7 +111,7 @@ class MarketDataAdapter:
                 self._yahoo.fetch(symbol),
                 self._sec.fetch(symbol),
             )
-            result = _fundamentals_from_sources(symbol, yahoo, sec)
+            result = fundamentals_from_sources(symbol, yahoo, sec, as_of=_date)
             result["date"] = _date
             return result
 
@@ -371,20 +120,37 @@ class MarketDataAdapter:
     async def get_technical_data(self, ticker: str, date: str) -> dict[str, Any]:
         async def _build(symbol: str, as_of: str) -> dict[str, Any]:
             if ingestion_stub_enabled():
-                return _stub_technical(symbol, as_of)
+                return stub_technical(symbol, as_of)
             try:
-                ohlcv, indicators = await _fetch_yfinance_technical(symbol)
+                ohlcv, indicators = await fetch_yfinance_technical(symbol, as_of)
+            except NoMarketDataError as exc:
+                # The vendor answered and has nothing. Distinct from "we never got
+                # an answer": the analyst must decline to claim, not analyse [].
+                logger.warning("No market data for %s: %s", symbol, exc)
+                return empty_technical(
+                    symbol,
+                    as_of,
+                    error=str(exc),
+                    extra={
+                        "no_market_data": True,
+                        "requested_symbol": exc.symbol,
+                        "queried_symbol": exc.canonical,
+                        "detail": exc.detail,
+                    },
+                )
+            except (VendorRateLimitError, VendorNotConfiguredError) as exc:
+                # The vendor never answered. Never conflate with "no such history".
+                retryable = isinstance(exc, VendorRateLimitError)
+                logger.warning("Technical vendor unavailable for %s: %s", symbol, exc)
+                return empty_technical(
+                    symbol,
+                    as_of,
+                    error=str(exc),
+                    extra={"vendor_unavailable": True, "retryable": retryable},
+                )
             except Exception as exc:
                 logger.warning("Technical fetch failed for %s: %s", symbol, exc)
-                return {
-                    "ticker": symbol,
-                    "date": as_of,
-                    "source": "Yahoo Finance OHLCV + derived indicators",
-                    "ohlcv": [],
-                    "indicators": {},
-                    "technical_error": str(exc),
-                    "stub": False,
-                }
+                return empty_technical(symbol, as_of, error=str(exc))
             return {
                 "ticker": symbol,
                 "date": as_of,
@@ -401,7 +167,7 @@ class MarketDataAdapter:
 
         async def _build(symbol: str, _date: str) -> dict[str, Any]:
             news = await self._news.fetch(symbol)
-            articles = _articles_from_news(news)
+            articles = articles_from_news(news, as_of=lookback_as_of(_date))
             return {
                 "ticker": symbol,
                 "date": _date,
@@ -421,9 +187,10 @@ class MarketDataAdapter:
                 self._news.fetch(symbol),
                 self._social.fetch(symbol),
             )
-            articles = _articles_from_news(news)
-            social_posts = _social_summary(social)
-            tone = _headline_tone_summary(articles)
+            as_of = lookback_as_of(_date)
+            articles = articles_from_news(news, as_of=as_of)
+            social_posts = social_summary(social, as_of=as_of)
+            tone = headline_tone_summary(articles)
             return {
                 "ticker": symbol,
                 "date": _date,
@@ -508,9 +275,41 @@ def format_technical_context(
         lines.append(f"SMA(20): {sma20:.2f} — cite {primary_id}")
     if sma50 is not None:
         lines.append(f"SMA(50): {sma50:.2f} — cite {primary_id}")
+
+    if data.get("no_market_data") or data.get("vendor_unavailable"):
+        lines.append(
+            f"NO MARKET DATA: {data.get('technical_error') or 'the vendor returned no bars'}. "
+            "Do not emit a price, indicator, or trend claim — state that technical "
+            "evidence is unavailable for this run."
+        )
+        return "\n".join(lines)
+
+    # The verified snapshot is deterministic ground truth and must be the LAST
+    # substantive block: its "source of truth" directive refers to the table
+    # immediately above it. An empty or too-short OHLCV payload raises, in which
+    # case the context degrades to the header rather than failing the node.
+    try:
+        lines += [
+            "",
+            build_verified_market_snapshot(
+                data.get("ticker") or "UNKNOWN",
+                data.get("date"),
+                ohlcv,
+            ),
+            "",
+            format_indicator_guidance(),
+        ]
+    except ValueError as exc:
+        logger.debug("No verified snapshot for %s: %s", data.get("ticker"), exc)
+
     if data.get("stub"):
         lines.append("Note: STUB market data — label uncertainty in claims.")
     return "\n".join(lines)
+
+
+# Re-exported for back-compat: these moved to `ohlcv.py` but callers and tests
+# still import them from here.
+_stub_technical = stub_technical
 
 
 __all__ = [
@@ -523,5 +322,6 @@ __all__ = [
     "get_sentiment_data",
     "get_technical_data",
     "get_technical_data_sync",
-    "simple_price_indicators",
+    "pandas_json_safe",
+    "stub_technical",
 ]

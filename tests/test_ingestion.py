@@ -5,8 +5,8 @@ from __future__ import annotations
 from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
-import pytest
 import httpx
+import pytest
 from httpx import AsyncClient
 from quorum.domain.enums import Role
 from quorum.domain.models import Membership, Organization, User

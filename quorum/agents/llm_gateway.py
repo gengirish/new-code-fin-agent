@@ -25,6 +25,7 @@ from quorum.agents.llm_tiers import (
     tier_for_node,
     tier_route_candidates,
 )
+from quorum.agents.model_capabilities import get_capabilities
 from quorum.ingestion.base import deterministic_seed
 
 logger = logging.getLogger(__name__)
@@ -296,28 +297,6 @@ _MODEL_GONE_MARKERS = (
 )
 
 
-# Anthropic model families that removed the sampling parameters (temperature /
-# top_p / top_k) and return 400 if any is sent. Everything from Claude 4.6 onward
-# except Haiku 4.5, which still accepts them. Matched by prefix so dated snapshot
-# ids (e.g. "claude-sonnet-4-6-20260101") are covered too.
-_NO_SAMPLING_MODEL_PREFIXES = (
-    "claude-opus-4-6",
-    "claude-opus-4-7",
-    "claude-opus-4-8",
-    "claude-opus-5",
-    "claude-sonnet-4-6",
-    "claude-sonnet-5",
-    "claude-fable-5",
-    "claude-mythos-5",
-)
-
-
-def _anthropic_accepts_temperature(model: str) -> bool:
-    """False for Claude models that reject `temperature` with a 400."""
-    normalized = str(model).strip().lower()
-    return not normalized.startswith(_NO_SAMPLING_MODEL_PREFIXES)
-
-
 _TRUNCATED_OUTPUT_MARKERS = (
     "eof while parsing",
     "unterminated string",
@@ -395,7 +374,8 @@ def _build_chat_model(
             }
             # Claude 4.6 and later removed the sampling parameters: sending
             # `temperature` returns 400 "`temperature` is deprecated for this model".
-            if _anthropic_accepts_temperature(resolved_model):
+            # Which ids those are lives in model_capabilities, not here.
+            if get_capabilities(resolved_model).accepts_temperature:
                 kwargs["temperature"] = temperature
             return ChatAnthropic(**kwargs)
         if provider == "openai":
@@ -453,7 +433,7 @@ def _parse_failed_generation(text: str) -> dict[str, Any] | None:
         return None
 
 
-def _recover_oversized_claims(schema: type[T], exc: BaseException) -> T | None:
+def _recover_oversized_claims[T: BaseModel](schema: type[T], exc: BaseException) -> T | None:
     """Truncate extra claims when the LLM overshoots structured-output list limits."""
     blob = str(exc)
     if not _is_claims_overflow_error(blob):

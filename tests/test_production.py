@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from quorum.config import Settings
 from quorum.infra.production import validate_production_settings
 

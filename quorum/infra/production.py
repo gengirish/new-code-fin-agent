@@ -33,9 +33,7 @@ def validate_production_settings(
         errors.append("QUORUM_INGESTION_STUB must not be set in production")
 
     if stub_mode_enabled():
-        errors.append(
-            "LLM stub mode is active (missing provider API keys or QUORUM_LLM_STUB set)"
-        )
+        errors.append("LLM stub mode is active (missing provider API keys or QUORUM_LLM_STUB set)")
 
     if role == "api":
         if not settings.clerk_configured:
@@ -59,6 +57,4 @@ def validate_production_settings(
             settings.r2_endpoint_url,
         )
     ):
-        logger.info(
-            "R2 not fully configured — reports served via authenticated API download"
-        )
+        logger.info("R2 not fully configured — reports served via authenticated API download")

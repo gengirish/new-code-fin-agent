@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from quorum.domain.contradictions import find_contradictions
 
 pytestmark = pytest.mark.unit

@@ -179,7 +179,9 @@ class ReportService:
         if run is None or run.org_id != org_id:
             return None
 
-        claims_with_evidence = await self._load_claims_with_evidence(session, report.analysis_run_id)
+        claims_with_evidence = await self._load_claims_with_evidence(
+            session, report.analysis_run_id
+        )
         debates = await self._debate_repo.list_by_run(session, report.analysis_run_id)
         report_html = _render_html(run, claims_with_evidence, debates)
         ticker = run.ticker_symbol.lower()

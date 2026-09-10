@@ -42,8 +42,7 @@ def _normalize_drafts(drafts: list[ClaimDraft], fallback_ids: list[str]) -> list
     if not fallback:
         return drafts
     return [
-        d if d.evidence_ids else d.model_copy(update={"evidence_ids": fallback[:1]})
-        for d in drafts
+        d if d.evidence_ids else d.model_copy(update={"evidence_ids": fallback[:1]}) for d in drafts
     ]
 
 

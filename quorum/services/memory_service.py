@@ -285,7 +285,15 @@ class MemoryService:
         ticker: str,
         *,
         limit: int = 5,
+        as_of: date | None = None,
     ) -> list[str]:
+        """Lessons relevant to ``ticker``.
+
+        ``as_of`` (a past-dated/backtest run) restricts results to lessons whose
+        outcome had already been measured by that date, so a run cannot learn
+        from something that had not happened yet. ``None`` keeps live-run
+        behaviour unchanged.
+        """
         await set_org_context(session, org_id)
         query = f"{ticker.upper()} investment thesis lessons"
         settings = self._settings or get_settings()
@@ -300,6 +308,7 @@ class MemoryService:
             org_id,
             query_embedding,
             limit=limit,
+            as_of=as_of,
         )
         if scored:
             for rank, (lesson, similarity) in enumerate(scored, start=1):
@@ -312,7 +321,7 @@ class MemoryService:
                 )
             return [lesson.text for lesson, _similarity in scored]
 
-        fallback = await self._lesson_repo.list_for_org(session, org_id, limit=limit)
+        fallback = await self._lesson_repo.list_for_org(session, org_id, limit=limit, as_of=as_of)
         if fallback:
             logger.info(
                 "retrieve_relevant_lessons fallback ticker=%s count=%d (no embeddings)",
@@ -362,9 +371,7 @@ class MemoryService:
         destination: str,
     ) -> dict[str, Any] | None:
         await set_org_context(session, org_id)
-        decision = await self._decision_repo.mark_shipped(
-            session, decision_id, org_id, destination
-        )
+        decision = await self._decision_repo.mark_shipped(session, decision_id, org_id, destination)
         if decision is None:
             return None
         outcomes = await self._outcome_repo.list_by_decision(session, decision_id)

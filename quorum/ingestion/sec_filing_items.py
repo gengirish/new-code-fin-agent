@@ -46,9 +46,7 @@ def filing_metadata(
         "primary_document": primary_doc,
         "description": description,
         "edgar_url": (
-            f"{_ARCHIVES_BASE}/{int(cik)}/{accession_slug}/{primary_doc}"
-            if primary_doc
-            else None
+            f"{_ARCHIVES_BASE}/{int(cik)}/{accession_slug}/{primary_doc}" if primary_doc else None
         ),
     }
 

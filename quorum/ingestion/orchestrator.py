@@ -5,7 +5,13 @@ from datetime import UTC, datetime
 from pydantic import BaseModel, Field
 
 from quorum.config import Settings, get_settings
-from quorum.ingestion.base import Source, SourceItem
+from quorum.ingestion.base import (
+    NoMarketDataError,
+    Source,
+    SourceItem,
+    VendorNotConfiguredError,
+    VendorRateLimitError,
+)
 from quorum.ingestion.cache import get_cached, set_cached
 from quorum.ingestion.rate_limit import acquire
 
@@ -100,6 +106,39 @@ class ResilientIngestionOrchestrator:
                     source_type=source_type,
                     items=result.items,
                     fetched_at=result.fetched_at,
+                    attempts=attempt,
+                )
+            except NoMarketDataError as exc:
+                # The vendor answered; it just has nothing. Retrying cannot change
+                # that, and the caller needs to tell this apart from a transport
+                # fault — so carry both symbols and the vendor's own detail.
+                queried = f" (queried as {exc.canonical!r})" if exc.canonical != exc.symbol else ""
+                return SourceFetchOutcome(
+                    source_type=source_type,
+                    error=f"no data for {exc.symbol!r}{queried}"
+                    + (f": {exc.detail}" if exc.detail else ""),
+                    attempts=attempt,
+                )
+            except VendorNotConfiguredError as exc:
+                # Retrying a missing API key is pure latency.
+                logger.warning(
+                    "Ingestion source not configured",
+                    extra={"source": source_type, "ticker": ticker, "error": str(exc)},
+                )
+                return SourceFetchOutcome(
+                    source_type=source_type,
+                    error="vendor_not_configured",
+                    attempts=attempt,
+                )
+            except VendorRateLimitError as exc:
+                # A throttle must not burn every attempt on exponential sleeps.
+                logger.warning(
+                    "Ingestion source throttled",
+                    extra={"source": source_type, "ticker": ticker, "error": str(exc)},
+                )
+                return SourceFetchOutcome(
+                    source_type=source_type,
+                    error="vendor_rate_limited",
                     attempts=attempt,
                 )
             except Exception as exc:

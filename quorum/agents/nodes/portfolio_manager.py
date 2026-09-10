@@ -88,10 +88,13 @@ def portfolio_manager_node(state: AgentState) -> dict[str, Any]:
         for c in claims[:15]
     )
     scored_evidence = state.get("source_credibility") or []
-    credibility_summary = "\n".join(
-        f"- {row.get('source_type')} ({row.get('label', 'n/a')}): {row.get('credibility', 0):.2f}"
-        for row in scored_evidence[:8]
-    ) or "(not scored)"
+    credibility_summary = (
+        "\n".join(
+            f"- {row.get('source_type')} ({row.get('label', 'n/a')}): {row.get('credibility', 0):.2f}"
+            for row in scored_evidence[:8]
+        )
+        or "(not scored)"
+    )
 
     gateway = gateway_for_node("portfolio_manager")
     prompt = _PM_TEMPLATE.format(

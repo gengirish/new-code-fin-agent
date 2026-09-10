@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 from sqlalchemy import text
 
+from quorum.agents.llm_gateway import stub_mode_enabled
 from quorum.api.deps import SettingsDep
 from quorum.api.v1 import admin as admin_router
 from quorum.api.v1 import analysis as analysis_router
@@ -14,10 +15,9 @@ from quorum.api.v1 import journal as journal_router
 from quorum.api.v1 import keys as keys_router
 from quorum.api.v1 import reports as reports_router
 from quorum.api.v1 import watchlists as watchlists_router
-from quorum.agents.llm_gateway import stub_mode_enabled
-from quorum.ingestion.base import ingestion_stub_enabled
 from quorum.infra.db import get_engine
 from quorum.infra.redis_client import ping_redis
+from quorum.ingestion.base import ingestion_stub_enabled
 
 router = APIRouter()
 router.include_router(auth_router.router)

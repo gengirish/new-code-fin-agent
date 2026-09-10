@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import pytest
 from datetime import UTC, datetime
 
+import pytest
 from quorum.domain.credibility import aggregate_credibility, score_sources
 
 pytestmark = pytest.mark.unit

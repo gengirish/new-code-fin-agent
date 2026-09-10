@@ -37,9 +37,7 @@ class MarketDataRepository:
         if not rows:
             return 0
         params = [self._sec_filing_values(row) for row in rows]
-        stmt = insert(SecFiling.__table__).on_conflict_do_nothing(
-            index_elements=["accession_no"]
-        )
+        stmt = insert(SecFiling.__table__).on_conflict_do_nothing(index_elements=["accession_no"])
         result = await session.execute(stmt, params)
         await session.flush()
         return result.rowcount or len(params)
@@ -214,9 +212,7 @@ class MarketDataRepository:
             msg = f"Unsupported outcome horizon: {horizon}"
             raise ValueError(msg)
         end_date = decided_date + timedelta(days=days)
-        realized = await self.compute_return(
-            session, org_id, ticker_symbol, decided_date, end_date
-        )
+        realized = await self.compute_return(session, org_id, ticker_symbol, decided_date, end_date)
         return realized, decided_date, end_date
 
     def _price_series_from_dict(self, row: dict) -> PriceSeries:

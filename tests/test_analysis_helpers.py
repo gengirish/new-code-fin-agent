@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from quorum.config import Settings
 from quorum.services.analysis_helpers import apply_fast_demo_rounds, fast_demo_enabled
 

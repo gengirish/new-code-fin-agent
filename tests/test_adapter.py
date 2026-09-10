@@ -6,18 +6,15 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pandas as pd
 import pytest
-
 from quorum.ingestion.adapter import (
     MarketDataAdapter,
     df_to_ohlcv_records,
     format_technical_context,
     get_fundamentals_data,
     get_news_data,
-    get_sentiment_data,
-    get_technical_data,
-    simple_price_indicators,
 )
 from quorum.ingestion.base import SourceItem, SourceResult, utc_now
+from quorum.ingestion.indicators import price_indicators
 
 pytestmark = pytest.mark.unit
 
@@ -156,7 +153,8 @@ async def test_get_sentiment_data_keys_placeholder() -> None:
 async def test_get_technical_data_keys_with_mocks(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("QUORUM_INGESTION_STUB", "0")
 
-    idx = pd.date_range("2024-01-01", periods=60, freq="D")
+    # Bars must reach the as-of date, or the staleness guard discards them.
+    idx = pd.date_range(end="2024-06-04", periods=60, freq="D")
     closes = [100 + (i % 7) * 2 + (i // 7) for i in range(60)]
     hist = pd.DataFrame({"Close": closes}, index=idx)
 
@@ -177,12 +175,27 @@ async def test_get_technical_data_keys_with_mocks(monkeypatch: pytest.MonkeyPatc
 
 
 @pytest.mark.unit
-def test_simple_price_indicators_rsi_sma() -> None:
-    closes = pd.Series([100 + (i % 7) * 2 + (i // 7) for i in range(60)], dtype=float)
-    indicators = simple_price_indicators(closes)
+def test_price_indicators_keeps_back_compat_keys() -> None:
+    """`price_indicators` replaced `simple_price_indicators`; old keys must survive."""
+    idx = pd.date_range("2024-01-01", periods=60, freq="D")
+    closes = [100 + (i % 7) * 2 + (i // 7) for i in range(60)]
+    frame = pd.DataFrame(
+        {
+            "Open": closes,
+            "High": [c + 1 for c in closes],
+            "Low": [c - 1 for c in closes],
+            "Close": closes,
+            "Volume": [1_000_000] * 60,
+        },
+        index=idx,
+    )
+    indicators = price_indicators(frame)
     assert indicators["rsi_14"] is not None
     assert indicators["sma_20"] is not None
     assert indicators["sma_50"] is not None
+    # And the suite the old function could not produce.
+    assert indicators["macd"] is not None
+    assert indicators["atr"] is not None
 
 
 @pytest.mark.unit

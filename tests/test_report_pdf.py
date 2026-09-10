@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from quorum.services.report_pdf import html_to_pdf_bytes
 
 pytestmark = pytest.mark.unit

@@ -11,9 +11,12 @@ from urllib.parse import quote
 import httpx
 
 from quorum.ingestion.base import (
+    NoMarketDataError,
     Source,
     SourceItem,
     SourceResult,
+    VendorNotConfiguredError,
+    VendorRateLimitError,
     deterministic_seed,
     ingestion_stub_enabled,
     normalize_ticker,
@@ -87,7 +90,17 @@ class NewsSource(Source):
                 source_type=self.source_type,
                 stub=False,
             )
-        except (httpx.HTTPError, httpx.TimeoutException) as exc:
+        # Every provider in the chain came back empty. Same reaction as an empty
+        # normalization pass, so it reuses the "no_headlines" stub reason.
+        except NoMarketDataError as exc:
+            logger.warning("News returned no usable headlines for %s: %s", symbol, exc)
+            return self._stub_result(symbol, reason="no_headlines")
+        except (
+            httpx.HTTPError,
+            httpx.TimeoutException,
+            VendorRateLimitError,
+            VendorNotConfiguredError,
+        ) as exc:
             logger.warning("News fetch failed for %s, using stub: %s", symbol, exc)
             return self._stub_result(symbol, reason="network_unavailable")
         finally:
@@ -105,7 +118,7 @@ class NewsSource(Source):
             article
             for article in dedupe_articles(articles)
             if since_passes(article.get("published_at"), since)
-        ][: _MAX_ITEMS]
+        ][:_MAX_ITEMS]
 
         items: list[SourceItem] = []
         for index, article in enumerate(filtered):

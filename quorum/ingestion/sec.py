@@ -10,13 +10,15 @@ import httpx
 
 from quorum.infra.storage import StorageClient
 from quorum.ingestion.base import (
+    NoMarketDataError,
     Source,
-    SourceError,
     SourceItem,
     SourceResult,
+    VendorRateLimitError,
     deterministic_seed,
     ingestion_stub_enabled,
     normalize_ticker,
+    raise_for_throttle,
     utc_now,
 )
 from quorum.ingestion.rate_limit import acquire
@@ -39,6 +41,8 @@ _FILING_FORMS = frozenset({"10-K", "10-Q", "8-K"})
 _MAX_FILINGS = 5
 _MAX_PARAGRAPHS_PER_FILING = 2
 _MAX_TOTAL_ITEMS = 10
+# EDGAR answers excessive traffic with 403, not 429.
+_SEC_THROTTLE_STATUSES = frozenset({403, 429})
 
 
 class SECEdgarSource(Source):
@@ -76,10 +80,9 @@ class SECEdgarSource(Source):
             headers=self._headers(),
         )
         try:
-            cik = await self._resolve_cik(client, symbol)
+            cik = await self._resolve_cik(client, symbol, requested=ticker)
             if not cik:
-                msg = f"CIK not found for ticker {symbol}"
-                raise SourceError(msg)
+                raise NoMarketDataError(ticker, symbol, "SEC ticker.txt has no CIK for this symbol")
             submissions = await self._fetch_submissions(client, cik)
             items = await self._build_items_from_submissions(
                 client,
@@ -111,15 +114,27 @@ class SECEdgarSource(Source):
             "Host": host,
         }
 
-    async def _resolve_cik(self, client: httpx.AsyncClient, ticker: str) -> str | None:
+    async def _resolve_cik(
+        self,
+        client: httpx.AsyncClient,
+        ticker: str,
+        *,
+        requested: str | None = None,
+    ) -> str | None:
         if ticker in self._cik_cache:
             return self._cik_cache[ticker]
         if not await acquire("sec_edgar"):
-            logger.warning("SEC rate limit hit resolving CIK for %s", ticker)
-            return None
+            msg = f"Local SEC rate limiter exhausted resolving CIK for {ticker}"
+            raise VendorRateLimitError(msg)
         response = await client.get(
             _TICKER_CIK_URL,
             headers=self._headers(host="www.sec.gov"),
+        )
+        raise_for_throttle(
+            response,
+            vendor="SEC EDGAR ticker map",
+            symbol=ticker,
+            statuses=_SEC_THROTTLE_STATUSES,
         )
         response.raise_for_status()
         for line in response.text.strip().splitlines():
@@ -132,14 +147,19 @@ class SECEdgarSource(Source):
     async def _fetch_submissions(self, client: httpx.AsyncClient, cik: str) -> dict[str, Any]:
         if not await acquire("sec_edgar"):
             msg = "SEC rate limit exceeded fetching submissions"
-            raise SourceError(msg)
+            raise VendorRateLimitError(msg)
         url = f"{_SEC_DATA_BASE}/submissions/CIK{cik}.json"
         response = await client.get(url, headers=self._headers())
+        raise_for_throttle(
+            response,
+            vendor="SEC EDGAR submissions",
+            symbol=cik,
+            statuses=_SEC_THROTTLE_STATUSES,
+        )
         response.raise_for_status()
         payload = response.json()
         if not isinstance(payload, dict):
-            msg = f"Unexpected SEC submissions payload for CIK {cik}"
-            raise SourceError(msg)
+            raise NoMarketDataError(cik, cik, "unexpected SEC submissions payload")
         return payload
 
     async def _build_items_from_submissions(
@@ -271,9 +291,17 @@ class SECEdgarSource(Source):
         url = f"{_SEC_ARCHIVES_BASE}/{int(cik)}/{accession_slug}/{primary_doc}"
         try:
             response = await client.get(url, headers=self._headers(host="www.sec.gov"))
+            raise_for_throttle(
+                response,
+                vendor="SEC EDGAR archives",
+                symbol=accession_slug,
+                statuses=_SEC_THROTTLE_STATUSES,
+            )
             response.raise_for_status()
             return response.text
-        except httpx.HTTPError as exc:
+        # A single unreadable document degrades to filing metadata; only the
+        # whole-source failures above are worth propagating a typed error for.
+        except (httpx.HTTPError, VendorRateLimitError) as exc:
             logger.warning("SEC filing document fetch failed url=%s error=%s", url, exc)
             return None
 

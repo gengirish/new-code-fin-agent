@@ -5,7 +5,6 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from quorum.config import Settings
 from quorum.infra.email_client import EmailClient, EmailResult
 

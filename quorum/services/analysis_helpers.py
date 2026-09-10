@@ -9,7 +9,6 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from quorum.agents.llm_gateway import stub_mode_enabled
-from quorum.config import Settings, get_settings
 from quorum.agents.state import (
     AgentState,
     ClaimOutput,
@@ -17,6 +16,7 @@ from quorum.agents.state import (
     EvidenceItem,
     FinalDecision,
 )
+from quorum.config import Settings, get_settings
 from quorum.domain.models import AnalysisRun, Evidence
 
 _RESEARCHER_AGENTS = frozenset({"bull_researcher", "bear_researcher"})
@@ -192,6 +192,25 @@ def apply_fast_demo_rounds(config: dict, settings: Settings | None = None) -> di
     merged["max_debate_rounds"] = 1
     merged["max_risk_rounds"] = 1
     return merged
+
+
+def run_trade_date(run: AnalysisRun) -> date:
+    """The run's as-of trade date (defaults to today when unset/unparseable)."""
+    raw = str((run.config or {}).get("trade_date") or "")[:10]
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        return date.today()
+
+
+def run_lookback_as_of(run: AnalysisRun) -> date | None:
+    """As-of date to pass to point-in-time lookups, or None for a live run.
+
+    Only a run dated strictly before today needs filtering; a live run keeps
+    today's behaviour exactly.
+    """
+    trade_date = run_trade_date(run)
+    return trade_date if trade_date < date.today() else None
 
 
 def build_initial_state(

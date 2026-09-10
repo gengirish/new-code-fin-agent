@@ -10,12 +10,16 @@ from typing import Any
 import httpx
 
 from quorum.ingestion.base import (
+    NoMarketDataError,
     Source,
+    SourceError,
     SourceItem,
     SourceResult,
     deterministic_seed,
     ingestion_stub_enabled,
     normalize_ticker,
+    raise_for_throttle,
+    stub_reason_for,
     utc_now,
 )
 
@@ -89,12 +93,12 @@ async def _fetch_reddit_subreddit(
             _REDDIT_SEARCH_URL.format(sub=subreddit),
             params=params,
         )
-        if response.status_code == 429:
-            logger.warning("Reddit rate-limited (429) for r/%s · %s", subreddit, ticker)
-            return []
+        raise_for_throttle(response, vendor=f"Reddit r/{subreddit}", symbol=ticker)
         response.raise_for_status()
         payload = response.json()
-    except (httpx.HTTPError, httpx.TimeoutException, ValueError) as exc:
+    # A throttled or broken subreddit gets the same reaction as a broken one:
+    # contribute nothing and let the next subreddit run.
+    except (httpx.HTTPError, httpx.TimeoutException, ValueError, SourceError) as exc:
         logger.warning("Reddit fetch failed for r/%s · %s: %s", subreddit, ticker, exc)
         return []
 
@@ -153,17 +157,16 @@ async def fetch_stocktwits_messages(
     url = _STOCKTWITS_STREAM_URL.format(ticker=ticker.upper())
     try:
         response = await client.get(url)
-        if response.status_code == 429:
-            logger.warning("StockTwits rate-limited (429) for %s", ticker)
-            return []
+        raise_for_throttle(response, vendor="StockTwits", symbol=ticker)
         response.raise_for_status()
         data = response.json()
-    except (httpx.HTTPError, httpx.TimeoutException, ValueError) as exc:
+        messages = data.get("messages", []) if isinstance(data, dict) else []
+        if not isinstance(messages, list) or not messages:
+            raise NoMarketDataError(ticker, ticker.upper(), "empty StockTwits stream")
+    # StockTwits is one of two social vendors; its failure must not sink the
+    # other, so it degrades to no posts and Reddit still contributes.
+    except (httpx.HTTPError, httpx.TimeoutException, ValueError, SourceError) as exc:
         logger.warning("StockTwits fetch failed for %s: %s", ticker, exc)
-        return []
-
-    messages = data.get("messages", []) if isinstance(data, dict) else []
-    if not isinstance(messages, list):
         return []
 
     out: list[dict[str, Any]] = []
@@ -226,9 +229,9 @@ class SocialSource(Source):
                 source_type=self.source_type,
                 stub=False,
             )
-        except (httpx.HTTPError, httpx.TimeoutException) as exc:
+        except (httpx.HTTPError, httpx.TimeoutException, SourceError) as exc:
             logger.warning("Social fetch failed for %s, using stub: %s", symbol, exc)
-            return self._stub_result(symbol, reason="network_unavailable")
+            return self._stub_result(symbol, reason=stub_reason_for(exc))
         finally:
             if self._owns_client and self._client is None:
                 await client.aclose()

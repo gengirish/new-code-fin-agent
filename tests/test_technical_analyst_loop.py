@@ -6,7 +6,6 @@ import asyncio
 from unittest.mock import AsyncMock, patch
 
 import pytest
-
 from quorum.agents.nodes.analysts import technical_analyst_node
 from quorum.ingestion.adapter import get_technical_data_sync
 
@@ -48,9 +47,11 @@ async def test_technical_analyst_node_uses_async_adapter() -> None:
             "quorum.agents.nodes.analysts.get_technical_data",
             new=AsyncMock(return_value=technical_payload),
         ) as fetch_mock,
-        patch("quorum.agents.nodes.analysts.LLMGateway") as gateway_cls,
+        # The node resolves its gateway through `gateway_for_node`, not by
+        # constructing `LLMGateway` — patching the latter silently no-ops.
+        patch("quorum.agents.nodes.analysts.gateway_for_node") as gateway_for_node_mock,
     ):
-        gateway = gateway_cls.return_value
+        gateway = gateway_for_node_mock.return_value
         gateway.is_stub = True
         gateway.usage.cost_usd = 0.0
         gateway.structured.return_value = type(

@@ -93,12 +93,7 @@ class EmailClient:
     ) -> EmailResult:
         webhook_url = (self._settings.alert_webhook_url or "").strip()
         link = download_url or "(download via Quorum War Room)"
-        text = (
-            f"{subject}\n"
-            f"Requested for: {to_email}\n"
-            f"Attachment: {filename}\n"
-            f"Download: {link}"
-        )
+        text = f"{subject}\nRequested for: {to_email}\nAttachment: {filename}\nDownload: {link}"
         payload = {
             "text": text,
             "event": "report_delivery",

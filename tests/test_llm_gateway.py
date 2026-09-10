@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+import dataclasses
+import sys
+import types
+
 import pytest
 from quorum.agents.llm_gateway import (
     LLMGateway,
+    _build_chat_model,
     _is_model_unavailable_error,
     _is_truncated_output_error,
     _parse_failed_generation,
     _recover_oversized_claims,
     _schema_max_claims,
 )
+from quorum.agents.model_capabilities import get_capabilities
 from quorum.agents.schemas import RiskCommitteeOutput
 
 pytestmark = pytest.mark.unit
@@ -183,3 +189,59 @@ def test_truncation_on_every_route_reraises(monkeypatch: pytest.MonkeyPatch) -> 
 
     with pytest.raises(RuntimeError, match="EOF while parsing"):
         gateway._invoke_with_failover(always_truncated)
+
+
+def _anthropic_kwargs(monkeypatch: pytest.MonkeyPatch, model: str) -> dict[str, object]:
+    """Build an Anthropic chat model offline and capture the kwargs it was given."""
+    captured: dict[str, object] = {}
+
+    class FakeChatAnthropic:
+        def __init__(self, **kwargs: object) -> None:
+            captured.update(kwargs)
+
+    fake_module = types.ModuleType("langchain_anthropic")
+    fake_module.ChatAnthropic = FakeChatAnthropic  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "langchain_anthropic", fake_module)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+
+    built = _build_chat_model("anthropic", model, 0.1)
+    assert isinstance(built, FakeChatAnthropic)
+    return captured
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        "claude-sonnet-5",
+        "claude-opus-5",
+        "claude-sonnet-4-6",
+        # A dated snapshot must inherit the family quirk without a table edit.
+        "claude-sonnet-4-6-20260101",
+    ],
+)
+def test_temperature_omitted_for_claude_models_that_reject_it(
+    monkeypatch: pytest.MonkeyPatch, model: str
+) -> None:
+    """Regression: these ids 400 on `temperature`; the gateway must not send it."""
+    kwargs = _anthropic_kwargs(monkeypatch, model)
+    assert "temperature" not in kwargs
+    assert kwargs["model"] == model
+
+
+def test_temperature_sent_for_claude_models_that_accept_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    kwargs = _anthropic_kwargs(monkeypatch, "claude-haiku-4-5")
+    assert kwargs["temperature"] == 0.1
+
+
+def test_gateway_reads_the_capability_table(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The quirk lives in model_capabilities, not in a hardcoded set in the gateway."""
+    monkeypatch.setattr(
+        "quorum.agents.llm_gateway.get_capabilities",
+        lambda _model: dataclasses.replace(
+            get_capabilities("claude-haiku-4-5"), accepts_temperature=False
+        ),
+    )
+    kwargs = _anthropic_kwargs(monkeypatch, "claude-haiku-4-5")
+    assert "temperature" not in kwargs

@@ -31,6 +31,7 @@ from quorum.services.analysis_helpers import (
     extract_token_usage,
     extract_trust_payload,
     format_agent_step_transcript,
+    run_lookback_as_of,
 )
 from quorum.services.analysis_hitl import (
     HumanResumeInput,
@@ -151,6 +152,9 @@ class AnalysisService:
                     session,
                     org_id,
                     run.ticker_symbol,
+                    # A past-dated run must not learn from outcomes that had not
+                    # happened yet; None for a live run keeps today's behaviour.
+                    as_of=run_lookback_as_of(run),
                 )
                 initial_state = build_initial_state(
                     run, evidence_rows, lessons_context=lessons_context

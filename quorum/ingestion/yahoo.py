@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 
 from quorum.ingestion.base import (
+    NoMarketDataError,
     Source,
     SourceError,
     SourceItem,
@@ -16,6 +17,8 @@ from quorum.ingestion.base import (
     deterministic_seed,
     ingestion_stub_enabled,
     normalize_ticker,
+    raise_for_throttle,
+    stub_reason_for,
     utc_now,
 )
 
@@ -25,6 +28,8 @@ _YAHOO_QUOTE_URL = "https://query1.finance.yahoo.com/v7/finance/quote"
 _YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart"
 _USER_AGENT = "Mozilla/5.0 (compatible; Quorum/0.1; research ingestion)"
 _TIMEOUT_SECONDS = 15.0
+# Daily bars older than this are treated as no data rather than as a live quote.
+_MAX_BAR_AGE_DAYS = 10
 
 
 class YahooFinanceSource(Source):
@@ -52,17 +57,17 @@ class YahooFinanceSource(Source):
         )
         try:
             try:
-                quote = await self._fetch_quote(client, symbol)
+                quote = await self._fetch_quote(client, symbol, requested=ticker)
             except (httpx.HTTPError, httpx.TimeoutException, SourceError) as exc:
                 logger.info(
                     "Yahoo v7 quote unavailable for %s (%s), trying chart API",
                     symbol,
                     exc,
                 )
-                quote = await self._fetch_chart_quote(client, symbol)
+                quote = await self._fetch_chart_quote(client, symbol, requested=ticker)
             items = self._normalize_quote(symbol, quote)
             try:
-                bars = await self._fetch_chart_bars(client, symbol)
+                bars = await self._fetch_chart_bars(client, symbol, requested=ticker)
                 items.extend(self._normalize_ohlcv_bars(symbol, bars))
             except (httpx.HTTPError, httpx.TimeoutException, SourceError) as exc:
                 logger.debug("Yahoo OHLCV bars unavailable for %s: %s", symbol, exc)
@@ -72,44 +77,56 @@ class YahooFinanceSource(Source):
                 source_type=self.source_type,
                 stub=False,
             )
+        # Every typed vendor error below descends from SourceError, so this
+        # clause is unchanged in reach; only the recorded reason gets sharper.
         except (httpx.HTTPError, httpx.TimeoutException, SourceError) as exc:
             logger.warning("Yahoo fetch failed for %s, using stub: %s", symbol, exc)
-            return self._stub_result(symbol, reason="network_unavailable")
+            return self._stub_result(symbol, reason=stub_reason_for(exc))
         finally:
             if self._owns_client and self._client is None:
                 await client.aclose()
 
-    async def _fetch_quote(self, client: httpx.AsyncClient, ticker: str) -> dict[str, Any]:
+    async def _fetch_quote(
+        self,
+        client: httpx.AsyncClient,
+        ticker: str,
+        *,
+        requested: str | None = None,
+    ) -> dict[str, Any]:
         response = await client.get(_YAHOO_QUOTE_URL, params={"symbols": ticker})
+        raise_for_throttle(response, vendor="Yahoo quote", symbol=ticker)
         response.raise_for_status()
         payload = response.json()
         results = payload.get("quoteResponse", {}).get("result") or []
         if not results:
-            msg = f"No Yahoo quote data for {ticker}"
-            raise SourceError(msg)
+            raise NoMarketDataError(requested or ticker, ticker, "empty quoteResponse.result")
         quote = results[0]
         has_price = quote.get("regularMarketPrice") is not None
         has_prev = quote.get("regularMarketPreviousClose") is not None
         if not has_price and not has_prev:
-            msg = f"Incomplete Yahoo quote for {ticker}"
-            raise SourceError(msg)
+            raise NoMarketDataError(requested or ticker, ticker, "quote has no price fields")
         return quote
 
-    async def _fetch_chart_quote(self, client: httpx.AsyncClient, ticker: str) -> dict[str, Any]:
+    async def _fetch_chart_quote(
+        self,
+        client: httpx.AsyncClient,
+        ticker: str,
+        *,
+        requested: str | None = None,
+    ) -> dict[str, Any]:
         response = await client.get(
             f"{_YAHOO_CHART_URL}/{ticker}",
             params={"interval": "1d", "range": "1d"},
         )
+        raise_for_throttle(response, vendor="Yahoo chart", symbol=ticker)
         response.raise_for_status()
         results = response.json().get("chart", {}).get("result") or []
         if not results:
-            msg = f"No Yahoo chart data for {ticker}"
-            raise SourceError(msg)
+            raise NoMarketDataError(requested or ticker, ticker, "empty chart.result")
         meta = results[0].get("meta") or {}
         price = meta.get("regularMarketPrice") or meta.get("chartPreviousClose")
         if price is None:
-            msg = f"Incomplete Yahoo chart for {ticker}"
-            raise SourceError(msg)
+            raise NoMarketDataError(requested or ticker, ticker, "chart meta has no price")
         return {
             "regularMarketPrice": meta.get("regularMarketPrice"),
             "regularMarketPreviousClose": meta.get("chartPreviousClose")
@@ -182,16 +199,17 @@ class YahooFinanceSource(Source):
         ticker: str,
         *,
         range_: str = "3mo",
+        requested: str | None = None,
     ) -> list[dict[str, Any]]:
         response = await client.get(
             f"{_YAHOO_CHART_URL}/{ticker}",
             params={"interval": "1d", "range": range_},
         )
+        raise_for_throttle(response, vendor="Yahoo chart", symbol=ticker)
         response.raise_for_status()
         results = response.json().get("chart", {}).get("result") or []
         if not results:
-            msg = f"No Yahoo chart history for {ticker}"
-            raise SourceError(msg)
+            raise NoMarketDataError(requested or ticker, ticker, "empty chart history")
 
         result = results[0]
         timestamps = result.get("timestamp") or []
@@ -218,6 +236,18 @@ class YahooFinanceSource(Source):
                     "close": close,
                     "volume": volumes[index] if index < len(volumes) else None,
                 }
+            )
+        if not bars:
+            raise NoMarketDataError(requested or ticker, ticker, "no closes in chart history")
+        newest = bars[-1]["date"]
+        age_days = (utc_now().date() - newest).days
+        if age_days > _MAX_BAR_AGE_DAYS:
+            # Stale data is a different cause but the same caller reaction as
+            # empty data, so it shares NoMarketDataError and differs in detail.
+            raise NoMarketDataError(
+                requested or ticker,
+                ticker,
+                f"newest bar {newest.isoformat()} is {age_days} days old",
             )
         return bars
 
@@ -265,7 +295,7 @@ class YahooFinanceSource(Source):
             f"trailing P/E {pe}; market cap {market_cap:,}. "
             "Not live market data."
         )
-        stub_date = (utc_now().date() - timedelta(days=1))
+        stub_date = utc_now().date() - timedelta(days=1)
         ohlcv_item = SourceItem(
             source_ref=f"yahoo:ohlcv:{ticker}:{stub_date.isoformat()}",
             span=f"Yahoo Finance daily · {stub_date.isoformat()} · STUB",

@@ -83,9 +83,9 @@ class IngestionService:
                 result=result,
             )
             stats.setdefault("inserted", {})
-            stats["inserted"]["price_series"] = (
-                stats["inserted"].get("price_series", 0) + price_stats.get("inserted", 0)
-            )
+            stats["inserted"]["price_series"] = stats["inserted"].get(
+                "price_series", 0
+            ) + price_stats.get("inserted", 0)
             stats["price_history"] = price_stats
             status = self._resolve_status(result, stats)
             await self._run_repo.update_status(session, run.id, status=status, stats=stats)

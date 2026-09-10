@@ -9,6 +9,12 @@ from typing import Any
 
 import httpx
 
+from quorum.ingestion.base import (
+    NoMarketDataError,
+    VendorNotConfiguredError,
+    VendorRateLimitError,
+    raise_for_throttle,
+)
 from quorum.ingestion.news_helpers import (
     article_mentions_ticker,
     clean_text,
@@ -30,6 +36,32 @@ _RSS_FEEDS: tuple[tuple[str, str, bool], ...] = (
     ("ap_rss", _AP_BUSINESS_RSS, False),
 )
 
+# Documented NewsAPI/NewsData error codes, grouped by the reaction they warrant.
+_NEWS_THROTTLE_CODES = frozenset({"ratelimited", "toomanyrequests", "ratelimitexceeded"})
+_NEWS_AUTH_CODES = frozenset(
+    {
+        "apikeymissing",
+        "apikeyinvalid",
+        "apikeydisabled",
+        "apikeyexhausted",
+        "unauthorized",
+        "unsupportedparameter",
+    }
+)
+
+
+def _raise_for_news_payload(payload: dict[str, Any], *, provider: str) -> None:
+    """Translate a 200-OK error envelope into the typed vendor error."""
+    results = payload.get("results")
+    envelope = results if isinstance(results, dict) else {}
+    code = str(payload.get("code") or envelope.get("code") or "").lower()
+    message = str(payload.get("message") or envelope.get("message") or f"{provider} error")
+    if code in _NEWS_THROTTLE_CODES:
+        raise VendorRateLimitError(f"{provider} throttled: {message}")
+    if code in _NEWS_AUTH_CODES:
+        raise VendorNotConfiguredError(f"{provider} rejected the API key: {message}")
+    raise httpx.HTTPError(message)
+
 
 async def fetch_newsapi_articles(
     client: httpx.AsyncClient,
@@ -38,6 +70,8 @@ async def fetch_newsapi_articles(
     *,
     page_size: int = 10,
 ) -> list[dict[str, Any]]:
+    if not (api_key or "").strip():
+        raise VendorNotConfiguredError("NEWS_API_KEY is not configured")
     params: dict[str, str | int] = {
         "apiKey": api_key,
         "q": ticker,
@@ -46,11 +80,11 @@ async def fetch_newsapi_articles(
         "pageSize": page_size,
     }
     response = await client.get(_NEWSAPI_URL, params=params)
+    raise_for_throttle(response, vendor="NewsAPI", symbol=ticker)
     response.raise_for_status()
     payload = response.json()
     if payload.get("status") != "ok":
-        message = payload.get("message", "NewsAPI error")
-        raise httpx.HTTPError(message)
+        _raise_for_news_payload(payload, provider="NewsAPI")
 
     articles: list[dict[str, Any]] = []
     for raw in payload.get("articles", []):
@@ -81,6 +115,8 @@ async def fetch_newsdata_articles(
     *,
     page_size: int = 10,
 ) -> list[dict[str, Any]]:
+    if not (api_key or "").strip():
+        raise VendorNotConfiguredError("NEWSDATA_API_KEY is not configured")
     params: dict[str, str | int] = {
         "apikey": api_key,
         "q": ticker,
@@ -90,11 +126,11 @@ async def fetch_newsdata_articles(
         "size": min(page_size, 10),
     }
     response = await client.get(_NEWSDATA_URL, params=params)
+    raise_for_throttle(response, vendor="NewsData.io", symbol=ticker)
     response.raise_for_status()
     payload = response.json()
     if payload.get("status") != "success":
-        message = payload.get("message", "NewsData error")
-        raise httpx.HTTPError(message)
+        _raise_for_news_payload(payload, provider="NewsData.io")
 
     articles: list[dict[str, Any]] = []
     for raw in payload.get("results", []):
@@ -166,6 +202,7 @@ async def _fetch_rss_feed(
     if ticker and "finance.yahoo.com" in url:
         params = {"s": ticker, "region": "US", "lang": "en-US"}
     response = await client.get(url, params=params)
+    raise_for_throttle(response, vendor=f"{source_provider} feed", symbol=ticker)
     response.raise_for_status()
     return parse_rss_items(response.text, source_provider=source_provider)
 
@@ -187,7 +224,12 @@ async def fetch_rss_bundle(
             )
             batch = [a for a in batch if article_mentions_ticker(a, ticker)]
             collected.extend(batch)
-        except (httpx.HTTPError, httpx.TimeoutException, ET.ParseError) as exc:
+        except (
+            httpx.HTTPError,
+            httpx.TimeoutException,
+            ET.ParseError,
+            VendorRateLimitError,
+        ) as exc:
             logger.warning("RSS fetch failed for %s (%s): %s", provider, feed_url, exc)
             continue
 
@@ -216,7 +258,9 @@ async def fetch_with_fallback(
         providers.append(
             (
                 "newsdata",
-                lambda: fetch_newsdata_articles(client, ticker, newsdata_api_key, page_size=max_items),
+                lambda: fetch_newsdata_articles(
+                    client, ticker, newsdata_api_key, page_size=max_items
+                ),
             )
         )
     providers.append(("rss", lambda: fetch_rss_bundle(client, ticker, max_items=max_items)))
@@ -225,14 +269,19 @@ async def fetch_with_fallback(
         try:
             articles = await fetch_fn()
             filtered = [
-                article
-                for article in articles
-                if since_passes(article.get("published_at"), since)
+                article for article in articles if since_passes(article.get("published_at"), since)
             ]
             if filtered:
                 return dedupe_articles(filtered)[:max_items], provider_name
-        except (httpx.HTTPError, httpx.TimeoutException) as exc:
+        # Throttled and unconfigured vendors get the same reaction as a broken
+        # one: skip to the next provider in the chain.
+        except (
+            httpx.HTTPError,
+            httpx.TimeoutException,
+            VendorRateLimitError,
+            VendorNotConfiguredError,
+        ) as exc:
             logger.warning("News provider %s failed for %s: %s", provider_name, ticker, exc)
             continue
 
-    return [], None
+    raise NoMarketDataError(ticker, ticker, "no provider in the chain returned headlines")
