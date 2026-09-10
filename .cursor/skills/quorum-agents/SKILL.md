@@ -66,7 +66,3 @@ Store under `agents/prompts/v{semver}/`. Log prompt version on `analysis_runs`.
 | Structured output | `orchestration/agents/schemas.py`, `utils/structured.py` |
 | Stub mode | `DeterministicStubChatModel` in trading_agents_graph.py |
 | Memory/reflection | `orchestration/memory/`, `TradingAgents/graph/reflection.py` |
-
-## Integration spec
-
-Full multi-agent spec: `docs/reference/TRADINGAGENTS_INTEGRATION.md`

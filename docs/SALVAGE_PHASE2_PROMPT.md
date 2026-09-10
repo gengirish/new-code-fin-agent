@@ -380,5 +380,4 @@ Update the Status column as work progresses: ⬜ Not started · 🟡 In progress
 
 - [MASTER_PROMPT.md](../MASTER_PROMPT.md) — product spec and architecture
 - [REFERENCE_PROJECTS.md](./REFERENCE_PROJECTS.md) — salvage source inventory
-- [reference/TRADINGAGENTS_INTEGRATION.md](./reference/TRADINGAGENTS_INTEGRATION.md) — agent integration spec
 - [.cursor/skills/quorum-salvage/SKILL.md](../.cursor/skills/quorum-salvage/SKILL.md) — file-by-file port map

@@ -124,6 +124,5 @@ FinAgentEval thesis proposal, FinanceBench benchmark — use for Phase 7 eval ha
 
 1. `MASTER_PROMPT.md`
 2. `financial-data-ingestion` README + `orchestration/trading_agents_graph.py`
-3. `docs/reference/TRADINGAGENTS_INTEGRATION.md`
-4. `social-media-agency` backend structure
-5. FinAgentEval proposal (eval strategy)
+3. `social-media-agency` backend structure
+4. FinAgentEval proposal (eval strategy)

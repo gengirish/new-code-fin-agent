@@ -29,7 +29,6 @@ See `.cursor/rules/` — `quorum-core.mdc` always applies.
 - `MASTER_PROMPT.md` — product + architecture spec
 - `docs/REFERENCE_PROJECTS.md` — studied repos on disk
 - `docs/STACK.md` — technology choices
-- `docs/reference/TRADINGAGENTS_INTEGRATION.md` — multi-agent integration spec
 
 ## Personal skills (global, use alongside)
 

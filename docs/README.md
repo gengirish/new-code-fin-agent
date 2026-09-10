@@ -7,7 +7,7 @@
 | Layer | Audience | Purpose | Key paths |
 |-------|----------|---------|-----------|
 | **Product** | Founders, design partners, YC | Why Quorum, wedge, metrics, GTM | [`MASTER_PROMPT.md`](../MASTER_PROMPT.md), [`YC_GO_TO_MARKET.md`](YC_GO_TO_MARKET.md) |
-| **Architecture** | Engineers, agents | Modules, data model, agent graph, trust layer | [`ARCHITECTURE.md`](ARCHITECTURE.md), [`STACK.md`](STACK.md), [`reference/TRADINGAGENTS_INTEGRATION.md`](reference/TRADINGAGENTS_INTEGRATION.md) |
+| **Architecture** | Engineers, agents | Modules, data model, agent graph, trust layer | [`ARCHITECTURE.md`](ARCHITECTURE.md), [`STACK.md`](STACK.md) |
 | **Development** | Contributors | Build phases, salvage, skills, tests | [`../AGENTS.md`](../AGENTS.md), [`SALVAGE_PHASE2_PROMPT.md`](SALVAGE_PHASE2_PROMPT.md), [`.cursor/skills/`](../.cursor/skills/README.md) |
 | **Operations** | Deploy, on-call | Fly/Vercel/Neon, cron, env vars | [`DEPLOY.md`](DEPLOY.md) |
 | **Security & compliance** | Legal, enterprise buyers | Disclaimers, audit, data lifecycle | [`COMPLIANCE.md`](COMPLIANCE.md), [`AUTH.md`](AUTH.md) |
@@ -57,7 +57,5 @@ docs/
 ├── COMPLIANCE.md          ← disclaimers, audit, GDPR surface
 ├── REFERENCE_PROJECTS.md  ← local salvage sources
 ├── SALVAGE_PHASE2_PROMPT.md
-├── YC_GO_TO_MARKET.md
-└── reference/
-    └── TRADINGAGENTS_INTEGRATION.md
+└── YC_GO_TO_MARKET.md
 ```

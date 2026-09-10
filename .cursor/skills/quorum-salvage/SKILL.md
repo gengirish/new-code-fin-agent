@@ -57,5 +57,3 @@ description: Port domain logic from reference projects into Quorum layered archi
 3. Place in correct Quorum layer (domain/service/agent)
 4. Add typed claims + evidence refs
 5. Write test against golden fixture
-
-Full integration spec: `docs/reference/TRADINGAGENTS_INTEGRATION.md`
