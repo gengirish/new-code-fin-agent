@@ -5,10 +5,10 @@ from __future__ import annotations
 from uuid import UUID, uuid4
 
 import pytest
-from fastapi import HTTPException
 from httpx import AsyncClient
 from quorum.config import Settings
 from quorum.domain.enums import Role
+from quorum.domain.errors import AuthenticationError
 from quorum.domain.models import Membership, Organization, User
 from quorum.infra.db import set_org_context
 from quorum.repositories.user import UserRepository
@@ -124,17 +124,12 @@ async def test_production_rejects_dev_bypass_token(monkeypatch: pytest.MonkeyPat
     dev_token = make_dev_token(uuid4(), Role.ADMIN, "prod@test.quorum")
 
     def reject_jwt(_settings: Settings, _token: str) -> dict:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired token",
-        )
+        raise AuthenticationError("Invalid or expired token")
 
     monkeypatch.setattr(auth_service, "_verify_clerk_jwt", reject_jwt)
 
-    with pytest.raises(HTTPException) as exc_info:
+    with pytest.raises(AuthenticationError):
         await auth_service.authenticate_bearer(None, settings, dev_token)  # type: ignore[arg-type]
-
-    assert exc_info.value.status_code == 401
 
 
 def test_extract_org_claims_compact_clerk_session() -> None:

@@ -23,6 +23,12 @@ class OrganizationRepository:
         )
         return result.scalar_one_or_none()
 
+    async def list_active_ids(self, session: AsyncSession) -> list[UUID]:
+        result = await session.execute(
+            select(Organization.id).where(Organization.is_active.is_(True))
+        )
+        return list(result.scalars().all())
+
     async def create(
         self,
         session: AsyncSession,

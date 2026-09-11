@@ -80,6 +80,13 @@ class DecisionRepository:
         result = await session.execute(stmt)
         return list(result.scalars().all())
 
+    async def list_all_for_org(self, session: AsyncSession, org_id: UUID) -> list[Decision]:
+        """Every decision for the org, newest first, unpaginated (data export)."""
+        result = await session.execute(
+            select(Decision).where(Decision.org_id == org_id).order_by(Decision.decided_at.desc())
+        )
+        return list(result.scalars().all())
+
     async def count_for_org(
         self,
         session: AsyncSession,

@@ -6,13 +6,19 @@ from dataclasses import dataclass
 from uuid import UUID
 
 import jwt
-from fastapi import HTTPException, status
 from jwt import PyJWKClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.config import Settings
 from quorum.domain.auth import AuthContext
 from quorum.domain.enums import Role
+from quorum.domain.errors import (
+    AuthenticationError,
+    ConfigurationError,
+    PermissionDeniedError,
+    QuorumError,
+    ServiceUnavailableError,
+)
 from quorum.domain.models import Organization, User
 from quorum.infra.clerk_client import ClerkClient, get_clerk_client
 from quorum.infra.db import set_org_context
@@ -94,10 +100,10 @@ class AuthService:
             claims = self._verify_clerk_jwt(settings, token)
             return await self._context_from_clerk_claims(session, claims)
 
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication is not configured",
-        )
+        raise AuthenticationError("Authentication is not configured")
+
+    async def get_organization(self, session: AsyncSession, org_id: UUID) -> Organization | None:
+        return await self._org_repo.get_by_id(session, org_id)
 
     async def sync_clerk_org(
         self,
@@ -109,18 +115,12 @@ class AuthService:
         org_slug: str | None = None,
     ) -> AuthContext:
         if not settings.clerk_configured:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Clerk authentication is not configured",
-            )
+            raise ServiceUnavailableError("Clerk authentication is not configured")
 
         claims = self._verify_clerk_jwt(settings, token)
         org_claims = self._extract_org_claims(claims)
         if not org_claims.clerk_org_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Select an active Clerk organization before syncing",
-            )
+            raise PermissionDeniedError("Select an active Clerk organization before syncing")
 
         name = org_name or org_claims.name or f"Organization {org_claims.clerk_org_id[-8:]}"
         slug = org_slug or org_claims.slug or self._slugify(name, org_claims.clerk_org_id)
@@ -149,10 +149,7 @@ class AuthService:
             role = str(payload["role"])
             email = str(payload["email"])
         except (KeyError, ValueError, json.JSONDecodeError) as exc:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid dev auth token",
-            ) from exc
+            raise AuthenticationError("Invalid dev auth token") from exc
 
         await set_org_context(session, org_id)
 
@@ -197,10 +194,7 @@ class AuthService:
                 jwks_url = settings.clerk_jwt_issuer.rstrip("/") + "/.well-known/jwks.json"
 
             if not jwks_url:
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail="Clerk JWKS URL is not configured",
-                )
+                raise ConfigurationError("Clerk JWKS URL is not configured")
 
             if self._jwks_client is None or self._jwks_client.uri != jwks_url:
                 self._jwks_client = PyJWKClient(jwks_url, cache_keys=True, lifespan=3600)
@@ -213,21 +207,15 @@ class AuthService:
                 issuer=settings.clerk_jwt_issuer,
                 options={"verify_aud": False},
             )
-        except HTTPException:
+        except QuorumError:
             raise
         except Exception as exc:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid or expired token",
-            ) from exc
+            raise AuthenticationError("Invalid or expired token") from exc
 
     async def _context_from_clerk_claims(self, session: AsyncSession, claims: dict) -> AuthContext:
         org_claims = self._extract_org_claims(claims)
         if not org_claims.clerk_org_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Active organization required — select an org in Clerk",
-            )
+            raise PermissionDeniedError("Active organization required — select an org in Clerk")
 
         org = await self._get_or_create_clerk_org(session, org_claims)
 
@@ -278,10 +266,7 @@ class AuthService:
     ) -> AuthContext:
         clerk_sub = str(claims.get("sub", ""))
         if not clerk_sub:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Token missing subject claim",
-            )
+            raise AuthenticationError("Token missing subject claim")
 
         email = self._extract_email(claims)
         await set_org_context(session, org.id)

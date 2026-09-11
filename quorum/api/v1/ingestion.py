@@ -10,8 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from quorum.api.deps import CurrentOrg, DbSession, SettingsDep, require_role
 from quorum.domain.auth import OrgContext
 from quorum.domain.enums import Role
-from quorum.repositories.ingestion_run import IngestionRunRepository
 from quorum.services.evidence_service import EvidenceService
+from quorum.services.ingestion_service import IngestionService
 
 router = APIRouter(prefix="/ingestion", tags=["ingestion"])
 
@@ -81,8 +81,8 @@ class BatchEvidenceRequest(BaseModel):
     ids: list[UUID] = Field(default_factory=list, max_length=100)
 
 
-def _get_run_repo() -> IngestionRunRepository:
-    return IngestionRunRepository()
+def _get_ingestion_service() -> IngestionService:
+    return IngestionService()
 
 
 def _get_evidence_service() -> EvidenceService:
@@ -121,17 +121,14 @@ async def create_ingestion_run(
     db: DbSession,
     settings: SettingsDep,
 ) -> CreateIngestionRunResponse:
-    run_id = uuid4()
-    run_repo = _get_run_repo()
-    run = await run_repo.create(
+    service = _get_ingestion_service()
+    run = await service.create_pending_run(
         db,
-        org_id=org.org_id,
-        ticker_symbol=body.ticker,
-        sources=list(body.sources),
-        run_id=run_id,
+        org.org_id,
+        body.ticker,
+        list(body.sources),
+        run_id=uuid4(),
     )
-    run.status = "pending"
-    await db.flush()
 
     try:
         await enqueue_ingestion_job(
@@ -142,12 +139,7 @@ async def create_ingestion_run(
             sources=list(body.sources),
         )
     except Exception as exc:
-        await run_repo.update_status(
-            db,
-            run.id,
-            status="failed",
-            error_message=f"Failed to enqueue ingestion job: {exc}",
-        )
+        await service.mark_run_failed(db, run.id, f"Failed to enqueue ingestion job: {exc}")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Ingestion queue unavailable",
@@ -162,9 +154,8 @@ async def get_ingestion_run(
     org: CurrentOrg,
     db: DbSession,
 ) -> IngestionRunResponse:
-    run_repo = _get_run_repo()
-    run = await run_repo.get_by_id(db, run_id)
-    if run is None or run.org_id != org.org_id:
+    run = await _get_ingestion_service().get_run(db, org.org_id, run_id)
+    if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ingestion run not found")
     return IngestionRunResponse.model_validate(run)
 
@@ -175,9 +166,8 @@ async def list_ingestion_run_evidence(
     org: CurrentOrg,
     db: DbSession,
 ) -> list[EvidenceItemResponse]:
-    run_repo = _get_run_repo()
-    run = await run_repo.get_by_id(db, run_id)
-    if run is None or run.org_id != org.org_id:
+    run = await _get_ingestion_service().get_run(db, org.org_id, run_id)
+    if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ingestion run not found")
 
     evidence_service = _get_evidence_service()

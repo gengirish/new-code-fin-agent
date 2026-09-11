@@ -108,6 +108,83 @@ class IngestionService:
             await session.commit()
             raise
 
+    async def create_pending_run(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        ticker: str,
+        sources: list[str],
+        *,
+        run_id: UUID,
+    ) -> IngestionRun:
+        """Record a run the API has accepted but the worker has not picked up yet."""
+        run = await self._run_repo.create(
+            session, org_id=org_id, ticker_symbol=ticker, sources=sources, run_id=run_id
+        )
+        run.status = "pending"
+        await session.flush()
+        return run
+
+    async def get_run(
+        self, session: AsyncSession, org_id: UUID, run_id: UUID
+    ) -> IngestionRun | None:
+        run = await self._run_repo.get_by_id(session, run_id)
+        if run is None or run.org_id != org_id:
+            return None
+        return run
+
+    async def mark_run_failed(
+        self, session: AsyncSession, run_id: UUID, error_message: str
+    ) -> None:
+        await self._run_repo.update_status(
+            session, run_id, status="failed", error_message=error_message
+        )
+
+    async def run_queued_ingestion(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        ticker: str,
+        sources: list[str],
+        *,
+        run_id: UUID,
+    ) -> None:
+        """Worker entry: execute the run the API pre-created, or create it if absent."""
+        symbol = ticker.upper().strip()
+        existing = await self._run_repo.get_by_id(session, run_id)
+        if existing is None:
+            await self.ingest_ticker(session, org_id, symbol, sources, run_id=run_id)
+            return
+
+        existing.status = "running"
+        await session.commit()
+        try:
+            ticker_row = await self._ticker_repo.upsert(session, org_id=org_id, symbol=symbol)
+            # No transaction may stay open across the vendor fan-out; see ingest_ticker.
+            await session.commit()
+            result = await self._orchestrator.fetch_ticker(symbol, sources)
+            stats = await self._persist_result(
+                session,
+                org_id=org_id,
+                run_id=run_id,
+                ticker_id=ticker_row.id,
+                ticker_symbol=symbol,
+                result=result,
+            )
+            status = self._resolve_status(result, stats)
+            await self._run_repo.update_status(session, run_id, status=status, stats=stats)
+        except Exception as exc:
+            await session.rollback()
+            await set_org_context(session, org_id)
+            await self._run_repo.update_status(
+                session,
+                run_id,
+                status="failed",
+                error_message=str(exc),
+            )
+            await session.commit()
+            raise
+
     async def _persist_price_history(
         self,
         session: AsyncSession,

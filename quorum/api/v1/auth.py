@@ -6,12 +6,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from quorum.api.deps import AuthServiceDep, CurrentAuth, CurrentOrg, DbSession, SettingsDep
-from quorum.repositories.organization import OrganizationRepository
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 _bearer = HTTPBearer(auto_error=False)
 BearerCredentials = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]
-_org_repo = OrganizationRepository()
 
 
 class MeResponse(BaseModel):
@@ -40,8 +38,13 @@ class SyncResponse(BaseModel):
 
 
 @router.get("/me", response_model=MeResponse)
-async def get_me(auth: CurrentAuth, org: CurrentOrg, db: DbSession) -> MeResponse:
-    organization = await _org_repo.get_by_id(db, org.org_id)
+async def get_me(
+    auth: CurrentAuth,
+    org: CurrentOrg,
+    db: DbSession,
+    auth_service: AuthServiceDep,
+) -> MeResponse:
+    organization = await auth_service.get_organization(db, org.org_id)
     clerk_org_id: str | None = None
     org_name: str | None = None
     if organization is not None:
@@ -79,7 +82,7 @@ async def sync_clerk_org(
         org_name=body.org_name,
         org_slug=body.org_slug,
     )
-    organization = await _org_repo.get_by_id(db, ctx.org_id)
+    organization = await auth_service.get_organization(db, ctx.org_id)
     if organization is None:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

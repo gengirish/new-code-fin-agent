@@ -2,17 +2,47 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 
 from quorum.agents.graph_runtime import shutdown_analysis_graph_runtime
 from quorum.api.middleware import ComplianceDisclaimerMiddleware, ObservabilityMiddleware
 from quorum.api.v1.router import router as v1_router
 from quorum.config import get_settings
+from quorum.domain.errors import (
+    AuthenticationError,
+    ConfigurationError,
+    NotFoundError,
+    PermissionDeniedError,
+    QuorumError,
+    ServiceUnavailableError,
+)
 from quorum.infra.db import dispose_engine, get_engine
 from quorum.infra.production import validate_production_settings
 from quorum.infra.telemetry import init_telemetry, shutdown_telemetry
+
+# Domain error -> HTTP status. Subclasses inherit their nearest mapped ancestor's code.
+_ERROR_STATUS: dict[type[QuorumError], int] = {
+    AuthenticationError: status.HTTP_401_UNAUTHORIZED,
+    PermissionDeniedError: status.HTTP_403_FORBIDDEN,
+    NotFoundError: status.HTTP_404_NOT_FOUND,
+    ConfigurationError: status.HTTP_500_INTERNAL_SERVER_ERROR,
+    ServiceUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
+}
+
+
+async def quorum_error_handler(request: Request, exc: QuorumError) -> Response:
+    status_code = next(
+        (_ERROR_STATUS[cls] for cls in type(exc).__mro__ if cls in _ERROR_STATUS),
+        status.HTTP_500_INTERNAL_SERVER_ERROR,
+    )
+    # Delegate to FastAPI's HTTPException handler so the response (body shape,
+    # headers) is identical to what services produced when they raised HTTPException.
+    return await http_exception_handler(
+        request, HTTPException(status_code=status_code, detail=exc.detail)
+    )
 
 
 @asynccontextmanager
@@ -53,6 +83,8 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    app.add_exception_handler(QuorumError, quorum_error_handler)  # type: ignore[arg-type]
 
     app.include_router(v1_router, prefix="/api/v1")
 

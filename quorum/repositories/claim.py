@@ -20,6 +20,24 @@ class ClaimRepository:
         )
         return list(result.scalars().all())
 
+    async def evidence_ids_by_claim(
+        self,
+        session: AsyncSession,
+        claim_ids: list[UUID],
+    ) -> dict[UUID, list[UUID]]:
+        """Map each claim id to its linked evidence ids (empty list when unlinked)."""
+        if not claim_ids:
+            return {}
+        result = await session.execute(
+            select(ClaimEvidence.claim_id, ClaimEvidence.evidence_id).where(
+                ClaimEvidence.claim_id.in_(claim_ids)
+            )
+        )
+        mapping: dict[UUID, list[UUID]] = {claim_id: [] for claim_id in claim_ids}
+        for claim_id, evidence_id in result.all():
+            mapping[claim_id].append(evidence_id)
+        return mapping
+
     async def link_evidence(
         self,
         session: AsyncSession,

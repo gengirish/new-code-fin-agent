@@ -21,14 +21,16 @@ Long runs: API enqueues Arq job ──► worker ──► LangGraph (Postgres c
 ```
 
 **Rule:** No business logic in routers. No SQL in services. No HTTP in workers except health.
+Routers and workers call services only — never repositories. Services raise
+`domain/errors.py`, never `HTTPException`. Conventions: [`.cursor/rules/fastapi-backend.mdc`](../.cursor/rules/fastapi-backend.mdc).
 
 ## Backend modules
 
 ```
 quorum/
 ├── api/           # FastAPI routers + deps (auth, RLS context)
-├── services/      # analysis, ingestion, evidence, memory, report, billing
-├── domain/        # enums, models, credibility, contradictions, rating, benchmarks, risk (pure)
+├── services/      # analysis, ingestion, evidence, memory, report, billing, api_key, compliance
+├── domain/        # enums, models, errors, credibility, contradictions, rating, benchmarks, risk
 ├── repositories/  # one aggregate per repo
 ├── agents/        # LangGraph graph, nodes, prompts, state
 ├── ingestion/     # Source interface + yahoo, sec, news, social, adapter
@@ -36,6 +38,28 @@ quorum/
 ├── evals/         # CI harness + golden fixtures + backtest (decision_accuracy_5d)
 └── alembic/       # schema authority
 ```
+
+- **Errors:** `domain/errors.py` defines `QuorumError` and subclasses; the handler in `main.py`
+  maps them to 401/403/404/500/503 with the same `{"detail": ...}` body as `HTTPException`.
+- **API keys:** `services/api_key_service.py` owns issuance (raw key shown once), SHA-256
+  hashing, revocation, audit entries, and `verify(raw_key)`. `ApiKeyRepository` is storage only.
+
+### Layering status (2026-09-11)
+
+The `api → services → repositories` boundary is now enforced in the code: no raw SQLAlchemy
+in services, routers, or workers (except `/health`). Known remaining debt:
+
+- `domain/models.py` is the SQLAlchemy ORM, so "domain" is not persistence-free. Only the
+  credibility, contradictions, rating, benchmarks, and risk modules are pure.
+- Services still call `set_org_context` even though `get_current_org` / worker tasks already
+  set it. Some calls are load-bearing (billing webhooks and auth resolve the org mid-call),
+  and `tests/test_rls.py` can't catch regressions under a superuser DB role, so none were removed.
+- Services import concrete infra (storage, Clerk, Redis, Stripe, httpx) and
+  `agents/state.py` types directly. There are no ports except the ingestion `Source` ABC.
+- `analysis_service.py`, `ingestion_service.py`, `memory_service.py`, and `workers/tasks.py`
+  are over the ~400-line guideline.
+- The worker path for API-created ingestion runs (`IngestionService.run_queued_ingestion`)
+  skips the price-history step that `ingest_ticker` runs. This predates the refactor and is unconfirmed as intended.
 
 ## Agent graph (fixed topology)
 

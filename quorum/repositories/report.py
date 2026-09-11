@@ -42,3 +42,10 @@ class ReportRepository:
             .order_by(Report.created_at.desc())
         )
         return list(result.scalars().all())
+
+    async def list_for_org(self, session: AsyncSession, org_id: UUID) -> list[Report]:
+        """Every report for the org, newest first, unpaginated (data export)."""
+        result = await session.execute(
+            select(Report).where(Report.org_id == org_id).order_by(Report.created_at.desc())
+        )
+        return list(result.scalars().all())

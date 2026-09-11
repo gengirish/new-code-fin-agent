@@ -6,12 +6,10 @@ from uuid import UUID, uuid4
 
 from arq import create_pool
 from arq.connections import RedisSettings
-from sqlalchemy import select
 
 from quorum.agents.llm_gateway import stub_mode_enabled
 from quorum.agents.stream import publish_run_event
 from quorum.config import get_settings
-from quorum.domain.models import Organization
 from quorum.infra.db import get_session_factory, set_org_context
 from quorum.infra.email_client import get_email_client
 from quorum.infra.redis_client import get_redis
@@ -20,7 +18,6 @@ from quorum.ingestion.orchestrator import ResilientIngestionOrchestrator
 from quorum.ingestion.sec import SECEdgarSource
 from quorum.ingestion.social import SocialSource
 from quorum.ingestion.yahoo import YahooFinanceSource
-from quorum.repositories.ingestion_run import IngestionRunRepository
 from quorum.services.alert_service import AlertService
 from quorum.services.analysis_service import AnalysisService
 from quorum.services.auth_service import is_placeholder_email
@@ -68,55 +65,16 @@ async def ingest_ticker_task(
     symbol = ticker.upper().strip()
 
     service = IngestionService(orchestrator=_build_orchestrator())
-    run_repo = IngestionRunRepository()
 
     async with factory() as session:
         await set_org_context(session, org_uuid)
-        existing = await run_repo.get_by_id(session, run_uuid)
-
-        if existing is not None:
-            existing.status = "running"
-            await session.commit()
-            try:
-                ticker_row = await service._ticker_repo.upsert(
-                    session,
-                    org_id=org_uuid,
-                    symbol=symbol,
-                )
-                # No transaction may stay open across the vendor fan-out; see
-                # IngestionService.ingest_ticker.
-                await session.commit()
-                result = await service._orchestrator.fetch_ticker(symbol, source_list)
-                stats = await service._persist_result(
-                    session,
-                    org_id=org_uuid,
-                    run_id=run_uuid,
-                    ticker_id=ticker_row.id,
-                    ticker_symbol=symbol,
-                    result=result,
-                )
-                status = service._resolve_status(result, stats)
-                await run_repo.update_status(session, run_uuid, status=status, stats=stats)
-            except Exception as exc:
-                await session.rollback()
-                await set_org_context(session, org_uuid)
-                await run_repo.update_status(
-                    session,
-                    run_uuid,
-                    status="failed",
-                    error_message=str(exc),
-                )
-                await session.commit()
-                raise
-        else:
-            await service.ingest_ticker(
-                session,
-                org_uuid,
-                symbol,
-                source_list,
-                run_id=run_uuid,
-            )
-
+        await service.run_queued_ingestion(
+            session,
+            org_uuid,
+            symbol,
+            source_list,
+            run_id=run_uuid,
+        )
         await session.commit()
 
     logger.info(
@@ -194,13 +152,11 @@ async def watchlist_autopilot_task(ctx: dict) -> dict[str, int]:
     settings = get_settings()
     factory = get_session_factory(settings)
     watchlist_service = WatchlistService()
+    memory_service = MemoryService()
     enqueued = 0
 
     async with factory() as session:
-        result = await session.execute(
-            select(Organization.id).where(Organization.is_active.is_(True))
-        )
-        org_ids = list(result.scalars().all())
+        org_ids = await memory_service.list_active_org_ids(session)
 
     pool = await create_pool(RedisSettings.from_dsn(settings.redis_url))
     try:
@@ -269,14 +225,7 @@ async def _fail_run_after_cancel(
     try:
         async with factory() as session:
             await set_org_context(session, org_uuid)
-            run = await service.get_run(session, org_uuid, run_uuid)
-            if run is not None and run.status not in ("completed", "failed", "cancelled"):
-                await service._run_repo.update_status(
-                    session,
-                    run_uuid,
-                    status="failed",
-                    error_message=message,
-                )
+            await service.fail_run_if_active(session, org_uuid, run_uuid, message)
             await session.commit()
     except Exception:
         logger.exception("Could not mark cancelled run %s as failed", run_id)
@@ -337,14 +286,7 @@ async def run_analysis_task(
         except Exception as exc:
             await session.rollback()
             await set_org_context(session, org_uuid)
-            run = await service.get_run(session, org_uuid, run_uuid)
-            if run is not None and run.status not in ("completed", "failed", "cancelled"):
-                await service._run_repo.update_status(
-                    session,
-                    run_uuid,
-                    status="failed",
-                    error_message=str(exc),
-                )
+            await service.fail_run_if_active(session, org_uuid, run_uuid, str(exc))
             await session.commit()
             try:
                 redis_client = get_redis(settings)

@@ -39,8 +39,17 @@ async def create_run(
 ## Services
 
 - Accept domain types; return domain types or Pydantic schemas
-- Call repositories — never raw SQLAlchemy in services
+- Call repositories — never raw SQLAlchemy (`select`, `session.execute`, `session.get`) in services
 - Dispatch long work to Arq — return run id immediately
+- Never import `fastapi` — raise `quorum.domain.errors` instead (see Errors)
+
+## Entry points (routers, workers)
+
+- Routers **and** Arq tasks call services only — never a repository, never `select`.
+- Never reach into a service's private attributes (`service._run_repo`, `service._orchestrator`).
+  If an entry point needs it, add a public service method (e.g. `AnalysisService.fail_run_if_active`,
+  `IngestionService.run_queued_ingestion`).
+- The `/health` DB/Redis probe in `api/v1/router.py` is the one allowed infra call from a router.
 
 ## Config
 
@@ -48,4 +57,21 @@ Pydantic Settings from env. No default secrets. `.env.example` documents all var
 
 ## Errors
 
-Use domain exceptions → HTTP mapping in middleware. Never leak stack traces in prod.
+Services raise framework-free errors from `quorum/domain/errors.py`; one handler in
+`quorum/main.py` maps them to HTTP. Only `detail` reaches the client — keep it safe to show.
+
+| Error | Status |
+|-------|--------|
+| `AuthenticationError` | 401 |
+| `PermissionDeniedError` | 403 |
+| `NotFoundError` | 404 |
+| `ConfigurationError` | 500 |
+| `ServiceUnavailableError` | 503 |
+| any other `QuorumError` | 500 |
+
+- Subclasses inherit their nearest mapped ancestor's status. Add new classes there, and a
+  row to `_ERROR_STATUS` in `main.py` if they need a new status.
+- The handler delegates to FastAPI's `http_exception_handler`, so the body stays `{"detail": ...}`.
+- Routers may still raise `HTTPException` for purely HTTP concerns (missing bearer header,
+  queue unavailable). Existing router-level 404s are migrated opportunistically.
+- Never leak stack traces in prod.

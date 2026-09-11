@@ -4,25 +4,41 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.enums import AuditAction, AuditResourceType
-from quorum.domain.models import (
-    AnalysisRun,
-    Decision,
-    Membership,
-    Organization,
-    Report,
-    Watchlist,
-)
 from quorum.infra.db import set_org_context
+from quorum.repositories.analysis_run import AnalysisRunRepository
+from quorum.repositories.decision import DecisionRepository
+from quorum.repositories.membership import MembershipRepository
+from quorum.repositories.organization import OrganizationRepository
+from quorum.repositories.report import ReportRepository
+from quorum.repositories.watchlist import WatchlistRepository
 from quorum.services.audit_service import AuditService
+
+# Cap on analysis runs included in a single export.
+_EXPORT_RUN_LIMIT = 500
 
 
 class ComplianceService:
-    def __init__(self, *, audit_service: AuditService | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        audit_service: AuditService | None = None,
+        membership_repo: MembershipRepository | None = None,
+        run_repo: AnalysisRunRepository | None = None,
+        decision_repo: DecisionRepository | None = None,
+        watchlist_repo: WatchlistRepository | None = None,
+        report_repo: ReportRepository | None = None,
+        org_repo: OrganizationRepository | None = None,
+    ) -> None:
         self._audit_service = audit_service or AuditService()
+        self._membership_repo = membership_repo or MembershipRepository()
+        self._run_repo = run_repo or AnalysisRunRepository()
+        self._decision_repo = decision_repo or DecisionRepository()
+        self._watchlist_repo = watchlist_repo or WatchlistRepository()
+        self._report_repo = report_repo or ReportRepository()
+        self._org_repo = org_repo or OrganizationRepository()
 
     async def export_org_data(
         self,
@@ -32,7 +48,7 @@ class ComplianceService:
         actor_user_id: UUID | None,
     ) -> dict[str, object]:
         await set_org_context(session, org_id)
-        org = await session.get(Organization, org_id)
+        org = await self._org_repo.get_by_id(session, org_id)
         if org is None:
             return {"org_id": str(org_id), "found": False}
 
@@ -99,11 +115,8 @@ class ComplianceService:
             ),
         }
 
-    @staticmethod
-    async def _list_memberships(session: AsyncSession, org_id: UUID) -> list[dict[str, str]]:
-        result = await session.execute(
-            select(Membership).where(Membership.org_id == org_id).order_by(Membership.created_at)
-        )
+    async def _list_memberships(self, session: AsyncSession, org_id: UUID) -> list[dict[str, str]]:
+        rows = await self._membership_repo.list_org_members(session, org_id)
         return [
             {
                 "id": str(row.id),
@@ -111,17 +124,13 @@ class ComplianceService:
                 "role": row.role,
                 "created_at": row.created_at.isoformat(),
             }
-            for row in result.scalars().all()
+            for row in rows
         ]
 
-    @staticmethod
-    async def _list_analysis_runs(session: AsyncSession, org_id: UUID) -> list[dict[str, object]]:
-        result = await session.execute(
-            select(AnalysisRun)
-            .where(AnalysisRun.org_id == org_id)
-            .order_by(AnalysisRun.started_at.desc())
-            .limit(500)
-        )
+    async def _list_analysis_runs(
+        self, session: AsyncSession, org_id: UUID
+    ) -> list[dict[str, object]]:
+        rows = await self._run_repo.list_for_org(session, org_id, limit=_EXPORT_RUN_LIMIT)
         return [
             {
                 "id": str(row.id),
@@ -131,14 +140,11 @@ class ComplianceService:
                 "started_at": row.started_at.isoformat(),
                 "completed_at": row.completed_at.isoformat() if row.completed_at else None,
             }
-            for row in result.scalars().all()
+            for row in rows
         ]
 
-    @staticmethod
-    async def _list_decisions(session: AsyncSession, org_id: UUID) -> list[dict[str, object]]:
-        result = await session.execute(
-            select(Decision).where(Decision.org_id == org_id).order_by(Decision.decided_at.desc())
-        )
+    async def _list_decisions(self, session: AsyncSession, org_id: UUID) -> list[dict[str, object]]:
+        rows = await self._decision_repo.list_all_for_org(session, org_id)
         return [
             {
                 "id": str(row.id),
@@ -147,28 +153,22 @@ class ComplianceService:
                 "conviction": row.conviction,
                 "decided_at": row.decided_at.isoformat(),
             }
-            for row in result.scalars().all()
+            for row in rows
         ]
 
-    @staticmethod
-    async def _list_watchlists(session: AsyncSession, org_id: UUID) -> list[dict[str, str]]:
-        result = await session.execute(
-            select(Watchlist).where(Watchlist.org_id == org_id).order_by(Watchlist.created_at)
-        )
+    async def _list_watchlists(self, session: AsyncSession, org_id: UUID) -> list[dict[str, str]]:
+        rows = await self._watchlist_repo.list_all_for_org(session, org_id)
         return [
             {
                 "id": str(row.id),
                 "name": row.name,
                 "created_at": row.created_at.isoformat(),
             }
-            for row in result.scalars().all()
+            for row in rows
         ]
 
-    @staticmethod
-    async def _list_reports(session: AsyncSession, org_id: UUID) -> list[dict[str, str]]:
-        result = await session.execute(
-            select(Report).where(Report.org_id == org_id).order_by(Report.created_at.desc())
-        )
+    async def _list_reports(self, session: AsyncSession, org_id: UUID) -> list[dict[str, str]]:
+        rows = await self._report_repo.list_for_org(session, org_id)
         return [
             {
                 "id": str(row.id),
@@ -176,5 +176,5 @@ class ComplianceService:
                 "format": row.format,
                 "created_at": row.created_at.isoformat(),
             }
-            for row in result.scalars().all()
+            for row in rows
         ]

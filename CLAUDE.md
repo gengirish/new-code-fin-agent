@@ -58,6 +58,7 @@ agents/ + workers/  run the LangGraph analysis — never in the HTTP request pat
 ```
 
 - **No business logic in routers**; **no raw SQLAlchemy in services** (go through a repository — one per aggregate). Routers get `db`, `get_current_org`, and RBAC guards from `api/deps.py`.
+- **Routers and workers call services only** — never repositories or a service's private `_repo` attributes. **Services never import `fastapi`**: they raise `quorum/domain/errors.py` exceptions, mapped to HTTP status in `main.py`. Remaining layering debt is listed in `docs/ARCHITECTURE.md` → "Layering status".
 - Long work is dispatched to Arq (`workers/tasks.py`); the router returns a run id immediately.
 
 ### The analysis graph (`quorum/agents/graph.py`)

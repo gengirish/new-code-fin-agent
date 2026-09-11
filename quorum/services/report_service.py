@@ -8,11 +8,10 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.enums import AuditAction, AuditResourceType
-from quorum.domain.models import AnalysisRun, Claim, ClaimEvidence, Evidence, Report
+from quorum.domain.models import AnalysisRun, Claim, Evidence, Report
 from quorum.infra.db import set_org_context
 from quorum.infra.storage import DISCLAIMER_WATERMARK, StorageClient, get_storage_client
 from quorum.repositories.analysis_run import AnalysisRunRepository
@@ -261,17 +260,12 @@ class ReportService:
         if not claims:
             return []
 
-        claim_ids = [c.id for c in claims]
-        result = await session.execute(
-            select(ClaimEvidence.claim_id, ClaimEvidence.evidence_id).where(
-                ClaimEvidence.claim_id.in_(claim_ids)
-            )
+        evidence_ids_by_claim = await self._claim_repo.evidence_ids_by_claim(
+            session, [c.id for c in claims]
         )
-        evidence_ids_by_claim: dict[UUID, list[UUID]] = {cid: [] for cid in claim_ids}
-        all_evidence_ids: set[UUID] = set()
-        for claim_id, evidence_id in result.all():
-            evidence_ids_by_claim[claim_id].append(evidence_id)
-            all_evidence_ids.add(evidence_id)
+        all_evidence_ids: set[UUID] = {
+            eid for eids in evidence_ids_by_claim.values() for eid in eids
+        }
 
         evidence_by_id: dict[UUID, Evidence] = {}
         for evidence_id in all_evidence_ids:

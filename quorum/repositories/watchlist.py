@@ -41,6 +41,13 @@ class WatchlistRepository:
         )
         return list(result.scalars().all())
 
+    async def list_all_for_org(self, session: AsyncSession, org_id: UUID) -> list[Watchlist]:
+        """Every watchlist for the org, oldest first, unpaginated (data export)."""
+        result = await session.execute(
+            select(Watchlist).where(Watchlist.org_id == org_id).order_by(Watchlist.created_at)
+        )
+        return list(result.scalars().all())
+
     async def list_distinct_org_ids(self, session: AsyncSession) -> list[UUID]:
         result = await session.execute(select(Watchlist.org_id).distinct())
         return list(result.scalars().all())

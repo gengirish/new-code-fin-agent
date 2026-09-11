@@ -7,13 +7,10 @@ from arq.connections import RedisSettings
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.api.deps import CurrentOrg, DbSession, SettingsDep, require_role
 from quorum.domain.auth import OrgContext
 from quorum.domain.enums import Role
-from quorum.domain.models import ClaimEvidence
 from quorum.infra.redis_client import get_redis
 from quorum.infra.run_stream import run_stream as sse_run_stream
 from quorum.services.analysis_helpers import trust_from_run_config
@@ -149,23 +146,6 @@ async def enqueue_analysis_job(
         await pool.aclose()
 
 
-async def _evidence_ids_by_claim(
-    session: AsyncSession,
-    claim_ids: list[UUID],
-) -> dict[UUID, list[UUID]]:
-    if not claim_ids:
-        return {}
-    result = await session.execute(
-        select(ClaimEvidence.claim_id, ClaimEvidence.evidence_id).where(
-            ClaimEvidence.claim_id.in_(claim_ids)
-        )
-    )
-    mapping: dict[UUID, list[UUID]] = {claim_id: [] for claim_id in claim_ids}
-    for claim_id, evidence_id in result.all():
-        mapping[claim_id].append(evidence_id)
-    return mapping
-
-
 @router.post(
     "/runs",
     response_model=CreateAnalysisRunResponse,
@@ -243,7 +223,7 @@ async def list_analysis_run_claims(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis run not found")
 
     claims = await service.list_claims(db, org.org_id, run_id)
-    evidence_map = await _evidence_ids_by_claim(db, [claim.id for claim in claims])
+    evidence_map = await service.evidence_ids_by_claim(db, [claim.id for claim in claims])
     return [
         ClaimResponse(
             id=claim.id,

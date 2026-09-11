@@ -253,6 +253,23 @@ class AnalysisService:
             return None
         return run
 
+    async def fail_run_if_active(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        run_id: UUID,
+        error_message: str,
+    ) -> None:
+        """Mark the run failed unless it already reached a terminal status."""
+        run = await self.get_run(session, org_id, run_id)
+        if run is not None and run.status not in ("completed", "failed", "cancelled"):
+            await self._run_repo.update_status(
+                session,
+                run_id,
+                status="failed",
+                error_message=error_message,
+            )
+
     async def list_runs(
         self,
         session: AsyncSession,
@@ -366,6 +383,13 @@ class AnalysisService:
         if run is None or run.org_id != org_id:
             return []
         return await self._claim_repo.list_by_run(session, run_id)
+
+    async def evidence_ids_by_claim(
+        self,
+        session: AsyncSession,
+        claim_ids: list[UUID],
+    ) -> dict[UUID, list[UUID]]:
+        return await self._claim_repo.evidence_ids_by_claim(session, claim_ids)
 
     async def get_interrupt_state(
         self,

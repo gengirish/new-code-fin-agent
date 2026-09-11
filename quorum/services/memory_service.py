@@ -11,17 +11,17 @@ from uuid import UUID
 
 from arq import create_pool
 from arq.connections import RedisSettings
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.agents.state import FinalDecision
 from quorum.config import Settings, get_settings
 from quorum.domain.benchmarks import benchmark_for
-from quorum.domain.models import Decision, Organization
+from quorum.domain.models import Decision
 from quorum.infra.db import get_session_factory, set_org_context
 from quorum.repositories.decision import DecisionRepository
 from quorum.repositories.lesson import LessonRepository
 from quorum.repositories.market_data import MarketDataRepository
+from quorum.repositories.organization import OrganizationRepository
 from quorum.repositories.outcome import OutcomeRepository
 from quorum.services.embedding_service import EMBEDDING_DIM, embed_text
 
@@ -45,12 +45,14 @@ class MemoryService:
         outcome_repo: OutcomeRepository | None = None,
         lesson_repo: LessonRepository | None = None,
         market_repo: MarketDataRepository | None = None,
+        org_repo: OrganizationRepository | None = None,
         settings: Settings | None = None,
     ) -> None:
         self._decision_repo = decision_repo or DecisionRepository()
         self._outcome_repo = outcome_repo or OutcomeRepository()
         self._lesson_repo = lesson_repo or LessonRepository()
         self._market_repo = market_repo or MarketDataRepository()
+        self._org_repo = org_repo or OrganizationRepository()
         self._settings = settings
 
     async def create_decision_from_run(
@@ -194,6 +196,10 @@ class MemoryService:
                     break
         return due
 
+    async def list_active_org_ids(self, session: AsyncSession) -> list[UUID]:
+        """Ids of every active org — the fan-out set for the nightly/daily cron jobs."""
+        return await self._org_repo.list_active_ids(session)
+
     async def enqueue_due_outcome_measurements(
         self,
         *,
@@ -205,10 +211,7 @@ class MemoryService:
         factory = get_session_factory(settings)
 
         async with factory() as session:
-            result = await session.execute(
-                select(Organization.id).where(Organization.is_active.is_(True))
-            )
-            org_ids = list(result.scalars().all())
+            org_ids = await self.list_active_org_ids(session)
 
         enqueued = 0
         pool = await create_pool(RedisSettings.from_dsn(url))
