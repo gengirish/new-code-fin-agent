@@ -64,6 +64,9 @@ class IngestionService:
             sources=sources,
             run_id=run_id or uuid4(),
         )
+        # Durable before any vendor call: no transaction may stay open across the
+        # network, and the failure path below needs this row to still exist.
+        await session.commit()
 
         try:
             ticker_row = await self._ticker_repo.upsert(session, org_id=org_id, symbol=symbol)
@@ -73,6 +76,8 @@ class IngestionService:
                 ticker_id=ticker_row.id,
                 ticker_symbol=symbol,
             )
+            # The vendor fan-out is the slowest phase (retries + backoff).
+            await session.commit()
             result = await self._orchestrator.fetch_ticker(symbol, sources)
             stats = await self._persist_result(
                 session,
@@ -136,14 +141,21 @@ class IngestionService:
             )
             return {"source": "skipped", "inserted": 0, "rows": 0, "reason": "yfinance_unavailable"}
 
-        rows = await _fetch_yfinance_ohlcv(org_id, ticker_id, ticker_symbol)
-        benchmark_rows: list[dict] = []
+        benchmark_ticker_id: UUID | None = None
         if ticker_symbol != _BENCHMARK_SYMBOL:
             benchmark_ticker = await self._ticker_repo.upsert(
                 session, org_id=org_id, symbol=_BENCHMARK_SYMBOL
             )
+            benchmark_ticker_id = benchmark_ticker.id
+        # Resolve the rows we write to first, then release the transaction: the two
+        # fetches below are network calls (see ingest_ticker).
+        await session.commit()
+
+        rows = await _fetch_yfinance_ohlcv(org_id, ticker_id, ticker_symbol)
+        benchmark_rows: list[dict] = []
+        if benchmark_ticker_id is not None:
             benchmark_rows = await _fetch_yfinance_ohlcv(
-                org_id, benchmark_ticker.id, _BENCHMARK_SYMBOL
+                org_id, benchmark_ticker_id, _BENCHMARK_SYMBOL
             )
         inserted = await self._market_repo.upsert_price_series(session, rows + benchmark_rows)
         logger.info(

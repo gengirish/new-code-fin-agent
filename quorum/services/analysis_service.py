@@ -135,7 +135,9 @@ class AnalysisService:
             raise ValueError(msg)
 
         await self._run_repo.update_status(session, run_id, status="running")
-        await session.flush()
+        # Commit, don't flush: under NullPool a transaction held across the graph's
+        # LLM calls sits idle long enough for the server to drop its connection.
+        await session.commit()
 
         redis_client = self._get_redis()
         step_order = 0
@@ -160,6 +162,8 @@ class AnalysisService:
                     run, evidence_rows, lessons_context=lessons_context
                 )
                 graph_config = {"configurable": {"thread_id": str(run_id)}}
+                # Node 1 is an LLM call; nothing may stay open across it.
+                await session.commit()
 
                 final_values = await self._stream_graph(
                     session=session,
@@ -207,12 +211,20 @@ class AnalysisService:
                 )
         except Exception as exc:
             logger.exception("execute_run failed run_id=%s", run_id)
-            await self._run_repo.update_status(
-                session,
-                run_id,
-                status="failed",
-                error_message=str(exc),
-            )
+            # The failure may be the connection itself. Roll back so the status write
+            # gets a fresh transaction (org context is re-applied on begin), and never
+            # let a second DB error replace the one that actually failed the run.
+            try:
+                await session.rollback()
+                await self._run_repo.update_status(
+                    session,
+                    run_id,
+                    status="failed",
+                    error_message=str(exc),
+                )
+                await session.commit()
+            except Exception:
+                logger.exception("Could not mark run %s failed; the worker handler will", run_id)
             if redis_client is not None:
                 await publish_run_event(
                     redis_client,
@@ -393,7 +405,8 @@ class AnalysisService:
 
         redis_client = self._get_redis()
         await self._run_repo.update_status(session, run_id, status="running")
-        await session.flush()
+        # The PM node below is the longest LLM call in the graph; see execute_run.
+        await session.commit()
 
         resume_input = HumanResumeInput(
             action=action,
@@ -471,6 +484,9 @@ class AnalysisService:
                         step_order=step_order,
                         update=update,
                     )
+                    # Durable before the next node's LLM call — and before the SSE
+                    # event, so a client that reacts to it can read the rows.
+                    await session.commit()
                     values.update(update)
                     if redis_client is not None:
                         await publish_run_event(

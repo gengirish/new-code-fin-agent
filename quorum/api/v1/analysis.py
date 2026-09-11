@@ -282,6 +282,12 @@ async def stream_analysis_run(
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis run not found")
 
+    # The stream reads only Redis and can last for minutes. End the request's
+    # transaction now: otherwise its connection sits idle-in-transaction for the
+    # whole stream (pinning Neon compute), and get_db's teardown commit fails on a
+    # connection the server has since dropped.
+    await db.commit()
+
     return StreamingResponse(
         sse_run_stream(get_redis(settings), str(run_id)),
         media_type="text/event-stream",

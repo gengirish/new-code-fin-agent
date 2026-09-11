@@ -76,13 +76,16 @@ async def ingest_ticker_task(
 
         if existing is not None:
             existing.status = "running"
-            await session.flush()
+            await session.commit()
             try:
                 ticker_row = await service._ticker_repo.upsert(
                     session,
                     org_id=org_uuid,
                     symbol=symbol,
                 )
+                # No transaction may stay open across the vendor fan-out; see
+                # IngestionService.ingest_ticker.
+                await session.commit()
                 result = await service._orchestrator.fetch_ticker(symbol, source_list)
                 stats = await service._persist_result(
                     session,
