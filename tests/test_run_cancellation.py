@@ -54,6 +54,9 @@ class _FakeAnalysisService:
     async def get_run(self, _session: object, _org: object, _run: object) -> object:
         return SimpleNamespace(status="pending")
 
+    # The real method, so the terminal-status check under test is production's own.
+    fail_run_if_active = tasks.AnalysisService.fail_run_if_active
+
 
 @pytest.fixture
 def cancel_env(monkeypatch: pytest.MonkeyPatch) -> dict:
