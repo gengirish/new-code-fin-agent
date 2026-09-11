@@ -61,7 +61,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           if [ -f pyproject.toml ] && grep -qE '^\[project\.optional-dependencies\]' pyproject.toml && grep -qE '^dev\s*=' pyproject.toml; then
-            pip install -e ".[dev]"
+            # observability matches the production image; without it, a dependency
+            # the Langfuse integration needs can be missing in prod and green here.
+            pip install -e ".[dev,observability]"
           else
             pip install pytest pytest-asyncio httpx ruff
             if [ -f pyproject.toml ]; then
@@ -122,7 +124,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -e ".[dev,observability]"
 
       - name: Run migrations
         run: alembic upgrade head

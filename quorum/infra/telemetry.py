@@ -102,11 +102,20 @@ def init_telemetry(settings: Settings) -> None:
 def _init_langfuse(settings: Settings) -> Any:
     try:
         from langfuse import Langfuse, LangfuseOtelSpanAttributes
+
+        # Imported here, not only per run: the LangChain integration has its own
+        # dependency (`langchain`), and a missing one must switch tracing off once at
+        # startup — not raise inside every run, as it did in production.
+        from langfuse.langchain import CallbackHandler  # noqa: F401
         from opentelemetry.sdk.resources import Resource
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.sampling import TraceIdRatioBased
     except ImportError:
-        logger.warning("LANGFUSE_* keys set but langfuse is not installed — tracing off")
+        logger.warning(
+            "LANGFUSE_* keys set but langfuse or its LangChain integration is not "
+            "installed — tracing off",
+            exc_info=True,
+        )
         return None
 
     environment = settings.app_env.strip().lower()

@@ -42,6 +42,9 @@ dev = [
 ]
 observability = [
     "langfuse>=4.15,<5",
+    # langfuse.langchain imports `langchain` itself to pick its code path (v1 then uses
+    # only langchain-core). Without it, every run's trace setup fails in production.
+    "langchain>=1,<2",
     "sentry-sdk>=2.0.0",
     "opentelemetry-api>=1.28.0",
     "opentelemetry-sdk>=1.28.0",

@@ -7,6 +7,7 @@ exporter, so the assertions are about the spans the SDK would actually ship.
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Iterator
 from typing import Any, TypedDict
 from uuid import uuid4
@@ -174,3 +175,25 @@ def test_init_keeps_langfuse_off_the_global_tracer_provider(
         assert trace.get_tracer_provider() is global_provider
     finally:
         telemetry.shutdown_telemetry()
+
+
+def test_langchain_integration_is_importable() -> None:
+    # Guards the declared dependencies, not the code: production shipped without
+    # `langchain` and every run's trace setup raised. This only catches that in a
+    # clean environment built from pyproject — CI installs the observability extra.
+    from langfuse.langchain import CallbackHandler
+
+    assert CallbackHandler is not None
+
+
+def test_init_turns_tracing_off_when_the_langchain_integration_is_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(sys.modules, "langfuse.langchain", None)  # import now fails
+    settings = Settings(
+        langfuse_public_key=f"pk-lf-test-{uuid4().hex[:8]}",
+        langfuse_secret_key="sk-lf-test",
+        langfuse_base_url=_UNREACHABLE,
+    )
+
+    assert telemetry._init_langfuse(settings) is None
