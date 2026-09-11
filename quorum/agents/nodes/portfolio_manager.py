@@ -90,7 +90,8 @@ def portfolio_manager_node(state: AgentState) -> dict[str, Any]:
     scored_evidence = state.get("source_credibility") or []
     credibility_summary = (
         "\n".join(
-            f"- {row.get('source_type')} ({row.get('label', 'n/a')}): {row.get('credibility', 0):.2f}"
+            f"- {row.get('source_type')} ({row.get('label', 'n/a')}): "
+            f"{row.get('credibility', 0):.2f}"
             for row in scored_evidence[:8]
         )
         or "(not scored)"

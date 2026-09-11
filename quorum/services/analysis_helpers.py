@@ -87,20 +87,18 @@ def format_agent_step_transcript(agent_name: str, output: dict[str, Any] | None)
     if not output or not isinstance(output, dict):
         return None
 
-    if summary_key := _ANALYST_SUMMARY_KEYS.get(agent_name):
-        if text := _coerce_text(output.get(summary_key)):
-            return text
+    if (summary_key := _ANALYST_SUMMARY_KEYS.get(agent_name)) and (
+        text := _coerce_text(output.get(summary_key))
+    ):
+        return text
 
-    if agent_name == "bull_researcher":
-        if text := _coerce_text(output.get("bull_thesis")):
-            return text
-    if agent_name == "bear_researcher":
-        if text := _coerce_text(output.get("bear_thesis")):
-            return text
+    if agent_name == "bull_researcher" and (text := _coerce_text(output.get("bull_thesis"))):
+        return text
+    if agent_name == "bear_researcher" and (text := _coerce_text(output.get("bear_thesis"))):
+        return text
 
-    if agent_name in _RISK_AGENTS:
-        if text := _coerce_text(output.get("risk_assessment")):
-            return text
+    if agent_name in _RISK_AGENTS and (text := _coerce_text(output.get("risk_assessment"))):
+        return text
 
     if agent_name == "trader":
         draft = output.get("draft_decision")
