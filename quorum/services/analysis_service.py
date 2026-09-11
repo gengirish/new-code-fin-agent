@@ -18,7 +18,7 @@ from quorum.domain.enums import AuditAction, AuditResourceType
 from quorum.domain.models import AnalysisRun, Claim
 from quorum.infra.db import set_org_context
 from quorum.infra.redis_client import get_redis
-from quorum.infra.telemetry import log_run_cost, trace_analysis_run
+from quorum.infra.telemetry import log_run_cost, record_run_output, trace_analysis_run
 from quorum.repositories.agent_step import AgentStepRepository
 from quorum.repositories.analysis_run import AnalysisRunRepository
 from quorum.repositories.claim import ClaimRepository
@@ -194,6 +194,13 @@ class AnalysisService:
                         session,
                         run_id,
                         status="awaiting_review",
+                    )
+                    record_run_output(
+                        run_id,
+                        {
+                            "status": "awaiting_review",
+                            "confidence_band": final_values.get("confidence_band"),
+                        },
                     )
                     if redis_client is not None:
                         await publish_run_event(
@@ -578,6 +585,7 @@ class AnalysisService:
             mode="stub" if final_values.get("stub_mode") else run.mode,
         )
         final_decision = final_values.get("final_decision")
+        rating = _decision_rating(final_decision) if final_decision is not None else None
         decision_id: UUID | None = None
         if final_decision is not None:
             decision_id = await self._memory_service.create_decision_from_run(
@@ -588,7 +596,6 @@ class AnalysisService:
                 ticker=run.ticker_symbol,
             )
         if decision_id is not None:
-            rating = _decision_rating(final_decision)
             await self._audit_service.record(
                 session,
                 org_id,
@@ -603,6 +610,15 @@ class AnalysisService:
                 },
             )
         log_run_cost(run_id, cost_usd, tokens)
+        record_run_output(
+            run_id,
+            {
+                "status": "completed",
+                "rating": rating,
+                "conviction": conviction,
+                "confidence_band": final_values.get("confidence_band"),
+            },
+        )
         await self._billing_service.record_usage(session, org_id, "analysis_run", 1)
         if redis_client is not None:
             await publish_run_event(

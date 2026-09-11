@@ -280,6 +280,21 @@ def log_run_cost(
         logger.debug("Langfuse cost metadata attach failed run_id=%s", run_key)
 
 
+def record_run_output(run_id: str | UUID, output: dict[str, Any]) -> None:
+    """Set the run trace's output — what Langfuse's trace list shows for the run.
+
+    Carry the verdict only, never prompt or evidence text. Like log_run_cost, call
+    from inside trace_analysis_run: Langfuse takes a trace's output from its root
+    observation, which is the current span there.
+    """
+    if _langfuse is None:
+        return
+    try:
+        _langfuse.update_current_span(output=output)
+    except Exception:
+        logger.debug("Langfuse output attach failed run_id=%s", run_id)
+
+
 def log_http_request(
     *,
     method: str,

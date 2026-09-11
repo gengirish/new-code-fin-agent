@@ -89,6 +89,7 @@ def test_trace_yields_no_callbacks_when_unconfigured(monkeypatch: pytest.MonkeyP
 
     with telemetry.trace_analysis_run("run-1") as callbacks:
         telemetry.log_run_cost("run-1", 0.05, tokens=120)
+        telemetry.record_run_output("run-1", {"status": "completed"})
 
     assert callbacks == []
 
@@ -105,6 +106,9 @@ async def test_node_and_llm_call_nest_under_the_run_trace(
         assert len(callbacks) == 1
         await _mini_graph().ainvoke({"ticker": "AAPL"}, config={"callbacks": callbacks})
         telemetry.log_run_cost(run_id, 0.0421, tokens=1234)
+        telemetry.record_run_output(
+            run_id, {"status": "completed", "rating": "BUY", "conviction": 0.72}
+        )
 
     spans = _flushed_spans(exporter)
     by_id = {s.context.span_id: s for s in spans}
@@ -129,6 +133,10 @@ async def test_node_and_llm_call_nest_under_the_run_trace(
 
     cost = _metadata(root)
     assert "0.0421" in cost and "1234" in cost
+
+    # The verdict is the root observation's output, which Langfuse shows as the trace's.
+    output = json.loads(root.attributes[Attr.OBSERVATION_OUTPUT])
+    assert output == {"status": "completed", "rating": "BUY", "conviction": 0.72}
 
 
 def test_failed_run_marks_the_trace_as_error(exporter: InMemorySpanExporter) -> None:
