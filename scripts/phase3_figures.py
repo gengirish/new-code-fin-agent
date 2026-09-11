@@ -99,8 +99,12 @@ def figure_latency_cost(rows: list[dict[str, Any]], out_dir: Path) -> Path:
     ax_cost.set_xticks(list(x), labels)
     ax_cost.set_ylabel("USD per analysis")
     ax_cost.set_title("Metered LLM cost")
+    # Value labels are offset above the bar top (a bare va="bottom" sits on it) and the
+    # axis gets headroom so they clear the title.
     for i, v in enumerate(costs):
-        ax_cost.text(i, v, f"{v:.4f}", ha="center", va="bottom", fontsize=7)
+        ax_cost.annotate(f"{v:.4f}", (i, v), xytext=(0, 2), textcoords="offset points",
+                         ha="center", va="bottom", fontsize=7)
+    ax_cost.margins(y=0.15)
 
     per_run_claims = [
         aggs[a]["total_claims"] / aggs[a]["runs"] if aggs[a]["runs"] else 0 for a in arms
@@ -110,7 +114,9 @@ def figure_latency_cost(rows: list[dict[str, Any]], out_dir: Path) -> Path:
     ax_claims.set_ylabel("Evidence-bound claims per run")
     ax_claims.set_title("Analytical output")
     for i, v in enumerate(per_run_claims):
-        ax_claims.text(i, v, f"{v:.1f}", ha="center", va="bottom", fontsize=7)
+        ax_claims.annotate(f"{v:.1f}", (i, v), xytext=(0, 2), textcoords="offset points",
+                           ha="center", va="bottom", fontsize=7)
+    ax_claims.margins(y=0.15)
 
     fig.tight_layout()
     path = out_dir / "fig_latency_cost.pgf"

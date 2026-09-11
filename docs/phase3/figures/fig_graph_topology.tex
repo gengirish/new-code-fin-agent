@@ -38,7 +38,8 @@
 
         \draw[flow] (ragg) -- (rcon);
         \draw[flow] (rcon) -- (rneu);
-        \draw[backflow] (rneu.north) to[out=102,in=78]
+        % flattened: this arc spans two columns, and at full height it met the wrap line
+        \draw[backflow] (rneu.north) to[out=102,in=78, looseness=0.5]
               node[lbl, above, pos=0.5, inner sep=1pt]{$\leq 1$ round} (ragg.north);
 
         % wrap 2: trader down the left margin into the risk committee

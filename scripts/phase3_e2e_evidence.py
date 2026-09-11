@@ -134,14 +134,15 @@ def render_table(results: list[SuiteResult]) -> str:
     A test that passed only on retry is counted as flaky, not as a pass.}}
     \\label{{tab:e2e}}
     \\small
-    \\begin{{tabular}}{{llcccccc}}
+    \\setlength{{\\tabcolsep}}{{4pt}}
+    \\begin{{tabularx}}{{\\textwidth}}{{@{{}}l>{{\\raggedright\\arraybackslash}}Xcccccc@{{}}}}
         \\toprule
         \\textbf{{Suite}} & \\textbf{{Covers}} & \\textbf{{Tests}} & \\textbf{{Pass}} &
         \\textbf{{Flaky}} & \\textbf{{Fail}} & \\textbf{{Rate (\\%)}} & \\textbf{{Wall (min)}} \\\\
         \\midrule
 {body}
         \\bottomrule
-    \\end{{tabular}}
+    \\end{{tabularx}}
 \\end{{table}}
 """
 

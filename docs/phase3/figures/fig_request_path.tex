@@ -1,7 +1,7 @@
 % Request path vs agent path — why a multi-minute analysis cannot live in an HTTP request.
 \begin{figure}[h!]
     \centering
-    \begin{tikzpicture}[x=34mm, y=15mm, font=\scriptsize]
+    \begin{tikzpicture}[x=40mm, y=15mm, font=\scriptsize]
 
         % ---- request path (top row, left to right) -------------------------
         \node[qnode,   minimum width=22mm] (browser) at (0,0) {browser};
@@ -29,7 +29,7 @@
         % without crossing the agent row or re-entering its own node.
         \node[store, minimum width=22mm] (pubsub) at (-0.62,-2.9) {Redis pub/sub};
         \draw[flow] (graph.south) |- node[lbl, above, pos=0.78]{node events} (pubsub.east);
-        \draw[flow] (pubsub.north) |- node[lbl, left, pos=0.62]{SSE} (browser.west);
+        \draw[flow] (pubsub.north) |- node[lbl, left, pos=0.3]{SSE} (browser.west);
 
         \node[font=\tiny\itshape, text=black!60, align=left, anchor=north west]
             at (-0.62,-3.6)

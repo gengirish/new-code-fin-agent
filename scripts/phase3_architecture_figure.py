@@ -45,6 +45,15 @@ TARGET_WIDTH_MM = 162.0  # a little under \textwidth (170mm) at 12pt
 # columns can hold an edge label. Centres — and therefore the layout — are unchanged.
 BOX_SHRINK = 0.85
 
+# The spec's columns sit closer than an edge label needs. Centres are spread horizontally
+# (box widths unchanged) so each inter-column gap can hold its label; the figure stays
+# under \textwidth.
+X_STRETCH = 1.2
+
+# Approximate rendered width of one edge-label character, used to decide when a label on
+# a horizontal edge is wider than its gap and must wrap onto two lines.
+LABEL_MM_PER_CHAR = 1.25
+
 # Edge labels are smaller than node text: several sit in an 8–12mm gap between columns.
 EDGE_LABEL_FONT = r"\fontsize{4.2}{4.8}\selectfont\itshape"
 
@@ -74,12 +83,24 @@ def _esc(text: Any) -> str:
     )
 
 
+def _fit_label(label: str, max_mm: float) -> list[str]:
+    """Split an edge label at its most central space when it is wider than `max_mm`."""
+    if len(label) * LABEL_MM_PER_CHAR <= max_mm or " " not in label:
+        return [label]
+    mid = len(label) // 2
+    cut = min((i for i, ch in enumerate(label) if ch == " "), key=lambda i: abs(i - mid))
+    return [label[:cut], label[cut + 1 :]]
+
+
 def build(spec: dict[str, Any]) -> str:
     view_w, view_h = spec["meta"]["viewBox"]
     scale = TARGET_WIDTH_MM / float(view_w)
 
     def cx(comp: dict[str, Any]) -> float:
-        return (comp["pos"][0] + comp["size"][0] / 2.0) * scale
+        return (comp["pos"][0] + comp["size"][0] / 2.0) * scale * X_STRETCH
+
+    def box_w(comp: dict[str, Any]) -> float:
+        return comp["size"][0] * scale * BOX_SHRINK
 
     def cy(comp: dict[str, Any]) -> float:
         return -(comp["pos"][1] + comp["size"][1] / 2.0) * scale
@@ -95,7 +116,7 @@ def build(spec: dict[str, Any]) -> str:
 
     for comp in spec["components"]:
         style = TYPE_STYLE.get(comp.get("type", ""), "store")
-        w_mm = comp["size"][0] * scale * BOX_SHRINK
+        w_mm = box_w(comp)
         h_mm = comp["size"][1] * scale
         body = [r"\textbf{" + _esc(comp["label"]) + "}"]
         if comp.get("sublabel"):
@@ -113,16 +134,22 @@ def build(spec: dict[str, Any]) -> str:
     lines.append("")
     by_id = {c["id"]: c for c in spec["components"]}
     for edge in spec["connections"]:
-        label = _esc(edge.get("label", ""))
+        raw = str(edge.get("label", "") or "")
         node = ""
-        if label:
+        if raw:
             src, dst = by_id[edge["from"]], by_id[edge["to"]]
             span = max(abs(cx(src) - cx(dst)), abs(cy(src) - cy(dst)))
             # A long edge's midpoint lands on top of the components it flies over, so
             # pull its label back toward the source. Labels are set horizontally (never
             # sloped -- unreadable on the near-vertical edges) on an opaque plate so they
             # stay legible where they must cross a line.
-            pos = 0.24 if span > 45.0 else 0.5
+            pos = 0.24 if span > 45.0 * X_STRETCH else 0.5
+            # A label on a same-row edge sits in the gap between two boxes; wrap it
+            # rather than let it overlap either one.
+            gap = float("inf")
+            if abs(cy(src) - cy(dst)) < 1.0:
+                gap = abs(cx(src) - cx(dst)) - (box_w(src) + box_w(dst)) / 2.0 - 2.0
+            label = r"\\".join(_esc(part) for part in _fit_label(raw, gap))
             node = (
                 f" node[lbl, pos={pos}, fill=white, fill opacity=0.92, "
                 f"text opacity=1, inner sep=0.6pt, font={EDGE_LABEL_FONT}]{{{label}}}"
@@ -133,7 +160,9 @@ def build(spec: dict[str, Any]) -> str:
     lines += [
         r"    \end{tikzpicture}",
         "    \\caption{Quorum system architecture. Generated from "
-        "\\texttt{docs/architecture/quorum.architecture.json}, the same typed "
+        "\\texttt{docs/\\allowbreak architecture/\\allowbreak quorum.\\allowbreak "
+        "architecture.\\allowbreak json}, "
+        "the same typed "
         "specification that renders the repository's browsable diagram, so the two cannot "
         "diverge. Every component in that specification carries a source reference into "
         "the codebase at the revision it was authored against"
