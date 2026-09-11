@@ -12,7 +12,7 @@ from quorum.api.v1.router import router as v1_router
 from quorum.config import get_settings
 from quorum.infra.db import dispose_engine, get_engine
 from quorum.infra.production import validate_production_settings
-from quorum.infra.telemetry import init_telemetry
+from quorum.infra.telemetry import init_telemetry, shutdown_telemetry
 
 
 @asynccontextmanager
@@ -29,6 +29,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     finally:
         await shutdown_analysis_graph_runtime()
         await dispose_engine()
+        shutdown_telemetry()
 
 
 def create_app() -> FastAPI:

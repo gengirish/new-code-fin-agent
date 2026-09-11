@@ -19,7 +19,9 @@ COPY alembic.ini ./
 COPY alembic/ ./alembic/
 COPY quorum/ ./quorum/
 
-RUN pip install .
+# The observability extra (Langfuse, Sentry, OpenTelemetry) is inert until its env
+# vars are set; without it in the image, setting them in production does nothing.
+RUN pip install ".[observability]"
 
 FROM python:3.12-slim AS production
 

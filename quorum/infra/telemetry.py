@@ -1,4 +1,4 @@
-"""Optional LangSmith / Sentry / OpenTelemetry init and run-level cost logging."""
+"""Optional Langfuse / Sentry / OpenTelemetry init and run-level cost logging."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 _initialized = False
-_langsmith_client: Any = None
-_active_run_tree: Any = None
+_langfuse: Any = None
+_langfuse_public_key: str | None = None
 _otel_tracer: Any = None
 
 
@@ -63,7 +63,7 @@ def configure_structured_logging(*, json_logs: bool = False, log_level: str = "I
 
 def init_telemetry(settings: Settings) -> None:
     """Initialize optional observability providers (idempotent)."""
-    global _initialized, _langsmith_client, _otel_tracer
+    global _initialized, _langfuse, _langfuse_public_key, _otel_tracer
     if _initialized:
         return
 
@@ -72,20 +72,10 @@ def init_telemetry(settings: Settings) -> None:
         log_level="DEBUG" if settings.debug else "INFO",
     )
 
-    if settings.langsmith_api_key and settings.langsmith_tracing:
-        os.environ["LANGCHAIN_TRACING_V2"] = "true"
-        os.environ["LANGCHAIN_API_KEY"] = settings.langsmith_api_key
-        if settings.langsmith_project:
-            os.environ["LANGCHAIN_PROJECT"] = settings.langsmith_project
-        try:
-            from langsmith import Client
-
-            _langsmith_client = Client()
-            logger.info("LangSmith tracing enabled project=%s", settings.langsmith_project)
-        except ImportError:
-            logger.warning(
-                "LANGSMITH_API_KEY set but langsmith is not installed — env tracing only",
-            )
+    if settings.langfuse_public_key and settings.langfuse_secret_key:
+        _langfuse = _init_langfuse(settings)
+        if _langfuse is not None:
+            _langfuse_public_key = settings.langfuse_public_key
 
     if settings.sentry_dsn:
         try:
@@ -107,6 +97,57 @@ def init_telemetry(settings: Settings) -> None:
         _otel_tracer = _init_opentelemetry(settings)
 
     _initialized = True
+
+
+def _init_langfuse(settings: Settings) -> Any:
+    try:
+        from langfuse import Langfuse, LangfuseOtelSpanAttributes
+        from opentelemetry.sdk.resources import Resource
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.sampling import TraceIdRatioBased
+    except ImportError:
+        logger.warning("LANGFUSE_* keys set but langfuse is not installed — tracing off")
+        return None
+
+    environment = settings.app_env.strip().lower()
+    rate = settings.langfuse_sample_rate
+    # A private provider, not the global one. Left to itself Langfuse attaches to any
+    # global provider, which would ship prompt and evidence text to Quorum's own OTLP
+    # backend and Quorum's HTTP spans to Langfuse. Supplying the provider skips
+    # Langfuse's setup, so it carries the environment and sampler that setup would add.
+    provider = TracerProvider(
+        resource=Resource.create({LangfuseOtelSpanAttributes.ENVIRONMENT: environment}),
+        sampler=TraceIdRatioBased(rate) if rate < 1 else None,
+    )
+    try:
+        client = Langfuse(
+            public_key=settings.langfuse_public_key,
+            secret_key=settings.langfuse_secret_key,
+            base_url=settings.langfuse_base_url,
+            environment=environment,
+            tracer_provider=provider,
+        )
+    except Exception:
+        logger.exception("Langfuse init failed — tracing off")
+        return None
+
+    logger.info(
+        "Langfuse tracing enabled base_url=%s environment=%s sample_rate=%s",
+        settings.langfuse_base_url,
+        environment,
+        rate,
+    )
+    return client
+
+
+def shutdown_telemetry() -> None:
+    """Flush buffered traces. Call once, when the process stops."""
+    if _langfuse is None:
+        return
+    try:
+        _langfuse.shutdown()
+    except Exception:
+        logger.warning("Langfuse shutdown failed", exc_info=True)
 
 
 def _init_opentelemetry(settings: Settings) -> Any:
@@ -153,53 +194,57 @@ def get_tracer() -> Any:
     return _otel_tracer
 
 
-def _langsmith_enabled() -> bool:
-    return os.environ.get("LANGCHAIN_TRACING_V2", "").lower() in {"1", "true", "yes"}
-
-
 @contextmanager
-def trace_analysis_run(run_id: str | UUID) -> Iterator[None]:
-    """Context manager for analysis run tracing (LangSmith when configured)."""
-    run_key = str(run_id)
-    logger.debug("trace_analysis_run start run_id=%s", run_key)
+def trace_analysis_run(
+    run_id: str | UUID,
+    *,
+    org_id: str | UUID | None = None,
+    ticker: str | None = None,
+    mode: str | None = None,
+    name: str = "quorum_analysis_run",
+) -> Iterator[list[Any]]:
+    """Open one Langfuse trace for an analysis run and yield the graph callbacks.
 
-    if not _langsmith_enabled():
-        try:
-            yield
-        finally:
-            logger.debug("trace_analysis_run end run_id=%s", run_key)
+    Pass the yielded list as ``callbacks`` in the LangGraph config: every node, and
+    every LLM call inside a node, then nests under this trace. Yields ``[]`` when
+    tracing is off or cannot start — tracing must never be the reason a run fails.
+    """
+    run_key = str(run_id)
+    client = _langfuse
+    if client is None:
+        yield []
         return
 
-    run_tree = None
     try:
-        from langsmith.run_trees import RunTree
+        from langfuse import propagate_attributes
+        from langfuse.langchain import CallbackHandler
 
-        project = os.environ.get("LANGCHAIN_PROJECT")
-        run_tree = RunTree(
-            name="quorum_analysis_run",
-            run_type="chain",
-            inputs={"run_id": run_key},
-            project_name=project,
+        observation = client.start_as_current_observation(
+            name=name,
+            as_type="chain",
+            input={"run_id": run_key, "ticker": ticker},
         )
-        run_tree.post()
-        _set_active_run_tree(run_tree)
-        yield
-        run_tree.end(outputs={"run_id": run_key})
-    except ImportError:
-        logger.debug("langsmith unavailable — trace_analysis_run noop run_id=%s", run_key)
-        yield
+        attributes = propagate_attributes(
+            # The session groups a run with its post-review resume (a second trace);
+            # the user is the tenant, so traces filter per organisation.
+            session_id=run_key,
+            user_id=str(org_id) if org_id is not None else None,
+            tags=[tag for tag in (mode, ticker) if tag],
+            metadata={"run_id": run_key},
+            trace_name=name,
+        )
+        handler = CallbackHandler(public_key=_langfuse_public_key)
     except Exception:
-        if run_tree is not None:
-            run_tree.end(error="analysis run failed")
-        raise
-    finally:
-        if run_tree is not None:
-            try:
-                run_tree.patch()
-            except Exception:
-                logger.debug("LangSmith run_tree.patch failed run_id=%s", run_key)
-        _set_active_run_tree(None)
-        logger.debug("trace_analysis_run end run_id=%s", run_key)
+        logger.warning("Langfuse trace setup failed run_id=%s — untraced", run_key, exc_info=True)
+        yield []
+        return
+
+    with observation as span, attributes:
+        try:
+            yield [handler]
+        except Exception as exc:
+            span.update(level="ERROR", status_message=str(exc)[:1000])
+            raise
 
 
 def log_run_cost(
@@ -216,13 +261,14 @@ def log_run_cost(
         cost_usd,
         token_count,
     )
-
-    metadata = {
-        "run_id": run_key,
-        "cost_usd": cost_usd,
-        "tokens": token_count,
-    }
-    _attach_langsmith_metadata(metadata)
+    if _langfuse is None:
+        return
+    try:
+        # Lands on the run's root observation: this is called from inside
+        # trace_analysis_run, where that observation is the current span.
+        _langfuse.update_current_span(metadata={"cost_usd": cost_usd, "tokens": token_count})
+    except Exception:
+        logger.debug("Langfuse cost metadata attach failed run_id=%s", run_key)
 
 
 def log_http_request(
@@ -240,28 +286,3 @@ def log_http_request(
         status_code,
         duration_ms,
     )
-
-
-def _set_active_run_tree(run_tree: Any) -> None:
-    global _active_run_tree
-    _active_run_tree = run_tree
-
-
-def _attach_langsmith_metadata(metadata: dict[str, Any]) -> None:
-    if not _langsmith_enabled():
-        return
-
-    try:
-        if _active_run_tree is not None:
-            _active_run_tree.add_metadata(metadata)
-            return
-
-        from langsmith.run_helpers import get_current_run_tree
-
-        current = get_current_run_tree()
-        if current is not None:
-            current.add_metadata(metadata)
-    except ImportError:
-        return
-    except Exception:
-        logger.debug("LangSmith metadata attach failed run_id=%s", metadata.get("run_id"))

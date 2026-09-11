@@ -27,7 +27,7 @@ Set on **both** `new-code-fin-api` and `quorum-worker` unless noted.
 | `CRON_SECRET` | API only | Protects `/api/v1/internal/cron/*` |
 | `ALERT_WEBHOOK_URL` | optional | Slack/Discord webhook for thesis_changed alerts |
 | `R2_*` | optional | Report artifact storage |
-| `LANGSMITH_API_KEY` | optional | Agent tracing |
+| `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | optional | LLM tracing. Set on **both** apps — runs execute in the worker. `LANGFUSE_BASE_URL` for a self-hosted instance |
 | `SENTRY_DSN` | optional | Error tracking |
 | `GROQ_API_KEY` / `GOOGLE_API_KEY` / `OPENAI_API_KEY` | optional | No tier routes to these by default — their previous models were retired. Harmless to leave set. |
 | `QUORUM_LLM_STUB` | never in prod | Forces labeled stub output **even when keys exist** |

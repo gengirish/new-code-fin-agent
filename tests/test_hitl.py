@@ -264,42 +264,6 @@ async def test_resume_run_injects_human_override_and_finalizes() -> None:
     service._run_repo.update_status.assert_awaited_once()
 
 
-def test_trace_analysis_run_noop_without_langsmith(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("LANGCHAIN_TRACING_V2", raising=False)
-    from quorum.infra.telemetry import trace_analysis_run
-
-    with trace_analysis_run("run-1"):
-        pass
-
-
-def test_log_run_cost_noop_without_langsmith(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("LANGCHAIN_TRACING_V2", raising=False)
-    from quorum.infra.telemetry import log_run_cost
-
-    log_run_cost("run-1", 0.05, tokens=120)
-
-
-def test_trace_analysis_run_posts_run_tree_when_langsmith_enabled(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("LANGCHAIN_TRACING_V2", "true")
-    monkeypatch.setenv("LANGCHAIN_PROJECT", "quorum-test")
-
-    mock_tree = MagicMock()
-    with patch("langsmith.run_trees.RunTree", return_value=mock_tree):
-        from quorum.infra.telemetry import log_run_cost, trace_analysis_run
-
-        with trace_analysis_run("run-42"):
-            log_run_cost("run-42", 0.12, tokens=340)
-
-    mock_tree.post.assert_called_once()
-    mock_tree.end.assert_called_once()
-    mock_tree.patch.assert_called_once()
-    mock_tree.add_metadata.assert_called_once_with(
-        {"run_id": "run-42", "cost_usd": 0.12, "tokens": 340},
-    )
-
-
 @pytest.mark.asyncio
 async def test_maybe_auto_resume_stub_calls_resume_when_awaiting_review(
     monkeypatch: pytest.MonkeyPatch,

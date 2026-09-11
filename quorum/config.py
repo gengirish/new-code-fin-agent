@@ -39,9 +39,12 @@ class Settings(BaseSettings):
 
     report_url_ttl_seconds: int = 3600
 
-    langsmith_api_key: str | None = None
-    langsmith_project: str = "quorum"
-    langsmith_tracing: bool = True
+    # Langfuse LLM tracing — off unless both keys are set. LANGFUSE_BASE_URL selects
+    # Langfuse Cloud (the default) or a self-hosted instance.
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: str | None = None
+    langfuse_base_url: str = "https://cloud.langfuse.com"
+    langfuse_sample_rate: float = 1.0
     sentry_dsn: str | None = None
     sentry_environment: str = "development"
 

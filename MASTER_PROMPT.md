@@ -102,7 +102,7 @@ banned or distrusted in these firms *precisely because it can't cite or be audit
 | Vector / retrieval | pgvector (start) → dedicated store only if needed | keep infra small |
 | Object storage | **Cloudflare R2 / S3** | reports, filings, artifacts |
 | Auth (B2B) | **Clerk (orgs)** or **WorkOS** (SSO/SCIM) + API keys for programmatic | drop the 3-way JWT/Clerk/APIkey sprawl |
-| Observability | **LangSmith** (agent traces) + **OpenTelemetry** + **Sentry** + cost meter | prove quality, debug, bill |
+| Observability | **Langfuse** (agent traces; self-hostable) + **OpenTelemetry** + **Sentry** + cost meter | prove quality, debug, bill |
 | Frontend | **Next.js 15 (App Router)** + Tailwind + shadcn/ui + TanStack Query | marketing site + app + streaming UI in one |
 | Payments | **Stripe** (seats + usage metering) | billing |
 | Product analytics | **PostHog** | funnel, retention, activation |
@@ -221,7 +221,7 @@ Explicitly NOT: a retail robo-advisor, a trade executor, or a generic "chat with
 - LLM access goes through a single gateway/adapter with multi-provider failover, structured
   outputs, prompt versioning, and per-run cost + token accounting. When no keys are present, run a
   clearly-labeled deterministic STUB mode; NEVER present stub output as real conviction.
-- Observability: LangSmith traces for every agent run, OpenTelemetry + Sentry, and a cost meter.
+- Observability: Langfuse traces for every agent run, OpenTelemetry + Sentry, and a cost meter.
 - Tests + EVALS run in CI: unit + integration + an eval harness with golden datasets that scores
   agent output quality AND backtested decision accuracy. A regression in eval score fails CI.
 - Auth: one B2B provider (Clerk orgs or WorkOS SSO/SCIM) + scoped API keys. No JWT/Clerk/API-key
@@ -319,7 +319,7 @@ the bulk of the code.
 | 4 | Flywheel | A month-old decision shows a real `outcome`; Decision Journal shows hit-rate |
 | 5 | Reports + autopilot | Cited PDF in R2; nightly re-run fires a "thesis changed" alert |
 | 6 | Product UI | War Room + Trust panel demo-ready; Stripe billing live |
-| 7 | Evals + obs | Eval score gates CI; LangSmith trace + cost per run visible |
+| 7 | Evals + obs | Eval score gates CI; Langfuse trace + cost per run visible |
 | 8 | Ship | One-command deploy; compliance surface; load-tested |
 
 ### Fundraising proof-points to instrument from day one

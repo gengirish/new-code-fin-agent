@@ -20,7 +20,7 @@ description: Phase-by-phase build workflow for Quorum SaaS from MASTER_PROMPT.md
 | 4 | decisions/outcomes/lessons flywheel, Decision Journal API |
 | 5 | Cited reports (R2), watchlist autopilot, alerts |
 | 6 | Next.js War Room, Trust panel, Journal, Stripe billing |
-| 7 | Eval harness gates CI, LangSmith, cost metering |
+| 7 | Eval harness gates CI, Langfuse, cost metering |
 | 8 | Deploy configs, compliance surface, load test |
 
 ## Phase exit criteria

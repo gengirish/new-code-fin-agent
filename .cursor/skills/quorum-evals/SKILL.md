@@ -51,7 +51,7 @@ Use historical tickers with known outcomes — avoid temporal leakage (see FinAg
 - `literature-review-framework/benchmarks/financebench/`
 - `financial-data-ingestion` test patterns
 
-## LangSmith
+## Langfuse
 
 Export eval traces for debugging agent regressions. Tag runs with `eval_id` + git SHA.
 

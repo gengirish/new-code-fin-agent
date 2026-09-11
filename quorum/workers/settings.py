@@ -6,6 +6,7 @@ from arq.worker import func
 
 from quorum.config import get_settings
 from quorum.infra.production import validate_production_settings
+from quorum.infra.telemetry import init_telemetry, shutdown_telemetry
 from quorum.workers.tasks import (
     generate_lesson_task,
     health_check_task,
@@ -30,7 +31,15 @@ REANALYZE_JOB_TIMEOUT = 2100
 
 
 async def worker_startup(_ctx: dict) -> None:
-    validate_production_settings(get_settings(), role="worker")
+    settings = get_settings()
+    validate_production_settings(settings, role="worker")
+    # Analyses execute here, not in the API — tracing and error reporting must be
+    # initialised in this process or no run is ever traced.
+    init_telemetry(settings)
+
+
+async def worker_shutdown(_ctx: dict) -> None:
+    shutdown_telemetry()
 
 
 class WorkerSettings:
@@ -56,4 +65,5 @@ class WorkerSettings:
     ]
 
     on_startup = worker_startup
+    on_shutdown = worker_shutdown
     redis_settings = RedisSettings.from_dsn(REDIS_URL)

@@ -143,7 +143,9 @@ class AnalysisService:
         step_order = 0
 
         try:
-            with trace_analysis_run(run_id):
+            with trace_analysis_run(
+                run_id, org_id=org_id, ticker=run.ticker_symbol, mode=run.mode
+            ) as callbacks:
                 graph = await get_or_init_compiled_graph()
                 evidence_rows = await self._evidence_repo.list_for_ticker(
                     session,
@@ -161,7 +163,13 @@ class AnalysisService:
                 initial_state = build_initial_state(
                     run, evidence_rows, lessons_context=lessons_context
                 )
-                graph_config = {"configurable": {"thread_id": str(run_id)}}
+                graph_config = {
+                    "configurable": {"thread_id": str(run_id)},
+                    # Empty when tracing is off. LangGraph hands these to every node,
+                    # and each node's LLM call inherits them, so the whole run nests
+                    # under this trace.
+                    "callbacks": callbacks,
+                }
                 # Node 1 is an LLM call; nothing may stay open across it.
                 await session.commit()
 
@@ -431,8 +439,14 @@ class AnalysisService:
             as_node="portfolio_manager",
         )
 
-        with trace_analysis_run(run_id):
-            result = await graph.ainvoke(None, graph_config)
+        with trace_analysis_run(
+            run_id,
+            org_id=org_id,
+            ticker=run.ticker_symbol,
+            mode=run.mode,
+            name="quorum_analysis_resume",
+        ) as callbacks:
+            result = await graph.ainvoke(None, {**graph_config, "callbacks": callbacks})
             snapshot = await graph.aget_state(graph_config)
             final_values = dict(snapshot.values or result or {})
             final_values.setdefault("stub_mode", state_values.get("stub_mode"))

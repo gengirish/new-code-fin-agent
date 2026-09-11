@@ -46,7 +46,7 @@ async def run_analysis(ctx, run_id: str, org_id: str):
 
 - Write `decisions` row with conviction + dissent summary
 - Retrieve top-k `lessons` via pgvector before final prompt
-- LangSmith trace per run; log token cost to `analysis_runs.cost_usd`
+- Langfuse trace per run (`trace_analysis_run` yields the graph `callbacks`); log token cost to `analysis_runs.cost_usd`
 
 ## Stub mode
 
