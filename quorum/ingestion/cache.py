@@ -63,8 +63,17 @@ class RedisCache:
         await self._client.delete(self.make_key(source, ticker, cache_date))
 
 
-def _date_key(since: datetime | None = None) -> str:
-    return RedisCache.cache_date(since)
+def _date_key(since: datetime | None = None, as_of: date | datetime | None = None) -> str:
+    """Cache-key date segment.
+
+    A live run keys on the ``since``/today date exactly as before. A past-dated run
+    appends its as-of date, so it can never be served a live run's cached payload
+    (or vice versa) — that would leak post-as-of content into a backtest.
+    """
+    base = RedisCache.cache_date(since)
+    if as_of is None:
+        return base
+    return f"{base}:asof-{RedisCache.cache_date(as_of)}"
 
 
 async def get_cached(
@@ -72,12 +81,13 @@ async def get_cached(
     ticker: str,
     *,
     since: datetime | None = None,
+    as_of: date | datetime | None = None,
     settings: Settings | None = None,
 ) -> SourceResult | None:
     """Module-level helper used by the resilient orchestrator."""
     settings = settings or get_settings()
     cache = RedisCache(get_redis(settings))
-    payload = await cache.get(source, ticker, _date_key(since))
+    payload = await cache.get(source, ticker, _date_key(since, as_of))
     if payload is None:
         return None
     return SourceResult.model_validate(payload)
@@ -89,6 +99,7 @@ async def set_cached(
     result: SourceResult,
     *,
     since: datetime | None = None,
+    as_of: date | datetime | None = None,
     ttl_seconds: int = 3600,
     settings: Settings | None = None,
 ) -> None:
@@ -98,6 +109,6 @@ async def set_cached(
     await cache.set(
         source,
         ticker,
-        _date_key(since),
+        _date_key(since, as_of),
         result.model_dump(mode="json"),
     )

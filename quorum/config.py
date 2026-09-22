@@ -66,6 +66,15 @@ class Settings(BaseSettings):
     agentmail_domain: str = "agentmail.to"
     agentmail_inbox_id: str | None = None
 
+    # Exa search (news + earnings-call transcripts). Off unless EXA_API_KEY is set.
+    # EXA_NEWS_DOMAINS is a comma-separated allow-list sent as ``includeDomains``
+    # for news; empty string disables the restriction.
+    exa_api_key: str | None = None
+    exa_news_domains: str = (
+        "reuters.com,bloomberg.com,wsj.com,ft.com,cnbc.com,apnews.com,"
+        "marketwatch.com,barrons.com,nytimes.com,finance.yahoo.com"
+    )
+
     # When APP_ENV=production and DEMO_FAST_RUNS=1, analysis runs use one debate/risk round.
     demo_fast_runs: bool = False
 
@@ -123,6 +132,10 @@ class Settings(BaseSettings):
         if "neon.tech" in self.database_url:
             return {"ssl": True}
         return {}
+
+    @property
+    def exa_news_domain_list(self) -> list[str]:
+        return [d.strip().lower() for d in self.exa_news_domains.split(",") if d.strip()]
 
     @property
     def cors_origin_list(self) -> list[str]:

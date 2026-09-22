@@ -1,0 +1,32 @@
+{
+  "requestId": "b5947044c4b78efa9552a7c89b306d95",
+  "resolvedSearchType": "neural",
+  "results": [
+    {
+      "id": "https://www.reuters.com/technology/apple-iphone-demand-2024-06-10/",
+      "url": "https://www.reuters.com/technology/apple-iphone-demand-2024-06-10/",
+      "title": "Apple shares rise as iPhone demand steadies in China",
+      "publishedDate": "2024-06-10T14:05:00.000Z",
+      "author": "Reuters Staff",
+      "highlights": [
+        "Apple said services revenue hit a record in the quarter.",
+        "Shares of Apple Inc (AAPL) rose 2% after data showed iPhone shipments in China stabilised."
+      ],
+      "highlightScores": [0.41, 0.63]
+    },
+    {
+      "id": "https://www.cnbc.com/2024/06/12/apple-wwdc-ai-reaction.html",
+      "url": "https://www.cnbc.com/2024/06/12/apple-wwdc-ai-reaction.html",
+      "title": "Analysts weigh Apple's AI push after WWDC",
+      "publishedDate": "2024-06-12T09:30:00.000Z",
+      "author": null,
+      "highlights": ["Several analysts raised AAPL price targets following the keynote."],
+      "highlightScores": [0.58]
+    }
+  ],
+  "costDollars": {
+    "total": 0.009,
+    "search": {"neural": 0.007},
+    "contents": {"highlights": 0.002}
+  }
+}

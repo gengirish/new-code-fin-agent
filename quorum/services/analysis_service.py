@@ -34,6 +34,7 @@ from quorum.services.analysis_helpers import (
     extract_token_usage,
     extract_trust_payload,
     format_agent_step_transcript,
+    run_evidence_as_of,
     run_lookback_as_of,
 )
 from quorum.services.analysis_hitl import (
@@ -148,8 +149,9 @@ class AnalysisService:
         step_order = 0
 
         try:
+            # A past-dated run sees only evidence published by its trade date.
             evidence_rows = await self._evidence_repo.list_for_ticker(
-                session, org_id, run.ticker_symbol
+                session, org_id, run.ticker_symbol, as_of=run_evidence_as_of(run)
             )
             mode = await self._record_data_quality(session, run, evidence_rows, redis_client)
             with trace_analysis_run(

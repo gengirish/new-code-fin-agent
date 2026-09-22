@@ -1,0 +1,24 @@
+{
+  "requestId": "0f3c1b7a2d6e4b8f9a1c2d3e4f5a6b7c",
+  "resolvedSearchType": "neural",
+  "results": [
+    {
+      "id": "https://www.fool.com/earnings/call-transcripts/2024/05/02/apple-aapl-q2-2024-earnings-call-transcript/",
+      "url": "https://www.fool.com/earnings/call-transcripts/2024/05/02/apple-aapl-q2-2024-earnings-call-transcript/",
+      "title": "Apple (AAPL) Q2 2024 Earnings Call Transcript",
+      "publishedDate": "2024-05-02T22:00:00.000Z",
+      "author": "Motley Fool Transcribing",
+      "highlights": [
+        "We expect our June quarter total company revenue to grow low single digits year over year.",
+        "Analyst: Can you talk about gross margin guidance for the June quarter?",
+        "We expect gross margin to be between 45.5% and 46.5%."
+      ],
+      "highlightScores": [0.72, 0.55, 0.69]
+    }
+  ],
+  "costDollars": {
+    "total": 0.008,
+    "search": {"neural": 0.007},
+    "contents": {"highlights": 0.001}
+  }
+}

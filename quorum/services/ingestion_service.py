@@ -1,12 +1,15 @@
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from quorum.domain.evidence_time import evidence_published_at
 from quorum.domain.models import Evidence, IngestionRun
 from quorum.infra.db import set_org_context
 from quorum.ingestion.base import SourceItem, ingestion_stub_enabled, json_safe
+from quorum.ingestion.exa import TranscriptsSource
 from quorum.ingestion.news import NewsSource
 from quorum.ingestion.orchestrator import (
     IngestionOrchestratorResult,
@@ -26,6 +29,9 @@ _PRICE_SOURCES = frozenset({"yahoo_finance", "price", "market"})
 _SEC_SOURCES = frozenset({"sec_edgar", "sec_filing", "sec"})
 _NEWS_SOURCES = frozenset({"news", "news_aggregator"})
 _SOCIAL_SOURCES = frozenset({"social", "reddit", "stocktwits"})
+# Opt-in paid sources: an absent key means "not enabled", not a degraded run.
+_OPTIONAL_SOURCES = frozenset({"transcripts"})
+_NOT_CONFIGURED = "vendor_not_configured"
 _BENCHMARK_SYMBOL = "SPY"
 _OHLCV_LOOKBACK_DAYS = 400
 
@@ -54,7 +60,13 @@ class IngestionService:
         sources: list[str],
         *,
         run_id: UUID | None = None,
+        as_of: date | datetime | None = None,
     ) -> IngestionRun:
+        """Ingest ``sources`` for ``ticker``; ``as_of`` is the run's trade date.
+
+        Pass ``as_of`` for a past-dated run (None = live) so dated sources are
+        bounded to it and the cache never serves a live payload to a backtest.
+        """
         await set_org_context(session, org_id)
         symbol = ticker.upper().strip()
         run = await self._run_repo.create(
@@ -70,6 +82,8 @@ class IngestionService:
 
         try:
             ticker_row = await self._ticker_repo.upsert(session, org_id=org_id, symbol=symbol)
+            # Read before any commit: attributes may expire on commit.
+            fetch_kwargs = _fetch_kwargs(as_of, ticker_row.company_name)
             price_stats = await self._persist_price_history(
                 session,
                 org_id=org_id,
@@ -78,7 +92,7 @@ class IngestionService:
             )
             # The vendor fan-out is the slowest phase (retries + backoff).
             await session.commit()
-            result = await self._orchestrator.fetch_ticker(symbol, sources)
+            result = await self._orchestrator.fetch_ticker(symbol, sources, **fetch_kwargs)
             stats = await self._persist_result(
                 session,
                 org_id=org_id,
@@ -148,21 +162,23 @@ class IngestionService:
         sources: list[str],
         *,
         run_id: UUID,
+        as_of: date | datetime | None = None,
     ) -> None:
         """Worker entry: execute the run the API pre-created, or create it if absent."""
         symbol = ticker.upper().strip()
         existing = await self._run_repo.get_by_id(session, run_id)
         if existing is None:
-            await self.ingest_ticker(session, org_id, symbol, sources, run_id=run_id)
+            await self.ingest_ticker(session, org_id, symbol, sources, run_id=run_id, as_of=as_of)
             return
 
         existing.status = "running"
         await session.commit()
         try:
             ticker_row = await self._ticker_repo.upsert(session, org_id=org_id, symbol=symbol)
+            fetch_kwargs = _fetch_kwargs(as_of, ticker_row.company_name)
             # No transaction may stay open across the vendor fan-out; see ingest_ticker.
             await session.commit()
-            result = await self._orchestrator.fetch_ticker(symbol, sources)
+            result = await self._orchestrator.fetch_ticker(symbol, sources, **fetch_kwargs)
             stats = await self._persist_result(
                 session,
                 org_id=org_id,
@@ -266,7 +282,10 @@ class IngestionService:
                 "error": outcome.error,
                 "from_cache": outcome.from_cache,
                 "attempts": outcome.attempts,
+                "vendor_cost_usd": round(getattr(outcome, "vendor_cost_usd", 0.0) or 0.0, 6),
             }
+            if source_type in _OPTIONAL_SOURCES and outcome.error == _NOT_CONFIGURED:
+                source_stats[source_type]["not_configured"] = True
             if outcome.error and not outcome.items:
                 continue
 
@@ -300,6 +319,10 @@ class IngestionService:
 
         return {
             "sources": source_stats,
+            "vendor_cost_usd": round(
+                sum(s.get("vendor_cost_usd", 0.0) for s in source_stats.values()), 6
+            ),
+            "as_of": result.as_of.isoformat() if getattr(result, "as_of", None) else None,
             "inserted": {
                 "price_series": price_count,
                 "sec_filings": sec_count,
@@ -326,6 +349,7 @@ class IngestionService:
             span=item.span,
             content=item.content,
             metadata_=json_safe(item.metadata),
+            published_at=evidence_published_at(source_type, item.metadata),
             retrieved_at=retrieved_at,
         )
 
@@ -403,7 +427,10 @@ class IngestionService:
 
     @staticmethod
     def _resolve_status(result: IngestionOrchestratorResult, stats: dict) -> str:
-        source_stats = stats.get("sources", {})
+        # An opt-in source without a key was never enabled; it is not a failure.
+        source_stats = {
+            name: s for name, s in stats.get("sources", {}).items() if not s.get("not_configured")
+        }
         if not source_stats:
             return "failed"
         errors = sum(1 for s in source_stats.values() if s.get("error") and s.get("items", 0) == 0)
@@ -498,6 +525,17 @@ def _default_orchestrator() -> ResilientIngestionOrchestrator:
         SECEdgarSource(),
         NewsSource(),
         SocialSource(),
+        TranscriptsSource(),
     ):
         orchestrator.register(source)
     return orchestrator
+
+
+def _fetch_kwargs(as_of: date | datetime | None, company_name: str | None) -> dict[str, Any]:
+    """Only the set values, so orchestrator doubles with the old signature still work."""
+    extra: dict[str, Any] = {}
+    if as_of is not None:
+        extra["as_of"] = as_of
+    if company_name:
+        extra["company_name"] = company_name
+    return extra

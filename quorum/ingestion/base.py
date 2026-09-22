@@ -271,6 +271,8 @@ class SourceResult(BaseModel):
     fetched_at: datetime
     source_type: str = ""
     stub: bool = False
+    # Paid-vendor spend for this fetch (e.g. Exa ``costDollars.total``); 0 when free.
+    vendor_cost_usd: float = 0.0
 
 
 class Source(ABC):

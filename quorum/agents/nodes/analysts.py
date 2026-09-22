@@ -7,10 +7,12 @@ from typing import Any
 from quorum.agents.llm_gateway import build_messages, gateway_for_node, load_prompt_template
 from quorum.agents.schemas import AnalystNodeOutput, ClaimDraft
 from quorum.agents.state import (
+    CITE_ONLY_LISTED_IDS,
     AgentState,
     ClaimOutput,
     evidence_snippet,
     merge_cost,
+    sanitize_claim_evidence,
     state_evidence_ids,
 )
 from quorum.ingestion.adapter import format_technical_context, get_technical_data
@@ -21,7 +23,7 @@ _ROLES = {
     "fundamentals_analyst": (
         "Fundamentals Analyst",
         "fundamentals",
-        ("sec_edgar", "yahoo_finance"),
+        ("sec_edgar", "yahoo_finance", "transcripts"),
     ),
     "sentiment_analyst": ("Sentiment Analyst", "sentiment", ("social",)),
     "news_analyst": ("News Analyst", "news", ("news",)),
@@ -34,16 +36,6 @@ _SUMMARY_KEYS = {
     "news_analyst": "news_summary",
     "technical_analyst": "technical_summary",
 }
-
-
-def _normalize_drafts(drafts: list[ClaimDraft], fallback_ids: list[str]) -> list[ClaimDraft]:
-    """Ensure every claim cites at least one evidence id (LLM + Groq tool schema requirement)."""
-    fallback = [eid for eid in fallback_ids if eid]
-    if not fallback:
-        return drafts
-    return [
-        d if d.evidence_ids else d.model_copy(update={"evidence_ids": fallback[:1]}) for d in drafts
-    ]
 
 
 def _drafts_to_claims(drafts: list[ClaimDraft], agent: str, stub: bool) -> list[ClaimOutput]:
@@ -95,7 +87,7 @@ def _run_analyst(
         evidence=evidence_block,
     )
     messages = build_messages(
-        f"You are the {role}. Respond with structured analyst output only.",
+        f"You are the {role}. Respond with structured analyst output only. {CITE_ONLY_LISTED_IDS}",
         prompt,
     )
     output = gateway.structured(
@@ -103,7 +95,7 @@ def _run_analyst(
         messages,
         context={"ticker": ticker, "agent": node_name, "evidence_ids": evidence_ids},
     )
-    normalized = _normalize_drafts(output.claims, evidence_ids)
+    normalized = sanitize_claim_evidence(state, output.claims, evidence_ids, agent=node_name)
     claims = _drafts_to_claims(normalized, node_name, gateway.is_stub)
     summary_key = _SUMMARY_KEYS[node_name]
     return {

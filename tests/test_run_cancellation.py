@@ -52,7 +52,7 @@ class _FakeAnalysisService:
         self._run_repo = _FakeRunRepo(recorder)
 
     async def get_run(self, _session: object, _org: object, _run: object) -> object:
-        return SimpleNamespace(status="pending")
+        return SimpleNamespace(status="pending", config={})
 
     # The real method, so the terminal-status check under test is production's own.
     fail_run_if_active = tasks.AnalysisService.fail_run_if_active
