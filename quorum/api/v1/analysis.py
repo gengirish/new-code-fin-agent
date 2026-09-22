@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from arq import create_pool
@@ -60,6 +60,8 @@ class AnalysisRunResponse(BaseModel):
     aggregate_credibility: float | None = None
     contradictions: list[ContradictionResponse] = Field(default_factory=list)
     credibility_scores: dict[str, float] = Field(default_factory=dict)
+    # Where stub evidence entered the run (see quorum.domain.data_quality).
+    data_quality: dict[str, Any] = Field(default_factory=dict)
 
 
 def _run_response(run) -> AnalysisRunResponse:
@@ -88,6 +90,7 @@ def _run_response(run) -> AnalysisRunResponse:
             for key, value in scores.items()
             if isinstance(value, (int, float))
         },
+        data_quality=dict(run.data_quality or {}),
     )
 
 

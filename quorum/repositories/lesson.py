@@ -35,16 +35,31 @@ class LessonRepository:
         decision_id: UUID,
         text: str,
         embedding: list[float] | None = None,
+        embedding_source: str | None = None,
     ) -> Lesson:
         row = Lesson(
             org_id=org_id,
             decision_id=decision_id,
             text=text,
             embedding=embedding,
+            embedding_source=embedding_source,
         )
         session.add(row)
         await session.flush()
         return row
+
+    async def list_unlabeled(self, session: AsyncSession, org_id: UUID) -> list[Lesson]:
+        """Lessons with no ``embedding_source`` yet (rows written before migration 010)."""
+        result = await session.execute(
+            select(Lesson).where(Lesson.org_id == org_id, Lesson.embedding_source.is_(None))
+        )
+        return list(result.scalars().all())
+
+    async def set_embedding_source(
+        self, session: AsyncSession, lesson: Lesson, source: str
+    ) -> None:
+        lesson.embedding_source = source
+        await session.flush()
 
     async def get_by_decision(self, session: AsyncSession, decision_id: UUID) -> Lesson | None:
         result = await session.execute(

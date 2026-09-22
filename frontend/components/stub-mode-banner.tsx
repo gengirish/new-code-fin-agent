@@ -1,9 +1,26 @@
 import { AlertTriangle } from "lucide-react";
 
-export function StubModeBanner() {
+import type { RunDataQuality } from "@/lib/types";
+
+interface StubModeBannerProps {
+  mode: "stub" | "degraded";
+  dataQuality?: RunDataQuality;
+}
+
+function stubbedSources(dataQuality?: RunDataQuality): string[] {
+  return Object.entries(dataQuality?.sources ?? {})
+    .filter(([, entry]) => entry.stub)
+    .map(([name, entry]) =>
+      entry.reasons.length ? `${name} (${entry.reasons.join(", ")})` : name,
+    );
+}
+
+export function StubModeBanner({ mode, dataQuality }: StubModeBannerProps) {
+  const degraded = mode === "degraded";
+  const sources = stubbedSources(dataQuality);
   return (
     <div
-      data-testid="stub-mode-banner"
+      data-testid={degraded ? "degraded-data-banner" : "stub-mode-banner"}
       role="status"
       className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/8 px-5 py-4 shadow-panel"
     >
@@ -11,11 +28,23 @@ export function StubModeBanner() {
         <AlertTriangle className="h-4 w-4 text-warning" aria-hidden />
       </div>
       <div>
-        <p className="text-sm font-medium text-warning">Stub mode active</p>
-        <p className="mt-1 text-sm leading-relaxed text-warning/80">
-          No live LLM keys configured — outputs are deterministic placeholders, not real conviction.
-          Never ship stub theses to clients or IC without review.
+        <p className="text-sm font-medium text-warning">
+          {degraded ? "Degraded data" : "Stub mode active"}
         </p>
+        <p className="mt-1 text-sm leading-relaxed text-warning/80">
+          {degraded
+            ? "Some sources failed, so labeled synthetic evidence was used in their place. Claims citing it are not backed by real data."
+            : "Stub LLM or stub ingestion is on — outputs are deterministic placeholders, not real conviction."}{" "}
+          Never ship {degraded ? "degraded" : "stub"} theses to clients or IC without review.
+        </p>
+        {degraded && sources.length > 0 && (
+          <p
+            data-testid="degraded-data-sources"
+            className="mt-2 text-xs font-medium text-warning/80"
+          >
+            Stubbed sources: {sources.join("; ")}
+          </p>
+        )}
       </div>
     </div>
   );

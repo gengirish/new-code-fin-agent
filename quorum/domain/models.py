@@ -256,6 +256,8 @@ class AnalysisRun(Base):
     ticker_symbol: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="pending")
     mode: Mapped[str] = mapped_column(String(10), nullable=False, server_default="live")
+    # Where stub evidence entered the run; see quorum.domain.data_quality.
+    data_quality: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default="{}")
     prompt_version: Mapped[str] = mapped_column(String(64), nullable=False)
     cost_usd: Mapped[float | None] = mapped_column(Numeric(12, 6), nullable=True)
     conviction: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -449,6 +451,8 @@ class Outcome(Base):
     benchmark_return: Mapped[float] = mapped_column(Float, nullable=False)
     benchmark_symbol: Mapped[str | None] = mapped_column(String(20), nullable=True)
     was_correct: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # "price_series" or "stub"; NULL for rows written before migration 010.
+    returns_source: Mapped[str | None] = mapped_column(String(20), nullable=True)
     measured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
@@ -464,6 +468,8 @@ class Lesson(Base):
     )
     text: Mapped[str] = mapped_column(Text, nullable=False)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(1536), nullable=True)
+    # "google" or "stub"; NULL for rows written before migration 010.
+    embedding_source: Mapped[str | None] = mapped_column(String(20), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

@@ -152,6 +152,7 @@ async def test_measure_outcomes_falls_back_to_stub_when_no_prices() -> None:
     expected_benchmark = _stub_return("SPY", "1w", kind="benchmark")
     assert first_call["realized_return"] == expected_realized
     assert first_call["benchmark_return"] == expected_benchmark
+    assert first_call["returns_source"] == "stub"
 
 
 @pytest.mark.asyncio
@@ -198,6 +199,7 @@ async def test_measure_outcomes_uses_price_series_when_available() -> None:
     assert first_call["realized_return"] == 0.10
     assert first_call["benchmark_return"] == 0.05
     assert first_call["was_correct"] is True
+    assert first_call["returns_source"] == "price_series"
 
 
 @pytest.mark.asyncio
@@ -262,3 +264,4 @@ async def test_generate_lesson_uses_embedding_service() -> None:
         mock_embed.assert_awaited_once()
         create_kwargs = mock_lesson_repo.create.await_args.kwargs
         assert create_kwargs["embedding"] == fake_embedding
+        assert create_kwargs["embedding_source"] == "stub"

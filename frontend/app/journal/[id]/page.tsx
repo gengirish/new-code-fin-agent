@@ -69,6 +69,15 @@ function OutcomesTable({ outcomes }: { outcomes: DecisionOutcome[] }) {
                 >
                   {o.was_correct ? "Correct" : "Miss"}
                 </span>
+                {o.returns_source === "stub" && (
+                  <span
+                    data-testid="outcome-stub-badge"
+                    title="No price series for this window: returns are synthetic, not measured."
+                    className="ml-2 inline-flex rounded-full bg-warning/10 px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-warning ring-1 ring-warning/25"
+                  >
+                    Stub returns
+                  </span>
+                )}
               </td>
               <td className="py-3 text-muted-foreground">
                 {new Date(o.measured_at).toLocaleDateString()}

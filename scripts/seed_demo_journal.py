@@ -211,6 +211,8 @@ async def _seed_decision(
             horizon=outcome.horizon,
             realized_return=outcome.realized_return,
             benchmark_return=outcome.benchmark_return,
+            # Hand-written demo returns, not measured prices.
+            returns_source="stub",
             was_correct=outcome.was_correct,
             measured_at=decided_at + timedelta(days={"1w": 7, "1m": 30, "3m": 90}[outcome.horizon]),
         )

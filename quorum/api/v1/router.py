@@ -16,7 +16,8 @@ from quorum.api.v1 import keys as keys_router
 from quorum.api.v1 import reports as reports_router
 from quorum.api.v1 import watchlists as watchlists_router
 from quorum.infra.db import get_engine
-from quorum.infra.redis_client import ping_redis
+from quorum.infra.fallback_metrics import count_degraded_runs_24h
+from quorum.infra.redis_client import get_redis, ping_redis
 from quorum.ingestion.base import ingestion_stub_enabled
 
 router = APIRouter()
@@ -42,6 +43,8 @@ class HealthResponse(BaseModel):
     mode: str
     llm: str
     ingestion: str
+    # Runs that fell back to stub evidence in the last 24h; null if Redis is down.
+    fallbacks_24h: int | None = None
 
 
 class LivenessResponse(BaseModel):
@@ -72,8 +75,10 @@ async def health(settings: SettingsDep) -> HealthResponse:
     except Exception:
         db_status = "down"
 
+    fallbacks_24h: int | None = None
     if await ping_redis(settings):
         redis_status = "up"
+        fallbacks_24h = await count_degraded_runs_24h(get_redis(settings))
 
     llm_mode = "stub" if stub_mode_enabled() else "live"
     ingestion_mode = "stub" if ingestion_stub_enabled() else "live"
@@ -86,4 +91,5 @@ async def health(settings: SettingsDep) -> HealthResponse:
         mode=mode,
         llm=llm_mode,
         ingestion=ingestion_mode,
+        fallbacks_24h=fallbacks_24h,
     )

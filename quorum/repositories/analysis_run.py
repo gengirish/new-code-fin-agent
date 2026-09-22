@@ -65,6 +65,22 @@ class AnalysisRunRepository:
         await session.flush()
         return run
 
+    async def set_data_quality(
+        self,
+        session: AsyncSession,
+        run_id: UUID,
+        *,
+        data_quality: dict[str, Any],
+        mode: str,
+    ) -> AnalysisRun | None:
+        run = await self.get_by_id(session, run_id)
+        if run is None:
+            return None
+        run.data_quality = data_quality
+        run.mode = mode
+        await session.flush()
+        return run
+
     async def reset_for_retry(self, session: AsyncSession, run_id: UUID) -> AnalysisRun | None:
         run = await self.get_by_id(session, run_id)
         if run is None:

@@ -138,7 +138,8 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
   });
 
   const run = runQuery.data;
-  const isStub = run?.mode === "stub";
+  const dataMode =
+    run?.mode === "stub" || run?.mode === "degraded" ? run.mode : null;
   const isTerminal = run?.status === "completed" || run?.status === "failed";
   const isAwaitingReview = run?.status === "awaiting_review";
   const isReportable =
@@ -249,7 +250,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
         />
       </div>
 
-      {isStub && <StubModeBanner />}
+      {dataMode && <StubModeBanner mode={dataMode} dataQuality={run?.data_quality} />}
 
       {runQuery.isError && (
         <Panel className="border-destructive/30 bg-destructive/5 text-sm text-destructive">

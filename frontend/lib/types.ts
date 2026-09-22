@@ -2,6 +2,7 @@ export interface AnalysisRun {
   id: string;
   ticker_symbol: string;
   status: string;
+  /** "live" | "degraded" | "stub" */
   mode: string;
   conviction: number | null;
   cost_usd: number | null;
@@ -12,6 +13,18 @@ export interface AnalysisRun {
   aggregate_credibility?: number | null;
   contradictions?: Contradiction[];
   credibility_scores?: Record<string, number>;
+  data_quality?: RunDataQuality;
+}
+
+/** Where stub evidence entered a run (backend: quorum.domain.data_quality). */
+export interface RunDataQuality {
+  llm?: "live" | "stub";
+  evidence_count?: number;
+  stub_evidence_count?: number;
+  sources?: Record<
+    string,
+    { items: number; stub_items: number; stub: boolean; reasons: string[] }
+  >;
 }
 
 export interface Contradiction {
@@ -108,12 +121,14 @@ export interface DecisionOutcome {
   realized_return: number;
   benchmark_return: number;
   was_correct: boolean;
+  returns_source?: "price_series" | "stub" | null;
   measured_at: string;
 }
 
 export interface DecisionLesson {
   id: string;
   text: string;
+  embedding_source?: "google" | "stub" | null;
   created_at: string;
 }
 

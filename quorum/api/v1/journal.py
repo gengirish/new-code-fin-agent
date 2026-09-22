@@ -31,6 +31,8 @@ class OutcomeResponse(BaseModel):
     realized_return: float
     benchmark_return: float
     was_correct: bool
+    # "price_series" or "stub"; null for rows not yet backfilled.
+    returns_source: str | None = None
     measured_at: datetime
 
 
@@ -39,6 +41,8 @@ class LessonResponse(BaseModel):
 
     id: UUID
     text: str
+    # "google" or "stub"; null for rows not yet backfilled.
+    embedding_source: str | None = None
     created_at: datetime
 
 
