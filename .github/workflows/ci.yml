@@ -148,6 +148,12 @@ jobs:
         working-directory: frontend
         run: npx playwright install --with-deps chromium
 
+      # playwright.config.ts passes the dev token to the Next build when it loads, which
+      # is before global-setup runs. Without this the build has no token and every
+      # authenticated browser request gets a 401.
+      - name: Seed E2E org and write dev auth tokens
+        run: python scripts/e2e_prepare.py --write-env
+
       - name: Run E2E smoke tests
         working-directory: frontend
         run: npm run test:e2e:smoke
