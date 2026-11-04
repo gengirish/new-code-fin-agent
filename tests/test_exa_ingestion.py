@@ -15,8 +15,14 @@ import pytest
 from quorum.ingestion import cache as cache_mod
 from quorum.ingestion import exa as exa_mod
 from quorum.ingestion import orchestrator as orch_mod
-from quorum.ingestion.base import Source, SourceItem, SourceResult, utc_now
-from quorum.ingestion.exa import TranscriptsSource, search_window
+from quorum.ingestion.base import (
+    Source,
+    SourceItem,
+    SourceResult,
+    VendorNotConfiguredError,
+    utc_now,
+)
+from quorum.ingestion.exa import TranscriptsSource, is_company_transcript, search_window
 from quorum.ingestion.news import NewsSource
 from quorum.ingestion.news_providers import fetch_with_fallback
 from quorum.ingestion.orchestrator import ResilientIngestionOrchestrator
@@ -27,6 +33,9 @@ pytestmark = pytest.mark.unit
 _FIXTURES = Path(__file__).parent / "fixtures"
 _EXA_NEWS = json.loads((_FIXTURES / "exa_news_search.json").read_text())
 _EXA_TRANSCRIPTS = json.loads((_FIXTURES / "exa_transcripts_search.json").read_text())
+# Live Exa responses recorded 2026-11-04, highlights trimmed.
+_LIVE_FILINGS = json.loads((_FIXTURES / "exa_live_financial_report_filings.json").read_text())
+_LIVE_TRANSCRIPTS = json.loads((_FIXTURES / "exa_live_call_transcripts.json").read_text())
 _NEWSAPI_OK = {
     "status": "ok",
     "articles": [
@@ -130,6 +139,7 @@ async def test_past_dated_as_of_bounds_exa_query_and_trims() -> None:
     assert body["numResults"] == 10
     assert body["query"] == "Apple Inc. (AAPL) stock news"
     assert body["includeDomains"] == ["reuters.com"]
+    assert set(body["contents"]["highlights"]) == {"query"}
     # The 2024-06-12 CNBC article is after as_of and must not survive.
     assert provider == "exa"
     assert [a["outlet"] for a in articles] == ["reuters.com"]
@@ -330,11 +340,12 @@ async def test_transcripts_keyed_builds_bounded_evidence(monkeypatch: pytest.Mon
             "AAPL", as_of=date(2024, 6, 11), company_name="Apple Inc."
         )
     body = rec.exa_body()
-    assert body["category"] == "financial report"
+    assert "category" not in body
     assert body["numResults"] == 3
     assert body["query"] == "Apple Inc. AAPL earnings call transcript"
     assert body["endPublishedDate"] == "2024-06-11T23:59:59.999Z"
     assert "guidance" in body["contents"]["highlights"]["query"]
+    assert set(body["contents"]["highlights"]) == {"query"}
     assert result.vendor_cost_usd == pytest.approx(0.008)
     item = result.items[0]
     assert item.source_ref.startswith("transcript:exa:AAPL:")
@@ -343,6 +354,81 @@ async def test_transcripts_keyed_builds_bounded_evidence(monkeypatch: pytest.Mon
     assert item.metadata["url"].startswith("https://www.fool.com/")
     assert "45.5%" in item.content
     assert len(item.span) <= 255
+
+
+@pytest.mark.asyncio
+async def test_transcripts_never_label_filings_as_transcripts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Regression: Exa's "financial report" category returned 10-Qs and 8-Ks, one
+    of them another company's, and all were stored as call transcripts."""
+    monkeypatch.setenv("EXA_API_KEY", "k")
+    rec = _Recorder({"api.exa.ai": httpx.Response(200, json=_LIVE_FILINGS)})
+    async with _client(rec) as client:
+        result = await TranscriptsSource(client=client).fetch("AAPL", company_name="Apple Inc.")
+    assert len(_LIVE_FILINGS["results"]) == 3
+    assert result.items == []
+    assert result.stub is False
+    # The request was still billed, so the cost stays on the result.
+    assert result.vendor_cost_usd == pytest.approx(_LIVE_FILINGS["costDollars"]["total"])
+
+
+@pytest.mark.asyncio
+async def test_transcripts_keep_real_call_transcripts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EXA_API_KEY", "k")
+    rec = _Recorder({"api.exa.ai": httpx.Response(200, json=_LIVE_TRANSCRIPTS)})
+    async with _client(rec) as client:
+        result = await TranscriptsSource(client=client).fetch("AAPL", company_name="Apple Inc.")
+    assert len(result.items) == len(_LIVE_TRANSCRIPTS["results"]) == 3
+    assert {i.metadata["document_type"] for i in result.items} == {"earnings_call_transcript"}
+
+
+@pytest.mark.parametrize(
+    ("title", "ticker", "company", "expected"),
+    [
+        ("Apple (AAPL) Q4 2026 Earnings Call Transcript", "AAPL", "Apple Inc.", True),
+        ("Apple Inc. (NASDAQ: AAPL) Q4 2026 Earnings Call Transcript", "AAPL", None, True),
+        ("AAPL Q4 2026 earnings call transcript", "AAPL", None, True),
+        ("Apple Inc. Q4 2026 Earnings Call Transcript", "AAPL", "Apple Inc.", True),
+        ("Earnings call transcript: Apple Q4 2026 beats", "AAPL", "Apple Inc.", True),
+        ("Berkshire Hathaway (BRK.B) Q3 Earnings Call Transcript", "BRK-B", None, True),
+        ("Apple Inc. Form 10-Q for the period ended June 27, 2026", "AAPL", "Apple Inc.", False),
+        ("Apple Inc. Form 8-K filed July 30, 2026", "AAPL", "Apple Inc.", False),
+        ("Apple Hospitality REIT (APLE) Q2 Earnings Call Transcript", "AAPL", "Apple Inc.", False),
+        ("Apple Hospitality REIT Q2 Earnings Call Transcript", "AAPL", "Apple Inc.", False),
+        ("Microsoft (MSFT) Q1 Earnings Call Transcript", "AAPL", "Apple Inc.", False),
+        ("Apple Q4 2026 Earnings Call Transcript", "AAPL", None, False),
+        ("AT&T Q3 2026 Earnings Call Transcript", "T", None, False),
+        ("Read the full transcript of the Apple keynote", "AAPL", "Apple Inc.", False),
+        ("Microsoft (MSFT) Earnings Call Transcripts | Business Quant", "MSFT", None, False),
+    ],
+)
+def test_is_company_transcript(
+    title: str, ticker: str, company: str | None, expected: bool
+) -> None:
+    assert is_company_transcript(title, ticker, company) is expected
+
+
+@pytest.mark.parametrize(
+    ("status", "payload", "message", "absent"),
+    [
+        (403, {"tag": "SNAPSHOT_NOT_ON_PLAN"}, "SNAPSHOT_NOT_ON_PLAN", "API key"),
+        (401, {"tag": "INVALID_API_KEY"}, "rejected the API key", "INVALID"),
+        (403, None, "rejected the API key", "None"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_exa_refusals_are_named_accurately(
+    status: int, payload: dict[str, str] | None, message: str, absent: str
+) -> None:
+    response = httpx.Response(status, json=payload) if payload else httpx.Response(status)
+    rec = _Recorder({"api.exa.ai": response})
+    async with _client(rec) as client:
+        with pytest.raises(VendorNotConfiguredError) as exc:
+            await exa_mod.exa_search(client, "secret-key", {"query": "q"}, symbol="AAPL")
+    assert message in str(exc.value)
+    assert absent not in str(exc.value)
+    assert "secret-key" not in str(exc.value)
 
 
 @pytest.mark.asyncio

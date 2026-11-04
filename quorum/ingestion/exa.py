@@ -1,15 +1,16 @@
 """Exa search client + adapters for news headlines and earnings-call transcripts.
 
-Built from the documented API (https://exa.ai/docs, fetched 2026-09-22) WITHOUT a
-live key. Per CLAUDE.md's "confirm against the live API" rule, the request body
-below (``category`` values, ``contents.highlights`` option names, date format,
-``costDollars`` shape) MUST be verified with one live ``POST /search`` before this
-is relied on in production.
+Request bodies were verified against the live ``POST /search`` on 2026-11-04. Two
+findings shape them: ``category: "financial report"`` returns SEC filings rather
+than call transcripts, so transcripts search the default index and validate each
+title; and ``numSentences`` / ``highlightsPerUrl`` are deprecated (asking for more
+highlights per URL changed nothing), while ``highlights.query`` still steers which
+passages come back.
 
 Error mapping follows the other news providers:
 
 * missing key            -> ``VendorNotConfiguredError``
-* HTTP 401 / 403         -> ``VendorNotConfiguredError`` (key rejected; skip vendor)
+* HTTP 401 / 403         -> ``VendorNotConfiguredError`` (key or plan refused; skip vendor)
 * HTTP 429 / local budget -> ``VendorRateLimitError`` (skip to the next vendor)
 * anything else non-2xx  -> ``httpx.HTTPStatusError``
 """
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
@@ -60,6 +62,17 @@ _TRANSCRIPT_LOOKBACK_DAYS = 120
 _MAX_SPAN = 255  # evidence.span is String(255)
 # Below SEC EDGAR (~0.75): a third-party transcript is a secondary copy of the call.
 TRANSCRIPT_AUTHORITY = 0.70
+# Tickers a title declares, e.g. "(AAPL)" or "(NYSE: APLE)".
+_TITLE_TICKER = re.compile(r"\(\s*(?:[A-Za-z]+\s*:\s*)?([A-Z][A-Z.\-]{0,6})\s*\)")
+_CORPORATE_SUFFIX = (
+    r"(?:inc|incorporated|corp|corporation|co|company|ltd|limited|plc|llc|holdings?|group)"
+)
+# What may directly follow a company name in a transcript title. Without this,
+# "Apple" would also match "Apple Hospitality REIT".
+_AFTER_COMPANY = (
+    r"(?:['’]s)?[\s,:|()\-–—]*"
+    r"(?:q[1-4]\b|fy\d*\b|fiscal\b|first\b|second\b|third\b|fourth\b|full\b|earnings\b|conference\b)"
+)
 
 RateLimiter = Callable[[str], Awaitable[bool]]
 
@@ -135,7 +148,7 @@ async def exa_search(
     )
     raise_for_throttle(response, vendor="Exa", symbol=symbol)
     if response.status_code in (401, 403):
-        raise VendorNotConfiguredError(f"Exa rejected the API key (HTTP {response.status_code})")
+        raise VendorNotConfiguredError(_refusal_message(response))
     response.raise_for_status()
     payload = response.json()
     results = payload.get("results") if isinstance(payload, dict) else None
@@ -147,8 +160,20 @@ async def exa_search(
     return ExaSearchResponse(results=list(results or []), cost_usd=cost_usd)
 
 
+def _refusal_message(response: httpx.Response) -> str:
+    """Name the refusal: a valid key can still get 403 for a feature off its plan."""
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = None
+    tag = payload.get("tag") if isinstance(payload, dict) else None
+    if tag and tag != "INVALID_API_KEY":
+        return f"Exa refused the request (HTTP {response.status_code}, {tag})"
+    return f"Exa rejected the API key (HTTP {response.status_code})"
+
+
 def best_highlights(result: dict[str, Any], limit: int = 2) -> list[str]:
-    """Highlights ordered by ``highlightScores`` (desc), cleaned, top ``limit``."""
+    """Highlights ordered by ``highlightScores`` (desc) when present, cleaned, top ``limit``."""
     highlights = [clean_text(h) for h in result.get("highlights") or []]
     scores = list(result.get("highlightScores") or [])
     scored = [
@@ -196,9 +221,7 @@ async def fetch_exa_news(
         "category": "news",
         "numResults": max(1, min(max_items, 100)),
         "startPublishedDate": start,
-        "contents": {
-            "highlights": {"numSentences": 3, "highlightsPerUrl": 2, "query": f"{label} stock"}
-        },
+        "contents": {"highlights": {"query": f"{label} stock"}},
     }
     if end:
         body["endPublishedDate"] = end
@@ -233,8 +256,33 @@ async def fetch_exa_news(
     return articles
 
 
+def is_company_transcript(title: str, ticker: str, company_name: str | None = None) -> bool:
+    """Whether a result title is an earnings-call transcript for this company.
+
+    Fails closed: dropping a real transcript loses evidence, but keeping a filing
+    or another company's call would attach a false citation to a claim.
+    """
+    lowered = title.lower()
+    # Singular on purpose: "Earnings Call Transcripts" is a listing page, not a call.
+    if not re.search(r"\btranscript\b", lowered) or not re.search(r"\b(earnings|call)\b", lowered):
+        return False
+    declared = [found.replace(".", "-") for found in _TITLE_TICKER.findall(title)]
+    if declared:
+        return ticker.replace(".", "-") in declared
+    # Bare single letters read as ordinary words, so they must be declared above.
+    if len(ticker) > 1 and re.search(
+        rf"(?<![A-Za-z0-9.&-]){re.escape(ticker)}(?![A-Za-z0-9&-])", title
+    ):
+        return True
+    name = re.sub(rf"[\s,]+{_CORPORATE_SUFFIX}\.?$", "", (company_name or "").strip(), flags=re.I)
+    if not name:
+        return False
+    pattern = rf"\b{re.escape(name)}\b(?:[\s,]+{_CORPORATE_SUFFIX}\.?)*{_AFTER_COMPANY}"
+    return re.search(pattern, title, flags=re.I) is not None
+
+
 class TranscriptsSource(Source):
-    """Earnings-call transcripts via Exa (category "financial report").
+    """Earnings-call transcripts via Exa, validated by title (see ``is_company_transcript``).
 
     Never fabricates content: with no key it raises ``VendorNotConfiguredError``
     (the orchestrator records ``vendor_not_configured`` with zero items) and in
@@ -278,15 +326,10 @@ class TranscriptsSource(Source):
         body: dict[str, Any] = {
             "query": f"{name} {symbol} earnings call transcript".strip(),
             "type": "auto",
-            "category": "financial report",
             "numResults": self._max_items,
             "startPublishedDate": start,
             "contents": {
-                "highlights": {
-                    "numSentences": 3,
-                    "highlightsPerUrl": 5,
-                    "query": "guidance outlook forecast analyst Q&A questions",
-                }
+                "highlights": {"query": "guidance outlook forecast analyst Q&A questions"}
             },
         }
         if end:
@@ -308,6 +351,9 @@ class TranscriptsSource(Source):
             published = parse_published_at(raw.get("publishedDate"))
             published_at = format_published_at(published)
             if not since_passes(published, since) or not is_known_by(published_at, as_of_date):
+                continue
+            if not is_company_transcript(clean_text(raw.get("title")), symbol, name):
+                logger.info("Dropping non-transcript Exa result for %s: %s", symbol, raw.get("url"))
                 continue
             items.append(_transcript_item(symbol, raw, published_at, per_item_cost))
         return SourceResult(

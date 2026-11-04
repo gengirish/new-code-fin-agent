@@ -1,0 +1,37 @@
+{
+  "results": [
+    {
+      "id": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/aapl-20260627.htm",
+      "title": "Apple Inc. Form 10-Q for the period ended June 27, 2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/aapl-20260627.htm",
+      "publishedDate": "2026-07-31T10:01:02.000Z",
+      "highlights": [
+        "aapl-20260627\n\nSECURITIES AND EXCHANGE COMMISSION\n\nWashington, D.C. 20549\n\nFORM 10-Q\n\n(Mark One)\n\n☒ QUARTERLY REPORT PURSUANT TO SECTION 13 OR 15(d) OF THE SECU"
+      ]
+    },
+    {
+      "id": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000018/aapl-20260730.htm",
+      "title": "Apple Inc. Form 8-K filed July 30, 2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000018/aapl-20260730.htm",
+      "publishedDate": "2026-07-30T20:30:28.000Z",
+      "highlights": [
+        "aapl-20260730\n\nCURRENT REPORT\n\nPursuant to Section 13 OR 15(d) of The Securities Exchange Act of 1934\n\nJuly 30, 2026\n\nDate of Report (Date of earliest event rep"
+      ]
+    },
+    {
+      "id": "https://www.sec.gov/Archives/edgar/data/1418121/000119312526342419/aple-20260810.htm",
+      "title": "Apple Hospitality REIT, Inc. Form 8-K filed August 10, 2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/1418121/000119312526342419/aple-20260810.htm",
+      "publishedDate": "2026-08-10T20:15:25.000Z",
+      "highlights": [
+        "8-K\n\n## FORM 8-K\n\nCURRENT REPORT\n\nPursuant to Section 13 or 15(d) of the Securities Exchange Act of 1934\n\nDate of Report (Date of earliest event reported): Augu"
+      ]
+    }
+  ],
+  "costDollars": {
+    "total": 0.007,
+    "search": {
+      "neural": 0.007
+    }
+  }
+}
