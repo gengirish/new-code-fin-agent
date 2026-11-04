@@ -114,6 +114,29 @@ def test_backtest_from_output_reads_final_decision_rating() -> None:
     assert result["was_correct"] is True
 
 
+@pytest.mark.parametrize(
+    ("rating", "expected"),
+    [
+        ("buy", "BUY"),
+        ("overweight", "BUY"),
+        ("Overweight", "BUY"),
+        ("hold", "HOLD"),
+        ("underweight", "SELL"),
+        ("sell", "SELL"),
+    ],
+)
+def test_backtest_from_output_maps_every_pm_rating(rating: str, expected: str) -> None:
+    output = {"prices": [100.0] * 6, "final_decision": {"rating": rating}}
+    assert backtest_from_output(output)["predicted_action"] == expected
+
+
+def test_backtest_from_output_unknown_rating_is_undecidable_not_hold() -> None:
+    output = {"prices": [100.0] * 6, "final_decision": {"rating": "moonshot"}}
+    result = backtest_from_output(output)
+    assert result["predicted_action"] is None
+    assert result["was_correct"] is None
+
+
 def test_decision_accuracy_5d_rate() -> None:
     up = [100.0, 100.0, 100.0, 100.0, 100.0, 110.0]  # +10%
     down = [100.0, 100.0, 100.0, 100.0, 100.0, 90.0]  # -10%

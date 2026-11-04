@@ -20,15 +20,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from quorum.domain.rating import RATINGS_5_TIER, rating_to_action
+
 # |5d return| (percent) below this counts as a correct HOLD.
 HOLD_BAND_PCT = 3.0
 
-# Map final-decision ratings / trader actions onto BUY/SELL/HOLD.
-_RATING_TO_ACTION = {
-    "buy": "BUY",
-    "sell": "SELL",
-    "hold": "HOLD",
-}
+_KNOWN_RATINGS = frozenset(rating.lower() for rating in RATINGS_5_TIER)
 
 
 def _forward_returns(
@@ -106,9 +103,11 @@ def _action_from_output(output: dict[str, Any]) -> str | None:
 
     decision = output.get("final_decision")
     if isinstance(decision, dict):
-        rating = decision.get("rating")
-        if rating is not None:
-            return _RATING_TO_ACTION.get(str(rating).lower().strip())
+        rating = str(decision.get("rating") or "").lower().strip()
+        # rating_to_action maps anything unrecognised to hold, which would score a
+        # garbage rating as a real decision here rather than as undecidable.
+        if rating in _KNOWN_RATINGS:
+            return rating_to_action(rating).upper()
     return None
 
 
