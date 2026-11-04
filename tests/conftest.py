@@ -17,6 +17,7 @@ import pytest_asyncio
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient
+from quorum.agents.graph_runtime import shutdown_analysis_graph_runtime
 from quorum.config import get_settings
 from quorum.domain.enums import Role
 from quorum.domain.models import Membership, Organization, User
@@ -176,6 +177,9 @@ async def session_factory(migrated_db: str) -> AsyncIterator[async_sessionmaker[
     try:
         yield factory
     finally:
+        # The graph singleton's checkpointer pool and lock belong to this test's
+        # event loop; a later test reusing them fails with "different event loop".
+        await shutdown_analysis_graph_runtime()
         await dispose_engine()
         get_settings.cache_clear()
 

@@ -1,8 +1,10 @@
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from quorum.domain.evidence_time import evidence_published_at, is_known_as_of
 from quorum.domain.models import Evidence, IngestionRun
 
 
@@ -61,14 +63,42 @@ class EvidenceRepository:
         org_id: UUID,
         ticker_symbol: str,
         *,
+        as_of: datetime | None = None,
         limit: int = 500,
     ) -> list[Evidence]:
+        """Newest evidence for a ticker, restricted to what was known at ``as_of``.
+
+        ``as_of`` None (a live run) applies no point-in-time filter. Otherwise a
+        dated row must be published at or before ``as_of``; an undated row is
+        judged by :func:`is_known_as_of` (undated news/social withheld, anything
+        else known by its fetch time). Rows ingested before ``published_at`` was
+        populated fall back to the time recorded in their metadata.
+        """
         symbol = ticker_symbol.upper()
-        result = await session.execute(
+        stmt = (
             select(Evidence)
             .join(IngestionRun, Evidence.run_id == IngestionRun.id)
             .where(Evidence.org_id == org_id, IngestionRun.ticker_symbol == symbol)
-            .order_by(Evidence.retrieved_at.desc())
-            .limit(limit)
         )
-        return list(result.scalars().all())
+        if as_of is not None:
+            stmt = stmt.where(
+                or_(
+                    Evidence.published_at <= as_of,
+                    Evidence.published_at.is_(None),
+                )
+            )
+        result = await session.execute(stmt.order_by(Evidence.retrieved_at.desc()).limit(limit))
+        rows = list(result.scalars().all())
+        if as_of is None:
+            return rows
+        return [
+            row
+            for row in rows
+            if is_known_as_of(
+                source_type=row.source_type,
+                published_at=row.published_at
+                or evidence_published_at(row.source_type, row.metadata_),
+                retrieved_at=row.retrieved_at,
+                as_of=as_of,
+            )
+        ]

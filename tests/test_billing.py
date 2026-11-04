@@ -29,14 +29,14 @@ async def test_create_checkout_session_stub_when_no_stripe() -> None:
 
 
 @pytest.mark.integration
-def test_checkout_endpoint_returns_labeled_stub_url(
-    client: TestClient,
-    migrated_db: str,
+@pytest.mark.asyncio
+async def test_checkout_endpoint_returns_labeled_stub_url(
+    async_client: AsyncClient,
+    org_a: Organization,
 ) -> None:
-    org_id = uuid4()
-    headers = dev_auth_header(org_id, Role.ADMIN, f"billing-{uuid4().hex[:8]}@test.quorum")
+    headers = dev_auth_header(org_a.id, Role.ADMIN, f"billing-{uuid4().hex[:8]}@test.quorum")
 
-    response = client.post(
+    response = await async_client.post(
         "/api/v1/billing/checkout",
         json={"plan": "pro"},
         headers=headers,

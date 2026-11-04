@@ -12,19 +12,28 @@ from quorum.agents.schemas import (
     RiskCommitteeOutput,
 )
 from quorum.agents.state import (
+    CITE_ONLY_LISTED_IDS,
     AgentState,
     ClaimOutput,
     DebateRound,
     DecisionDraft,
     evidence_snippet,
     merge_cost,
+    sanitize_claim_evidence,
     state_evidence_ids,
 )
 
 _DEBATE_TEMPLATE = load_prompt_template("prompts/v1/debate.md")
 
 
-def _drafts_to_claims(drafts: list[ClaimDraft], agent: str, stub: bool) -> list[ClaimOutput]:
+def _drafts_to_claims(
+    state: AgentState,
+    drafts: list[ClaimDraft],
+    agent: str,
+    stub: bool,
+    evidence_ids: list[str],
+) -> list[ClaimOutput]:
+    drafts = sanitize_claim_evidence(state, drafts, evidence_ids, agent=agent)
     return [
         ClaimOutput(
             text=d.text,
@@ -84,10 +93,14 @@ def bull_researcher_node(state: AgentState) -> dict[str, Any]:
     )
     output = gateway.structured(
         BullDebateOutput,
-        messages=build_messages("Bull researcher — structured output only.", prompt),
+        messages=build_messages(
+            f"Bull researcher — structured output only. {CITE_ONLY_LISTED_IDS}", prompt
+        ),
         context={"ticker": ticker, "agent": "bull_researcher", "evidence_ids": evidence_ids},
     )
-    claims = _drafts_to_claims(output.claims, "bull_researcher", gateway.is_stub)
+    claims = _drafts_to_claims(
+        state, output.claims, "bull_researcher", gateway.is_stub, evidence_ids
+    )
     debate_entry = DebateRound(
         round_number=round_number,
         agent="bull_researcher",
@@ -127,10 +140,14 @@ def bear_researcher_node(state: AgentState) -> dict[str, Any]:
     )
     output = gateway.structured(
         BearDebateOutput,
-        messages=build_messages("Bear researcher — structured output only.", prompt),
+        messages=build_messages(
+            f"Bear researcher — structured output only. {CITE_ONLY_LISTED_IDS}", prompt
+        ),
         context={"ticker": ticker, "agent": "bear_researcher", "evidence_ids": evidence_ids},
     )
-    claims = _drafts_to_claims(output.claims, "bear_researcher", gateway.is_stub)
+    claims = _drafts_to_claims(
+        state, output.claims, "bear_researcher", gateway.is_stub, evidence_ids
+    )
     debate_entry = DebateRound(
         round_number=round_number,
         agent="bear_researcher",
@@ -174,7 +191,10 @@ def _run_risk_node(state: AgentState, node_name: str, risk_agent: str) -> dict[s
     )
     output = gateway.structured(
         RiskCommitteeOutput,
-        messages=build_messages(f"Risk committee ({risk_agent}) — structured output only.", prompt),
+        messages=build_messages(
+            f"Risk committee ({risk_agent}) — structured output only. {CITE_ONLY_LISTED_IDS}",
+            prompt,
+        ),
         context={
             "ticker": ticker,
             "agent": node_name,
@@ -182,7 +202,7 @@ def _run_risk_node(state: AgentState, node_name: str, risk_agent: str) -> dict[s
             "evidence_ids": evidence_ids,
         },
     )
-    claims = _drafts_to_claims(output.claims, node_name, gateway.is_stub)
+    claims = _drafts_to_claims(state, output.claims, node_name, gateway.is_stub, evidence_ids)
     debate_entry = DebateRound(
         round_number=int(state.get("risk_rounds") or 0) + 1,
         agent=node_name,

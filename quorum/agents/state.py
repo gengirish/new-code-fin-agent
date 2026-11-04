@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import logging
 import operator
 from typing import Annotated, Any, Literal, TypedDict
 
 from langchain_core.messages import BaseMessage
 from pydantic import BaseModel, Field
+
+from quorum.domain.credibility import evidence_published_at, resolve_as_of
+
+logger = logging.getLogger(__name__)
 
 
 class ClaimOutput(BaseModel):
@@ -127,26 +132,129 @@ def state_evidence_ids(state: AgentState, *source_types: str) -> list[str]:
     allowed = {s.lower() for s in source_types}
     ids: list[str] = []
     for item in state.get("evidence") or []:
-        ref = item if isinstance(item, EvidenceItem) else EvidenceItem.model_validate(item)
+        ref = _as_evidence_item(item)
         if ref.source_type.lower() in allowed:
             ids.append(ref.id)
     return ids
 
 
-def evidence_snippet(state: AgentState, evidence_ids: list[str], limit: int = 6) -> str:
-    """Format evidence content for LLM prompts."""
-    by_id = {}
+CITE_ONLY_LISTED_IDS = (
+    "Cite ONLY evidence ids listed below (the value after `id=`), copied exactly. "
+    "Never invent, abbreviate, or reuse ids from elsewhere."
+)
+
+_SNIPPET_MAX_ITEMS = 20
+_SNIPPET_MAX_CHARS = 6000
+_SNIPPET_ITEM_CHARS = 350
+
+
+def _as_evidence_item(item: Any) -> EvidenceItem:
+    return item if isinstance(item, EvidenceItem) else EvidenceItem.model_validate(item)
+
+
+def _evidence_by_id(state: AgentState) -> dict[str, EvidenceItem]:
+    by_id: dict[str, EvidenceItem] = {}
     for item in state.get("evidence") or []:
-        ref = item if isinstance(item, EvidenceItem) else EvidenceItem.model_validate(item)
+        ref = _as_evidence_item(item)
         by_id[ref.id] = ref
+    return by_id
+
+
+def _ordered_ids(state: AgentState, ids: list[str], by_id: dict[str, EvidenceItem]) -> list[str]:
+    """Order by credibility desc, then recency desc; stable when neither is known.
+
+    Items dated after the run's as-of date sort after dated in-window items.
+    """
+    scores = state.get("credibility_scores") or {}
+    as_of = resolve_as_of(state.get("trade_date"))
+
+    def key(pair: tuple[int, str]) -> tuple[float, float, int]:
+        index, eid = pair
+        cred = float(scores.get(eid, -1.0)) if scores else 0.0
+        published = evidence_published_at(by_id[eid].model_dump())
+        in_window = published is not None and published <= as_of
+        ts = published.timestamp() if in_window else float("-inf")
+        return (-cred, -ts, index)
+
+    return [eid for _, eid in sorted(enumerate(ids), key=key)]
+
+
+def evidence_snippet(
+    state: AgentState,
+    evidence_ids: list[str],
+    limit: int = _SNIPPET_MAX_ITEMS,
+    *,
+    max_chars: int = _SNIPPET_MAX_CHARS,
+    item_chars: int = _SNIPPET_ITEM_CHARS,
+) -> str:
+    """Format evidence for LLM prompts, one line per item, each tagged with its citable id.
+
+    Items are ordered by credibility / recency when known, capped at ``limit`` items and a
+    ``max_chars`` total budget (the first item is always included), content truncated to
+    ``item_chars``.
+    """
+    by_id = _evidence_by_id(state)
+    seen: set[str] = set()
+    present: list[str] = []
+    for eid in evidence_ids:
+        if eid in by_id and eid not in seen:
+            seen.add(eid)
+            present.append(eid)
+    if not present:
+        return "(no evidence spans available)"
     lines: list[str] = []
-    for eid in evidence_ids[:limit]:
-        ref = by_id.get(eid)
-        if ref is None:
-            continue
-        span = f" [{ref.span}]" if ref.span else ""
-        lines.append(f"- ({ref.source_type}{span}) {ref.content[:500]}")
-    return "\n".join(lines) if lines else "(no evidence spans available)"
+    used = 0
+    for eid in _ordered_ids(state, present, by_id)[:limit]:
+        ref = by_id[eid]
+        label = f"{ref.source_type} · {ref.span}" if ref.span else ref.source_type
+        content = " ".join(ref.content.split())
+        if len(content) > item_chars:
+            content = content[: item_chars - 1].rstrip() + "…"
+        line = f"- [id={ref.id}] ({label}) {content}"
+        if lines and used + len(line) + 1 > max_chars:
+            break
+        lines.append(line)
+        used += len(line) + 1
+    omitted = len(present) - len(lines)
+    footer = f"\n({omitted} lower-ranked evidence items omitted)" if omitted > 0 else ""
+    return f"{CITE_ONLY_LISTED_IDS}\n" + "\n".join(lines) + footer
+
+
+def sanitize_claim_evidence[T: BaseModel](
+    state: AgentState,
+    drafts: list[T],
+    fallback_ids: list[str],
+    *,
+    agent: str,
+) -> list[T]:
+    """Keep only model-cited ids that exist in the run's evidence set.
+
+    A claim whose ids are all invalid (or empty) falls back to the first ``fallback_ids``
+    entry so every claim still carries >=1 real evidence ref. Dropped ids are logged.
+    """
+    valid = set(_evidence_by_id(state))
+    fallback = [eid for eid in fallback_ids if eid in valid] or [e for e in fallback_ids if e]
+    dropped = 0
+    fallbacks = 0
+    result: list[T] = []
+    for draft in drafts:
+        cited = list(getattr(draft, "evidence_ids", None) or [])
+        kept = list(dict.fromkeys(eid for eid in cited if eid in valid))
+        dropped += len(cited) - len([eid for eid in cited if eid in valid])
+        if not kept and fallback:
+            kept = fallback[:1]
+            fallbacks += 1
+        if kept != cited:
+            draft = draft.model_copy(update={"evidence_ids": kept or cited})
+        result.append(draft)
+    if dropped or fallbacks:
+        logger.warning(
+            "claim evidence sanitized agent=%s dropped_ids=%d fallback_claims=%d",
+            agent,
+            dropped,
+            fallbacks,
+        )
+    return result
 
 
 def merge_cost(state: AgentState, delta_usd: float) -> dict[str, Any]:

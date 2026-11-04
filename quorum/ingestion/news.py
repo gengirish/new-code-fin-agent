@@ -1,15 +1,16 @@
-"""Financial news ingestion — NewsAPI, NewsData.io, and RSS fallbacks."""
+"""Financial news ingestion — Exa (when keyed), NewsAPI, NewsData.io, and RSS fallbacks."""
 
 from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from urllib.parse import quote
 
 import httpx
 
+from quorum.config import get_settings
 from quorum.ingestion.base import (
     NoMarketDataError,
     Source,
@@ -22,6 +23,8 @@ from quorum.ingestion.base import (
     normalize_ticker,
     utc_now,
 )
+from quorum.ingestion.date_window import is_known_by, parse_as_of
+from quorum.ingestion.exa import exa_api_key
 from quorum.ingestion.news_helpers import (
     authority_score_for_url,
     clean_text,
@@ -37,6 +40,7 @@ logger = logging.getLogger(__name__)
 _USER_AGENT = "Quorum/0.1 (research ingestion; contact@quorum.local)"
 _TIMEOUT_SECONDS = 15.0
 _MAX_ITEMS = 10
+_MAX_SPAN = 255  # evidence.span is String(255)
 
 
 def _news_api_key() -> str | None:
@@ -63,8 +67,12 @@ class NewsSource(Source):
         ticker: str,
         *,
         since: datetime | None = None,
+        as_of: date | datetime | None = None,
+        company_name: str | None = None,
     ) -> SourceResult:
         symbol = normalize_ticker(ticker)
+        as_of_date = parse_as_of(as_of)
+        spend: dict[str, float] = {}
         if ingestion_stub_enabled():
             return self._stub_result(symbol)
 
@@ -80,21 +88,27 @@ class NewsSource(Source):
                 newsdata_api_key=_newsdata_api_key(),
                 since=since,
                 max_items=_MAX_ITEMS,
+                exa_api_key=exa_api_key(),
+                as_of=as_of_date,
+                company_name=company_name,
+                exa_domains=get_settings().exa_news_domain_list,
+                spend=spend,
             )
-            items = self._normalize_articles(symbol, articles, since=since)
+            items = self._normalize_articles(symbol, articles, since=since, as_of=as_of_date)
             if not items:
-                return self._stub_result(symbol, reason="no_headlines")
+                return self._stub_result(symbol, reason="no_headlines", spend=spend)
             return SourceResult(
                 items=items,
                 fetched_at=utc_now(),
                 source_type=self.source_type,
                 stub=False,
+                vendor_cost_usd=round(sum(spend.values()), 6),
             )
         # Every provider in the chain came back empty. Same reaction as an empty
         # normalization pass, so it reuses the "no_headlines" stub reason.
         except NoMarketDataError as exc:
             logger.warning("News returned no usable headlines for %s: %s", symbol, exc)
-            return self._stub_result(symbol, reason="no_headlines")
+            return self._stub_result(symbol, reason="no_headlines", spend=spend)
         except (
             httpx.HTTPError,
             httpx.TimeoutException,
@@ -102,7 +116,7 @@ class NewsSource(Source):
             VendorNotConfiguredError,
         ) as exc:
             logger.warning("News fetch failed for %s, using stub: %s", symbol, exc)
-            return self._stub_result(symbol, reason="network_unavailable")
+            return self._stub_result(symbol, reason="network_unavailable", spend=spend)
         finally:
             if self._owns_client and self._client is None:
                 await client.aclose()
@@ -113,11 +127,13 @@ class NewsSource(Source):
         articles: list[dict[str, Any]],
         *,
         since: datetime | None,
+        as_of: date | None = None,
     ) -> list[SourceItem]:
         filtered = [
             article
             for article in dedupe_articles(articles)
             if since_passes(article.get("published_at"), since)
+            and is_known_by(article.get("published_at"), as_of)
         ][:_MAX_ITEMS]
 
         items: list[SourceItem] = []
@@ -135,30 +151,35 @@ class NewsSource(Source):
 
             slug = quote(guid, safe="")[:80]
             source_ref = f"news:{source_provider}:{ticker}:{slug}"
-            span = f"{outlet} · {published_at or 'undated'}"
+            span = f"{outlet} · {published_at or 'undated'}"[:_MAX_SPAN]
             content = title
             if description and description not in title:
                 content = f"{title}. {description}"
 
+            metadata: dict[str, Any] = {
+                "ticker": ticker,
+                "title": title,
+                "url": url,
+                "outlet": outlet,
+                "published_at": published_at,
+                "source_provider": source_provider,
+                "authority_score": authority_score_for_url(url, outlet),
+            }
+            for extra in ("highlights", "author", "vendor_cost_usd"):
+                if article.get(extra) is not None:
+                    metadata[extra] = article[extra]
             items.append(
-                SourceItem(
-                    source_ref=source_ref,
-                    span=span,
-                    content=content,
-                    metadata={
-                        "ticker": ticker,
-                        "title": title,
-                        "url": url,
-                        "outlet": outlet,
-                        "published_at": published_at,
-                        "source_provider": source_provider,
-                        "authority_score": authority_score_for_url(url, outlet),
-                    },
-                )
+                SourceItem(source_ref=source_ref, span=span, content=content, metadata=metadata)
             )
         return items
 
-    def _stub_result(self, ticker: str, *, reason: str = "QUORUM_INGESTION_STUB") -> SourceResult:
+    def _stub_result(
+        self,
+        ticker: str,
+        *,
+        reason: str = "QUORUM_INGESTION_STUB",
+        spend: dict[str, float] | None = None,
+    ) -> SourceResult:
         seed = deterministic_seed(ticker)
         headlines = [
             f"{ticker} beats revenue expectations in latest quarter",
@@ -190,4 +211,6 @@ class NewsSource(Source):
             fetched_at=utc_now(),
             source_type=self.source_type,
             stub=True,
+            # A paid provider may have been charged even though nothing survived.
+            vendor_cost_usd=round(sum((spend or {}).values()), 6),
         )

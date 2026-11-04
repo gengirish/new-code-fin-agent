@@ -32,6 +32,9 @@ def test_health_returns_ok(client: TestClient) -> None:
     assert body["ingestion"] in {"live", "stub"}
     # mode is "live" only when both LLM and ingestion are live.
     assert (body["mode"] == "live") == (body["llm"] == "live" and body["ingestion"] == "live")
+    # Null when Redis is unreachable, else a non-negative count.
+    assert "fallbacks_24h" in body
+    assert body["fallbacks_24h"] is None or body["fallbacks_24h"] >= 0
 
 
 def test_health_mode_stub_when_llm_stub_enabled(

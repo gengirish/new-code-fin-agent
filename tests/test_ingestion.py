@@ -184,7 +184,12 @@ async def test_ingestion_includes_social_evidence(
                     response=httpx.Response(self.status_code),
                 )
 
-    async def _fake_get(self: object, url: str, **kwargs: object) -> _FakeHttpResponse:
+    real_get = httpx.AsyncClient.get
+
+    async def _fake_get(self: httpx.AsyncClient, url: str, **kwargs: object) -> object:
+        # The patch is class-wide, so it also catches async_client's calls to the app.
+        if url.startswith("/"):
+            return await real_get(self, url, **kwargs)
         if "reddit.com" in url:
             return _FakeHttpResponse(reddit_payload)
         if "stocktwits.com" in url:

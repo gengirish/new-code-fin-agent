@@ -167,6 +167,7 @@ class MemoryService:
                 realized_return=realized,
                 benchmark_return=benchmark,
                 benchmark_symbol=benchmark_symbol,
+                returns_source="stub" if stub_used else "price_series",
                 was_correct=was_correct,
             )
             created.append(outcome.id)
@@ -278,6 +279,7 @@ class MemoryService:
             decision_id=decision_id,
             text=text,
             embedding=embedding,
+            embedding_source=embed_source,
         )
         return lesson.id
 

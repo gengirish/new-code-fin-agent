@@ -7,11 +7,13 @@ from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
-from fastapi.testclient import TestClient
+from httpx import AsyncClient
 from quorum.domain.enums import Role
-from quorum.domain.models import AnalysisRun, Report
+from quorum.domain.models import AnalysisRun, Organization, Report
+from quorum.infra.db import set_org_context
 from quorum.infra.storage import StorageClient
 from quorum.services.report_service import ReportService
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from tests.conftest import dev_auth_header
 
@@ -77,57 +79,47 @@ def test_download_url_uses_presigned_url_when_r2_configured(
 
 
 @pytest.mark.integration
-def test_download_report_endpoint_returns_html(
-    client: TestClient,
-    migrated_db: str,
+@pytest.mark.asyncio
+async def test_download_report_endpoint_returns_html(
+    async_client: AsyncClient,
+    session_factory: async_sessionmaker[AsyncSession],
+    org_a: Organization,
 ) -> None:
-    org_id = uuid4()
+    org_id = org_a.id
     run_id = uuid4()
     report_id = uuid4()
     headers = dev_auth_header(org_id, Role.ANALYST, f"reports-{uuid4().hex[:8]}@test.quorum")
-
-    from quorum.config import get_settings
-    from quorum.infra.db import get_session_factory
-
-    factory = get_session_factory(get_settings())
     now = datetime.now(UTC)
 
-    async def _seed() -> None:
-        async with factory() as session:
-            from quorum.infra.db import set_org_context
-
-            await set_org_context(session, org_id)
-            session.add(
-                AnalysisRun(
-                    id=run_id,
-                    org_id=org_id,
-                    ticker_symbol="AAPL",
-                    status="completed",
-                    mode="stub",
-                    prompt_version="v1",
-                    conviction=0.72,
-                    completed_at=now,
-                )
+    async with session_factory() as session:
+        await set_org_context(session, org_id)
+        session.add(
+            AnalysisRun(
+                id=run_id,
+                org_id=org_id,
+                ticker_symbol="AAPL",
+                status="completed",
+                mode="stub",
+                prompt_version="v1",
+                conviction=0.72,
+                completed_at=now,
             )
-            session.add(
-                Report(
-                    id=report_id,
-                    org_id=org_id,
-                    analysis_run_id=run_id,
-                    storage_url=f"stub://local/{org_id}/{run_id}/report.html",
-                    format="html",
-                    expires_at=now + timedelta(days=7),
-                    watermark="Not investment advice",
-                    created_at=now,
-                )
+        )
+        session.add(
+            Report(
+                id=report_id,
+                org_id=org_id,
+                analysis_run_id=run_id,
+                storage_url=f"stub://local/{org_id}/{run_id}/report.html",
+                format="html",
+                expires_at=now + timedelta(days=7),
+                watermark="Not investment advice",
+                created_at=now,
             )
-            await session.commit()
+        )
+        await session.commit()
 
-    import asyncio
-
-    asyncio.run(_seed())
-
-    response = client.get(f"/api/v1/reports/{report_id}/download", headers=headers)
+    response = await async_client.get(f"/api/v1/reports/{report_id}/download", headers=headers)
 
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]

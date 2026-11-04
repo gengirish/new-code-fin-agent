@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from quorum.domain.models import Outcome
+from quorum.domain.models import Decision, Outcome
 
 
 class OutcomeRepository:
@@ -19,6 +19,7 @@ class OutcomeRepository:
         benchmark_return: float,
         was_correct: bool,
         benchmark_symbol: str | None = None,
+        returns_source: str | None = None,
         measured_at: datetime | None = None,
     ) -> Outcome:
         from datetime import UTC
@@ -30,6 +31,7 @@ class OutcomeRepository:
             realized_return=realized_return,
             benchmark_return=benchmark_return,
             benchmark_symbol=benchmark_symbol,
+            returns_source=returns_source,
             was_correct=was_correct,
             measured_at=measured_at or datetime.now(UTC),
         )
@@ -71,6 +73,25 @@ class OutcomeRepository:
             .limit(limit)
         )
         return list(result.scalars().all())
+
+    async def list_unlabeled_with_ticker(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+    ) -> list[tuple[Outcome, str]]:
+        """Outcomes with no ``returns_source`` yet, paired with their decision's ticker."""
+        result = await session.execute(
+            select(Outcome, Decision.ticker)
+            .join(Decision, Outcome.decision_id == Decision.id)
+            .where(Outcome.org_id == org_id, Outcome.returns_source.is_(None))
+        )
+        return [(row[0], str(row[1])) for row in result.all()]
+
+    async def set_returns_source(
+        self, session: AsyncSession, outcome: Outcome, source: str
+    ) -> None:
+        outcome.returns_source = source
+        await session.flush()
 
     async def calibration_stats(
         self,

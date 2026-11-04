@@ -116,7 +116,11 @@ def portfolio_manager_node(state: AgentState) -> dict[str, Any]:
     )
     output = gateway.structured(
         PortfolioManagerOutput,
-        build_messages("Portfolio Manager — final structured decision only.", prompt),
+        build_messages(
+            "Portfolio Manager — final structured decision only. When referencing evidence, "
+            "cite only evidence ids that appear in the key claims; never invent ids.",
+            prompt,
+        ),
         context={"ticker": ticker, "agent": "portfolio_manager"},
     )
     adjusted_conviction = adjust_conviction_for_trust(

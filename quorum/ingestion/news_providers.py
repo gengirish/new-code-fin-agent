@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import xml.etree.ElementTree as ET
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 import httpx
@@ -15,6 +15,8 @@ from quorum.ingestion.base import (
     VendorRateLimitError,
     raise_for_throttle,
 )
+from quorum.ingestion.date_window import is_known_by, parse_as_of
+from quorum.ingestion.exa import fetch_exa_news
 from quorum.ingestion.news_helpers import (
     article_mentions_ticker,
     clean_text,
@@ -244,9 +246,38 @@ async def fetch_with_fallback(
     newsdata_api_key: str | None,
     since: datetime | None = None,
     max_items: int = 10,
+    exa_api_key: str | None = None,
+    as_of: date | datetime | None = None,
+    company_name: str | None = None,
+    exa_domains: list[str] | None = None,
+    spend: dict[str, float] | None = None,
 ) -> tuple[list[dict[str, Any]], str | None]:
-    """Try NewsAPI → NewsData → RSS bundle; return articles and winning provider."""
+    """Try Exa → NewsAPI → NewsData → RSS bundle; return articles and winning provider.
+
+    Exa runs first only when keyed: it is the one provider that honours an upper
+    date bound, so a past-dated run gets point-in-time headlines. Every provider's
+    output is trimmed to ``[since, as_of]`` before it can win. Paid spend is added
+    to ``spend`` (keyed by provider) even when that provider's articles lose.
+    """
+    as_of_date = parse_as_of(as_of)
     providers: list[tuple[str, Any]] = []
+    if exa_api_key:
+        providers.append(
+            (
+                "exa",
+                lambda: fetch_exa_news(
+                    client,
+                    ticker,
+                    exa_api_key,
+                    company_name=company_name,
+                    since=since,
+                    as_of=as_of_date,
+                    max_items=max_items,
+                    domains=exa_domains,
+                    spend=spend,
+                ),
+            )
+        )
     if news_api_key:
         providers.append(
             (
@@ -269,7 +300,10 @@ async def fetch_with_fallback(
         try:
             articles = await fetch_fn()
             filtered = [
-                article for article in articles if since_passes(article.get("published_at"), since)
+                article
+                for article in articles
+                if since_passes(article.get("published_at"), since)
+                and is_known_by(article.get("published_at"), as_of_date)
             ]
             if filtered:
                 return dedupe_articles(filtered)[:max_items], provider_name

@@ -10,6 +10,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from quorum.domain.data_quality import stubbed_sources
 from quorum.domain.enums import AuditAction, AuditResourceType
 from quorum.domain.models import AnalysisRun, Claim, Evidence, Report
 from quorum.infra.db import set_org_context
@@ -305,6 +306,8 @@ def _render_html(
             "</div>"
         )
 
+    quality_banner = _data_quality_banner(run)
+
     sections = [
         _section("Executive Summary", _executive_summary(run, pm_claims)),
         _section("Bull Case", _claims_block(bull_claims)),
@@ -316,6 +319,7 @@ def _render_html(
             f"<p>Ticker: {html.escape(run.ticker_symbol)}</p>"
             f"<p>Run ID: {html.escape(str(run.id))}</p>"
             f"<p>Prompt version: {html.escape(run.prompt_version)}</p>"
+            f"<p>Data mode: {html.escape(run.mode)}</p>"
             f"<p>Generated: "
             f"{html.escape(run.completed_at.isoformat() if run.completed_at else '')}</p>",
         ),
@@ -339,6 +343,10 @@ def _render_html(
     .claim {{ margin-bottom: 1rem; padding-left: 1rem; border-left: 3px solid #ccc; }}
     .evidence {{ font-size: 0.85rem; color: #444; margin-left: 1rem; }}
     .watermark {{ color: #888; font-size: 0.9rem; }}
+    .quality-banner {{
+      background: #f8d7da; border: 1px solid #f1aeb5; color: #58151c;
+      padding: 0.75rem 1rem; margin-bottom: 1.5rem; border-radius: 4px;
+    }}
     .draft-banner {{
       background: #fff3cd; border: 1px solid #f0c36d; color: #664d03;
       padding: 0.75rem 1rem; margin-bottom: 1.5rem; border-radius: 4px;
@@ -347,12 +355,30 @@ def _render_html(
   </style>
 </head>
 <body>
+  {quality_banner}
   {draft_banner}
   <h1>Investment Thesis — {html.escape(run.ticker_symbol)}</h1>
   {body}
   <footer>Run {html.escape(str(run.id))} · Prompt {html.escape(run.prompt_version)}</footer>
 </body>
 </html>"""
+
+
+def _data_quality_banner(run: AnalysisRun) -> str:
+    """Label reports built on stub output or stub evidence; empty for live runs."""
+    if run.mode == "stub":
+        return (
+            '<div class="quality-banner"><strong>STUB RUN</strong> — Deterministic '
+            "placeholder output, not live analysis. Do not share with clients or IC.</div>"
+        )
+    if run.mode == "degraded":
+        sources = ", ".join(stubbed_sources(run.data_quality)) or "one or more sources"
+        return (
+            '<div class="quality-banner"><strong>DEGRADED DATA</strong> — Synthetic '
+            f"evidence was substituted for: {html.escape(sources)}. "
+            "Claims citing it are not backed by real data.</div>"
+        )
+    return ""
 
 
 def _section(title: str, content: str) -> str:

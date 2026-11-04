@@ -12,7 +12,7 @@ from quorum.domain.credibility import aggregate_credibility, score_evidence_item
 def credibility_scorer_node(state: AgentState) -> dict[str, Any]:
     """Score all evidence after analysts complete — before debate."""
     evidence = state.get("evidence") or []
-    scored, scores = score_evidence_items(evidence)
+    scored, scores = score_evidence_items(evidence, as_of=state.get("trade_date"))
     return {
         "source_credibility": scored,
         "credibility_scores": scores,

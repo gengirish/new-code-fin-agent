@@ -14,11 +14,14 @@ from quorum.agents.llm_gateway import stub_mode_enabled
 from quorum.agents.state import AgentState
 from quorum.agents.stream import publish_run_event
 from quorum.config import Settings, get_settings
+from quorum.domain.data_quality import derive_run_mode, summarize_evidence_quality
 from quorum.domain.enums import AuditAction, AuditResourceType
 from quorum.domain.models import AnalysisRun, Claim
 from quorum.infra.db import set_org_context
+from quorum.infra.fallback_metrics import record_degraded_run
 from quorum.infra.redis_client import get_redis
 from quorum.infra.telemetry import log_run_cost, record_run_output, trace_analysis_run
+from quorum.ingestion.base import ingestion_stub_enabled
 from quorum.repositories.agent_step import AgentStepRepository
 from quorum.repositories.analysis_run import AnalysisRunRepository
 from quorum.repositories.claim import ClaimRepository
@@ -31,6 +34,7 @@ from quorum.services.analysis_helpers import (
     extract_token_usage,
     extract_trust_payload,
     format_agent_step_transcript,
+    run_evidence_as_of,
     run_lookback_as_of,
 )
 from quorum.services.analysis_hitl import (
@@ -101,7 +105,9 @@ class AnalysisService:
         await set_org_context(session, org_id)
         run_config = apply_fast_demo_rounds(dict(config or {}), self._settings)
         prompt_version = str(run_config.pop("prompt_version", "v1"))
-        mode = "stub" if stub_mode_enabled() else "live"
+        mode = derive_run_mode(
+            llm_stub=stub_mode_enabled(), ingestion_stub=ingestion_stub_enabled()
+        )
         run = await self._run_repo.create(
             session,
             org_id=org_id,
@@ -143,15 +149,15 @@ class AnalysisService:
         step_order = 0
 
         try:
+            # A past-dated run sees only evidence published by its trade date.
+            evidence_rows = await self._evidence_repo.list_for_ticker(
+                session, org_id, run.ticker_symbol, as_of=run_evidence_as_of(run)
+            )
+            mode = await self._record_data_quality(session, run, evidence_rows, redis_client)
             with trace_analysis_run(
-                run_id, org_id=org_id, ticker=run.ticker_symbol, mode=run.mode
+                run_id, org_id=org_id, ticker=run.ticker_symbol, mode=mode
             ) as callbacks:
                 graph = await get_or_init_compiled_graph()
-                evidence_rows = await self._evidence_repo.list_for_ticker(
-                    session,
-                    org_id,
-                    run.ticker_symbol,
-                )
                 lessons_context = await self._memory_service.retrieve_relevant_lessons(
                     session,
                     org_id,
@@ -247,6 +253,43 @@ class AnalysisService:
                     {"type": "run_failed", "status": "failed", "error": str(exc)},
                 )
             raise
+
+    async def _record_data_quality(
+        self,
+        session: AsyncSession,
+        run: AnalysisRun,
+        evidence_rows: list[Any],
+        redis_client: redis.Redis | None,
+    ) -> str:
+        """Record where stub evidence entered the run and set its mode before the graph runs."""
+        llm_stub = stub_mode_enabled()
+        data_quality = summarize_evidence_quality(
+            {"source_type": row.source_type, "metadata": row.metadata_ or {}}
+            for row in evidence_rows
+        )
+        data_quality["llm"] = "stub" if llm_stub else "live"
+        mode = derive_run_mode(
+            llm_stub=llm_stub,
+            ingestion_stub=ingestion_stub_enabled(),
+            data_quality=data_quality,
+        )
+        await self._run_repo.set_data_quality(session, run.id, data_quality=data_quality, mode=mode)
+        await session.commit()
+        if mode == "degraded":
+            degraded = {
+                name: entry["reasons"]
+                for name, entry in data_quality["sources"].items()
+                if entry["stub"]
+            }
+            logger.warning(
+                "run_degraded run_id=%s ticker=%s stub_evidence=%d sources=%s",
+                run.id,
+                run.ticker_symbol,
+                data_quality["stub_evidence_count"],
+                degraded,
+            )
+            await record_degraded_run(redis_client)
+        return mode
 
     async def get_run(
         self,
@@ -614,6 +657,7 @@ class AnalysisService:
             run_id,
             {
                 "status": "completed",
+                "mode": updated.mode if updated is not None else run.mode,
                 "rating": rating,
                 "conviction": conviction,
                 "confidence_band": final_values.get("confidence_band"),

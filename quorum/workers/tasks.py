@@ -13,12 +13,14 @@ from quorum.config import get_settings
 from quorum.infra.db import get_session_factory, set_org_context
 from quorum.infra.email_client import get_email_client
 from quorum.infra.redis_client import get_redis
+from quorum.ingestion.exa import TranscriptsSource
 from quorum.ingestion.news import NewsSource
 from quorum.ingestion.orchestrator import ResilientIngestionOrchestrator
 from quorum.ingestion.sec import SECEdgarSource
 from quorum.ingestion.social import SocialSource
 from quorum.ingestion.yahoo import YahooFinanceSource
 from quorum.services.alert_service import AlertService
+from quorum.services.analysis_helpers import run_lookback_as_of
 from quorum.services.analysis_service import AnalysisService
 from quorum.services.auth_service import is_placeholder_email
 from quorum.services.ingestion_service import IngestionService
@@ -28,7 +30,7 @@ from quorum.services.watchlist_service import WatchlistService
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_SOURCES = ["yahoo_finance", "sec_edgar", "news", "social"]
+DEFAULT_SOURCES = ["yahoo_finance", "sec_edgar", "news", "social", "transcripts"]
 
 
 def _build_orchestrator() -> ResilientIngestionOrchestrator:
@@ -38,6 +40,7 @@ def _build_orchestrator() -> ResilientIngestionOrchestrator:
         SECEdgarSource(),
         NewsSource(),
         SocialSource(),
+        TranscriptsSource(),
     ):
         orchestrator.register(source)
     return orchestrator
@@ -259,12 +262,14 @@ async def run_analysis_task(
     async with factory() as session:
         await set_org_context(session, org_uuid)
         try:
+            run = await service.get_run(session, org_uuid, run_uuid)
             await ingestion_service.ingest_ticker(
                 session,
                 org_uuid,
                 symbol,
                 DEFAULT_SOURCES,
                 run_id=uuid4(),
+                as_of=run_lookback_as_of(run) if run is not None else None,
             )
             await service.execute_run(session, org_uuid, run_uuid)
             await _maybe_auto_resume_stub(session, service, org_uuid, run_uuid)

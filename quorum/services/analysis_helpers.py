@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -17,6 +17,7 @@ from quorum.agents.state import (
     FinalDecision,
 )
 from quorum.config import Settings, get_settings
+from quorum.domain.evidence_time import end_of_day_utc
 from quorum.domain.models import AnalysisRun, Evidence
 
 _RESEARCHER_AGENTS = frozenset({"bull_researcher", "bear_researcher"})
@@ -209,6 +210,12 @@ def run_lookback_as_of(run: AnalysisRun) -> date | None:
     """
     trade_date = run_trade_date(run)
     return trade_date if trade_date < date.today() else None
+
+
+def run_evidence_as_of(run: AnalysisRun) -> datetime | None:
+    """Evidence cutoff for a run: end of its trade date (UTC), or None for a live run."""
+    as_of = run_lookback_as_of(run)
+    return end_of_day_utc(as_of) if as_of is not None else None
 
 
 def build_initial_state(

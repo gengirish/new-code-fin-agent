@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
+
+from quorum.domain.evidence_time import evidence_published_at as published_at_for
 
 _WEIGHTS: dict[str, float] = {
     "authority": 0.40,
@@ -124,11 +126,44 @@ def _parse_dt(value: Any) -> datetime | None:
     return None
 
 
+# Recency for items dated after the run's as-of date: they cannot legitimately exist at
+# decision time (look-ahead leakage), so they must never be rewarded as "fresh".
+_FUTURE_RECENCY = 0.0
+# Tolerance for clock skew / timezone rounding before an item counts as "future".
+_FUTURE_TOLERANCE = timedelta(hours=1)
+
+
+def resolve_as_of(value: Any = None) -> datetime:
+    """Return the reference instant for recency scoring.
+
+    ``value`` is typically the run's ``trade_date``. A date-only string (``YYYY-MM-DD``) is
+    treated as the *end* of that day so same-day evidence is not flagged as future. Falls back
+    to ``datetime.now(UTC)`` when missing or unparseable (back-compat).
+    """
+    if value is None or value == "":
+        return datetime.now(UTC)
+    dt = _parse_dt(value)
+    if dt is None:
+        return datetime.now(UTC)
+    if isinstance(value, str) and re.fullmatch(r"\s*\d{4}-\d{2}-\d{2}\s*", value):
+        dt = dt + timedelta(days=1) - timedelta(microseconds=1)
+    return dt
+
+
+def evidence_published_at(item: dict[str, Any]) -> datetime | None:
+    """Best-effort publication timestamp for an evidence row / EvidenceItem dict."""
+    metadata = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
+    return published_at_for(str(item.get("source_type") or ""), metadata)
+
+
 def _score_recency(published: Any, *, now: datetime | None = None) -> float:
+    """Score freshness relative to ``now`` (the run's as-of instant; defaults to wall clock)."""
     dt = _parse_dt(published)
     if dt is None:
         return 0.5
     now = now or datetime.now(UTC)
+    if dt > now + _FUTURE_TOLERANCE:
+        return _FUTURE_RECENCY
     age_days = max(0.0, (now - dt).total_seconds() / 86400.0)
     if age_days <= 2:
         return 0.98
@@ -281,12 +316,7 @@ def evidence_item_to_raw(item: dict[str, Any]) -> dict[str, Any]:
     metadata = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
     source_type = str(item.get("source_type") or metadata.get("source_type") or "news")
     url = str(metadata.get("url") or item.get("source_ref") or "")
-    published = (
-        metadata.get("published_at")
-        or metadata.get("published")
-        or metadata.get("date")
-        or metadata.get("filing_date")
-    )
+    published = published_at_for(source_type, metadata)
     return {
         "evidence_id": str(item.get("id") or item.get("evidence_id") or ""),
         "source_type": source_type,
@@ -361,8 +391,16 @@ def _apply_corroboration(scored: list[dict[str, Any]], raws: list[dict[str, Any]
         item["label"] = _label(item["credibility"])
 
 
-def score_sources(state_or_data: dict[str, Any], llm: Any = None) -> list[dict[str, Any]]:
-    """Score sources from legacy payload shapes or Quorum ``evidence`` list."""
+def score_sources(
+    state_or_data: dict[str, Any],
+    llm: Any = None,
+    *,
+    as_of: Any = None,
+) -> list[dict[str, Any]]:
+    """Score sources from legacy payload shapes or Quorum ``evidence`` list.
+
+    ``as_of`` (datetime or trade-date string) anchors recency; defaults to now.
+    """
     if not isinstance(state_or_data, dict):
         return []
 
@@ -376,7 +414,9 @@ def score_sources(state_or_data: dict[str, Any], llm: Any = None) -> list[dict[s
     if not raws:
         return []
 
-    now = datetime.now(UTC)
+    now = as_of if isinstance(as_of, datetime) else resolve_as_of(as_of)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=UTC)
     scored = [_score_one(raw, now=now) for raw in raws]
     _apply_corroboration(scored, raws)
     _ = llm
@@ -384,15 +424,22 @@ def score_sources(state_or_data: dict[str, Any], llm: Any = None) -> list[dict[s
     return scored
 
 
-def score_evidence_items(evidence: list[Any]) -> tuple[list[dict[str, Any]], dict[str, float]]:
-    """Score Quorum evidence items; return detailed rows and id → credibility map."""
+def score_evidence_items(
+    evidence: list[Any],
+    *,
+    as_of: Any = None,
+) -> tuple[list[dict[str, Any]], dict[str, float]]:
+    """Score Quorum evidence items; return detailed rows and id → credibility map.
+
+    ``as_of`` is the run's trade / as-of date (defaults to now for back-compat).
+    """
     payload: list[dict[str, Any]] = []
     for item in evidence:
         if hasattr(item, "model_dump"):
             payload.append(item.model_dump())
         elif isinstance(item, dict):
             payload.append(item)
-    scored = score_sources({"evidence": payload})
+    scored = score_sources({"evidence": payload}, as_of=as_of)
     scores = {
         str(row["evidence_id"]): float(row["credibility"])
         for row in scored
@@ -410,6 +457,8 @@ def aggregate_credibility(scored: list[dict[str, Any]]) -> float | None:
 __all__ = [
     "aggregate_credibility",
     "evidence_item_to_raw",
+    "evidence_published_at",
+    "resolve_as_of",
     "score_evidence_items",
     "score_sources",
 ]
