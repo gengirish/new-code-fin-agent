@@ -1,0 +1,39 @@
+{
+  "eval_id": "stub_graph_panel",
+  "mode": "stub",
+  "description": "Runs the production graph in stub mode over the Phase III panel. Accuracy here is a pipeline regression pin: stub ratings are a hash of the ticker, so the floor says nothing about predictive skill.",
+  "trade_date": "2026-06-01",
+  "price_source": "Real closes from docs/phase3/data/prices, first 6 sessions from the trade date.",
+  "metrics": [
+    "claim_has_evidence",
+    "claim_evidence_exists",
+    "stance_present",
+    "conviction_in_range",
+    "decision_has_dissent",
+    "node_order_matches",
+    "stub_labeled"
+  ],
+  "min_decision_accuracy_5d": 0.7,
+  "cases": [
+    {"ticker": "AAPL", "prices": [306.0461, 314.9284, 309.9926, 310.9618, 307.0752, 301.2802]},
+    {"ticker": "MSFT", "prices": [459.6547, 440.4808, 426.537, 427.2457, 415.8871, 410.9663]},
+    {"ticker": "NVDA", "prices": [224.0988, 222.5606, 214.5, 218.66, 205.1, 208.64]},
+    {"ticker": "AVGO", "prices": [459.2432, 480.8091, 478.4727, 418.248, 385.1205, 395.9733]},
+    {"ticker": "JPM", "prices": [295.2499, 299.6103, 299.5008, 309.4958, 310.9691, 309.7148]},
+    {"ticker": "BAC", "prices": [50.9836, 51.9437, 51.8645, 53.6164, 53.5568, 53.3578]},
+    {"ticker": "GS", "prices": [1043.4695, 1059.3915, 1035.9463, 1087.2849, 1033.6178, 1039.907]},
+    {"ticker": "JNJ", "prices": [222.4131, 221.7961, 222.1444, 227.0502, 231.6276, 231.0206]},
+    {"ticker": "PFE", "prices": [25.1893, 25.1107, 24.9043, 25.2483, 25.5923, 25.1795]},
+    {"ticker": "UNH", "prices": [377.7028, 375.7738, 374.859, 394.2184, 397.2014, 404.2611]},
+    {"ticker": "XOM", "prices": [148.419, 148.5978, 151.5487, 151.0618, 148.9555, 150.7737]},
+    {"ticker": "CVX", "prices": [184.2223, 185.9274, 188.0687, 186.7205, 185.6895, 187.6028]},
+    {"ticker": "WMT", "prices": [114.3263, 112.79, 116.6108, 117.4588, 118.5961, 119.5438]},
+    {"ticker": "KO", "prices": [78.1355, 77.907, 78.2548, 76.3272, 78.9701, 79.0298]},
+    {"ticker": "TSLA", "prices": [415.88, 423.74, 423.7, 418.45, 391.0, 408.95]},
+    {"ticker": "HD", "prices": [306.1211, 306.9389, 308.3676, 307.6826, 308.5065, 307.4444]},
+    {"ticker": "CAT", "prices": [863.7576, 908.1253, 924.465, 938.7385, 902.6056, 913.9445]},
+    {"ticker": "BA", "prices": [224.3, 217.7, 210.58, 217.42, 215.45, 215.92]},
+    {"ticker": "NEE", "prices": [82.4318, 84.4222, 83.3383, 84.4222, 85.1993, 83.383]},
+    {"ticker": "DUK", "prices": [118.8451, 120.0346, 119.9851, 120.7583, 123.1374, 120.9863]}
+  ]
+}

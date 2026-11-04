@@ -1,4 +1,4 @@
-"""Quorum eval harness — golden fixtures and agent output quality scorers."""
+"""Quorum eval harness — stub-graph runs over golden panels, and output quality scorers."""
 
 from quorum.evals.harness import EvalReport, EvalResult, run_eval_suite
 from quorum.evals.metrics import (

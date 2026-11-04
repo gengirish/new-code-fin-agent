@@ -35,7 +35,7 @@ quorum/
 ├── agents/        # LangGraph graph, nodes, prompts, state
 ├── ingestion/     # Source interface + yahoo, sec, news, social, adapter
 ├── workers/       # Arq tasks
-├── evals/         # CI harness + golden fixtures + backtest (decision_accuracy_5d)
+├── evals/         # CI gate: runs the stub graph over a golden panel, scores output + backtest
 └── alembic/       # schema authority
 ```
 
@@ -107,7 +107,8 @@ Persisted on run completion: `analysis_runs.config.trust`. Exposed on `GET /anal
 | Rating parse | `domain/rating.py` | `parse_rating` + `rating_to_action` — PM node recovers a valid 5-tier rating when structured output is off-scale, so `memory_service` never gets an unparseable action |
 | Benchmark routing | `domain/benchmarks.py` | `benchmark_for(ticker)` — `.T→^N225`, `.L→^FTSE`, `.HK→^HSI`, `.DE→^GDAXI`, else `DEFAULT_BENCHMARK` (SPY). Outcome alpha = realized − per-ticker benchmark; the resolved symbol persists on `outcomes.benchmark_symbol` |
 | Risk metrics | `domain/risk.py` | Pure VaR / Sharpe / Sortino / beta / max-drawdown (numpy only, no plotting) for optional technical enrichment |
-| Backtest eval | `evals/backtest.py` | `decision_accuracy_5d` — action vs forward return on a fixed series; stub-graph only, no live LLM/network in CI |
+| Eval gate | `evals/stub_graph.py`, `evals/harness.py` | Runs the production graph in forced stub mode over `evals/golden/stub_graph_panel.json` (20 tickers) and fails CI on dangling citations, a changed node path, or missing stub labels. Catches pipeline breaks, not prompt quality: the stub never reads prompt text |
+| Backtest eval | `evals/backtest.py` | `decision_accuracy_5d` — action vs forward return on fixed real closes, with a floor in the panel fixture. Stub ratings are a hash of the ticker, so the floor is a pipeline regression pin, not a measure of skill; live skill is measured only by `scripts/phase3_experiments.py --live` |
 
 ## Core data model (tenant-scoped, RLS on `org_id`)
 
