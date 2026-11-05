@@ -7,6 +7,26 @@ from typing import Any
 
 VALID_STANCES = frozenset({"bullish", "bearish", "neutral"})
 
+# Hand-written on purpose: deriving this from the graph would let a dropped node
+# pass. Assumes the gate's 2 debate rounds and 1 risk round.
+EXPECTED_NODE_ORDER = (
+    "fundamentals_analyst",
+    "sentiment_analyst",
+    "news_analyst",
+    "technical_analyst",
+    "credibility_scorer",
+    "bull_researcher",
+    "bear_researcher",
+    "bull_researcher",
+    "bear_researcher",
+    "trader",
+    "risk_aggressive",
+    "risk_conservative",
+    "risk_neutral",
+    "contradiction_detector",
+    "portfolio_manager",
+)
+
 
 def _claims(run: dict[str, Any]) -> list[dict[str, Any]]:
     raw = run.get("claims") or []
@@ -19,6 +39,17 @@ def claim_has_evidence(run: dict[str, Any]) -> bool:
     if not claims:
         return False
     return all(bool(claim.get("evidence_ids")) for claim in claims)
+
+
+def claim_evidence_exists(run: dict[str, Any]) -> bool:
+    """Every id cited by a claim or debate turn must be in the run's evidence set."""
+    claims = _claims(run)
+    if not claims:
+        return False
+    known = set(run.get("evidence_ids") or [])
+    for turn in run.get("debate_transcripts") or []:
+        claims = claims + [item for item in turn.get("claims") or [] if isinstance(item, dict)]
+    return all(set(claim.get("evidence_ids") or []) <= known for claim in claims)
 
 
 def stance_present(run: dict[str, Any]) -> bool:
@@ -53,11 +84,32 @@ def decision_has_dissent(run: dict[str, Any]) -> bool:
     return isinstance(dissent, str) and bool(dissent.strip())
 
 
+def node_order_matches(run: dict[str, Any]) -> bool:
+    """The graph must execute every stage of the fixed topology, in order."""
+    return tuple(run.get("node_order") or ()) == EXPECTED_NODE_ORDER
+
+
+def stub_labeled(run: dict[str, Any]) -> bool:
+    """A stub run must label its state, every claim, and the final decision as stub."""
+    claims = _claims(run)
+    decision = run.get("final_decision")
+    if not claims or not isinstance(decision, dict):
+        return False
+    return (
+        run.get("stub_mode") is True
+        and decision.get("stub") is True
+        and all(claim.get("stub") is True for claim in claims)
+    )
+
+
 MetricFn = Callable[[dict[str, Any]], bool]
 
 METRIC_REGISTRY: dict[str, MetricFn] = {
     "claim_has_evidence": claim_has_evidence,
+    "claim_evidence_exists": claim_evidence_exists,
     "stance_present": stance_present,
     "conviction_in_range": conviction_in_range,
     "decision_has_dissent": decision_has_dissent,
+    "node_order_matches": node_order_matches,
+    "stub_labeled": stub_labeled,
 }

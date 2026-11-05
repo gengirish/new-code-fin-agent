@@ -1,4 +1,4 @@
-"""Run eval suite against golden fixtures."""
+"""Run the eval suite: stub-graph output scored against golden panels."""
 
 from __future__ import annotations
 
@@ -8,8 +8,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from quorum.evals.backtest import BACKTEST_METRIC_REGISTRY
+from quorum.evals.backtest import (
+    BACKTEST_METRIC_REGISTRY,
+    backtest_from_output,
+    decision_accuracy_5d,
+)
 from quorum.evals.metrics import METRIC_REGISTRY
+from quorum.evals.stub_graph import run_stub_panel
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +121,77 @@ def score_fixture(fixture: dict[str, Any], *, fixture_id: str) -> list[EvalResul
     return results
 
 
+def score_panel(fixture: dict[str, Any], *, fixture_id: str) -> list[EvalResult]:
+    """Run the stub graph over a panel fixture and score what it actually produced."""
+    cases = fixture.get("cases")
+    if not isinstance(cases, list) or not cases:
+        return [
+            EvalResult(
+                fixture_id=fixture_id,
+                metric="fixture",
+                passed=False,
+                message="fixture missing 'cases' list",
+            )
+        ]
+
+    outputs = run_stub_panel(cases, trade_date=str(fixture.get("trade_date") or ""))
+    results: list[EvalResult] = []
+    for output in outputs:
+        results.extend(
+            score_fixture(
+                {"metrics": fixture.get("metrics"), "output": output},
+                fixture_id=f"{fixture_id}:{output['ticker']}",
+            )
+        )
+    results.extend(_score_accuracy(fixture, outputs, fixture_id=fixture_id))
+    return results
+
+
+def _score_accuracy(
+    fixture: dict[str, Any],
+    outputs: list[dict[str, Any]],
+    *,
+    fixture_id: str,
+) -> list[EvalResult]:
+    """Gate the panel on 5d accuracy, and on every case being scoreable at all.
+
+    ``decision_accuracy_5d`` leaves undecidable cases out of its denominator, so
+    the floor alone would miss a pipeline that stops producing a usable action.
+    Stub ratings are a hash of the ticker, so this guards the rating -> action ->
+    outcome path and is not a measure of predictive skill.
+    """
+    decided = [o for o in outputs if backtest_from_output(o)["was_correct"] is not None]
+    results = [
+        EvalResult(
+            fixture_id=fixture_id,
+            metric="backtest_decidable",
+            passed=len(decided) == len(outputs),
+            message=f"{len(decided)}/{len(outputs)} cases decidable",
+        )
+    ]
+    floor = fixture.get("min_decision_accuracy_5d")
+    if not isinstance(floor, int | float):
+        results.append(
+            EvalResult(
+                fixture_id=fixture_id,
+                metric="decision_accuracy_5d",
+                passed=False,
+                message="fixture missing 'min_decision_accuracy_5d'",
+            )
+        )
+        return results
+    accuracy = decision_accuracy_5d(outputs)
+    results.append(
+        EvalResult(
+            fixture_id=fixture_id,
+            metric="decision_accuracy_5d",
+            passed=accuracy >= floor,
+            message=f"{accuracy:.2f}, floor {floor:.2f} (stub pipeline check, not skill)",
+        )
+    )
+    return results
+
+
 def discover_fixtures(golden_dir: Path | None = None) -> list[Path]:
     """Return sorted JSON fixture paths from the golden directory."""
     root = golden_dir or _GOLDEN_DIR
@@ -125,10 +201,10 @@ def discover_fixtures(golden_dir: Path | None = None) -> list[Path]:
 
 
 def run_eval_suite(golden_dir: Path | None = None) -> EvalReport:
-    """Load all golden fixtures and score them."""
+    """Load all golden panels, run the stub graph over them, and score the output."""
     report = EvalReport()
     for path in discover_fixtures(golden_dir):
         fixture = _load_fixture(path)
         fixture_id = str(fixture.get("eval_id") or path.stem)
-        report.results.extend(score_fixture(fixture, fixture_id=fixture_id))
+        report.results.extend(score_panel(fixture, fixture_id=fixture_id))
     return report

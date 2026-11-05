@@ -27,7 +27,6 @@ def score_run(
     evidence_source: str,
     llm_mode: str,
 ) -> dict[str, Any]:
-    from quorum.domain.rating import rating_to_action
     from quorum.evals.backtest import backtest_from_output
     from quorum.evals.metrics import VALID_STANCES
 
@@ -43,15 +42,10 @@ def score_run(
     decision_row = decision.model_dump() if hasattr(decision, "model_dump") else (decision or {})
     contradictions = final.get("contradictions") or []
 
-    # backtest._RATING_TO_ACTION only knows the 3-tier scale, so it returns None
-    # for the 5-tier ratings the PM actually emits ("overweight"/"underweight").
-    # Collapse with the domain's own rule and hand the backtest an explicit action.
-    rating = decision_row.get("rating")
     output = {
         "ticker": case.ticker,
         "prices": prices,
         "trade_index": 0,
-        "action": rating_to_action(rating).upper() if rating else None,
         "final_decision": decision_row,
     }
     backtest = backtest_from_output(output)
