@@ -1,0 +1,37 @@
+{
+  "results": [
+    {
+      "id": "https://stockanalysis.com/stocks/aapl/transcripts/702819-q4-2026/",
+      "title": "Apple (AAPL) Q4 2026 Earnings Call Transcript & Audio",
+      "url": "https://stockanalysis.com/stocks/aapl/transcripts/702819-q4-2026/",
+      "publishedDate": "2026-11-02T00:00:00.000Z",
+      "highlights": [
+        "We ended the quarter with $137 billion in cash and marketable securities and $80 billion in total debt. During the quarter, we returned $28 billion to sharehold"
+      ]
+    },
+    {
+      "id": "https://www.fool.com/earnings/call-transcripts/2026/11/02/apple-aapl-q4-2026-earnings-call-transcript/",
+      "title": "Apple (AAPL) Q4 2026 Earnings Call Transcript | The Motley Fool",
+      "url": "https://www.fool.com/earnings/call-transcripts/2026/11/02/apple-aapl-q4-2026-earnings-call-transcript/",
+      "publishedDate": "2026-11-03T04:23:42.000Z",
+      "highlights": [
+        "Christie's, a world-leading auction house, is running local models on Mac Studio to improve core productivity workflows such as pricing estimates. Let's turn to"
+      ]
+    },
+    {
+      "id": "https://seekingalpha.com/article/4961239-apple-inc-aapl-q4-2026-earnings-call-transcript",
+      "title": "Apple Inc. (AAPL) Q4 2026 Earnings Call Transcript | Seeking Alpha",
+      "url": "https://seekingalpha.com/article/4961239-apple-inc-aapl-q4-2026-earnings-call-transcript",
+      "publishedDate": "2026-11-03T00:38:25.000Z",
+      "highlights": [
+        "Please note that some of the information you'll hear during our discussion today will consist of forward-looking statements, including, without limitation, thos"
+      ]
+    }
+  ],
+  "costDollars": {
+    "total": 0.007,
+    "search": {
+      "neural": 0.007
+    }
+  }
+}
