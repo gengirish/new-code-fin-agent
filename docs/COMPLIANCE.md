@@ -41,6 +41,11 @@ transcripts, PM decision with dissent, HITL reviewer, model routes, and cost. Ea
 appends a `research_record_exported` audit row with the record's `content_sha256`. Details and
 limits: [COMPLIANCE_POSITIONING.md](COMPLIANCE_POSITIONING.md) §4.
 
+**PDF:** `GET /api/v1/compliance/runs/{run_id}/research-record.pdf` (same roles) renders the same
+record for printing or filing. Every page footer carries "Not investment advice" and the record's
+`content_sha256`, which is also returned in the `X-Content-SHA256` header and matches the JSON
+export of the same run. PDF exports are audited the same way, with `format: "pdf"`.
+
 ## Data deletion request
 
 **Endpoint:** `POST /api/v1/compliance/data-deletion-request` (admin only)

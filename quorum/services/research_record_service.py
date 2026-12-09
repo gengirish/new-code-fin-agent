@@ -24,6 +24,7 @@ from quorum.repositories.debate import DebateRepository
 from quorum.repositories.decision import DecisionRepository
 from quorum.repositories.evidence import EvidenceRepository
 from quorum.services.audit_service import AuditService
+from quorum.services.research_record_pdf import render_research_record_pdf
 
 # Run statuses whose content is final and can be exported as a record.
 _EXPORTABLE_STATUSES = frozenset({"completed"})
@@ -58,6 +59,53 @@ class ResearchRecordService:
         actor_user_id: UUID | None,
     ) -> dict[str, Any]:
         """Return the hashed record envelope and append a ``research_record_exported`` audit row."""
+        envelope = await self._build_envelope(session, org_id, run_id, actor_user_id)
+        await self._record_export(session, org_id, run_id, actor_user_id, envelope, "json")
+        return envelope
+
+    async def export_run_record_pdf(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        run_id: UUID,
+        *,
+        actor_user_id: UUID | None,
+    ) -> tuple[bytes, str]:
+        """Render the same record as a PDF. Returns ``(pdf_bytes, content_sha256)``.
+
+        The PDF prints the record's hash, which matches the JSON export of the same run.
+        """
+        envelope = await self._build_envelope(session, org_id, run_id, actor_user_id)
+        pdf = await render_research_record_pdf(envelope)
+        await self._record_export(session, org_id, run_id, actor_user_id, envelope, "pdf")
+        return pdf, str(envelope["content_sha256"])
+
+    async def _record_export(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        run_id: UUID,
+        actor_user_id: UUID | None,
+        envelope: dict[str, Any],
+        fmt: str,
+    ) -> None:
+        await self._audit_service.record(
+            session,
+            org_id,
+            AuditAction.RESEARCH_RECORD_EXPORTED,
+            AuditResourceType.ANALYSIS_RUN,
+            actor_user_id=actor_user_id,
+            resource_id=run_id,
+            metadata={"content_sha256": envelope["content_sha256"], "format": fmt},
+        )
+
+    async def _build_envelope(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        run_id: UUID,
+        actor_user_id: UUID | None,
+    ) -> dict[str, Any]:
         await set_org_context(session, org_id)
         run = await self._run_repo.get_by_id(session, run_id)
         if run is None or run.org_id != org_id:
@@ -86,18 +134,7 @@ class ResearchRecordService:
             "human_review": [_review_entry(r) for r in reviews],
             "disclaimer": RECORD_DISCLAIMER,
         }
-        envelope = build_envelope(record, exported_at=datetime.now(UTC), exported_by=actor_user_id)
-
-        await self._audit_service.record(
-            session,
-            org_id,
-            AuditAction.RESEARCH_RECORD_EXPORTED,
-            AuditResourceType.ANALYSIS_RUN,
-            actor_user_id=actor_user_id,
-            resource_id=run_id,
-            metadata={"content_sha256": envelope["content_sha256"], "format": "json"},
-        )
-        return envelope
+        return build_envelope(record, exported_at=datetime.now(UTC), exported_by=actor_user_id)
 
 
 def _run_section(run: AnalysisRun) -> dict[str, Any]:

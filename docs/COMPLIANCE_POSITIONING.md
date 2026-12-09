@@ -121,6 +121,12 @@ hash, so exporting an unchanged run again gives the same hash. Every export writ
 `research_record_exported` audit row holding that hash, so the audit log shows what was
 handed out, and when.
 
+`GET /api/v1/compliance/runs/{run_id}/research-record.pdf` renders the same record as a PDF
+([quorum/services/research_record_pdf.py](../quorum/services/research_record_pdf.py)) for a CCO
+or IC file. It prints the record hash on every page and returns it in `X-Content-SHA256`; anyone
+holding the PDF can export the run as JSON and compare hashes. The PDF is a view of the record,
+not a separate source: evidence text over 1,200 characters is cut, and the JSON keeps it whole.
+
 What to say: "Quorum gives you a hashed research file per decision that your records process can
 store." What not to say: that Quorum *is* the system of record (see §1).
 
@@ -128,8 +134,9 @@ Known limits:
 
 - **Runs completed before this release** have no `llm_routes` (shows `null`) and no
   `human_review` entries; the approver wasn't recorded then.
-- **JSON only.** The shareable PDF report carries citations but not the full record. A PDF
-  rendering of the record is the next step.
+- **The PDF is not signed.** The printed hash lets a reader check it against a fresh JSON
+  export, but nothing stops someone editing the PDF file itself. Long evidence is cut in the PDF.
+  It uses the built-in Helvetica font, so non-Latin characters (₹, CJK) may not render.
 - **No retention or immutability guarantee yet.** The hash proves a record hasn't changed since
   an export; it doesn't stop the underlying rows from being edited, and nothing enforces a
   retention period.
