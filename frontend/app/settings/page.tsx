@@ -13,12 +13,11 @@ import {
   Shield,
   Trash2,
 } from "lucide-react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
 import { ThemePreferenceControl } from "@/components/theme-toggle";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { StatCard } from "@/components/ui/stat-card";
@@ -221,11 +220,9 @@ function SettingsContent() {
                     Usage summary and plan upgrades — admin only.
                   </p>
                 </div>
-                <Link href="/pricing">
-                  <Button variant="ghost" className="text-accent">
-                    View pricing
-                  </Button>
-                </Link>
+                <ButtonLink href="/pricing" variant="ghost" className="text-accent">
+                  View pricing
+                </ButtonLink>
               </div>
 
               {!isAdmin ? (

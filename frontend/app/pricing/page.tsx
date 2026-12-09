@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Check, Loader2, Mail } from "lucide-react";
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink, buttonClassName } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { ApiRequestError, createBillingCheckout, getAuthMe, getBillingUsage } from "@/lib/api";
@@ -189,18 +189,17 @@ export default function PricingPage() {
                   )}
                 </Button>
               ) : tier.action === "contact" ? (
-                <a href={`mailto:${BILLING_CONTACT_EMAIL}?subject=Enterprise%20inquiry`}>
-                  <Button variant="secondary" className="w-full">
-                    <Mail className="h-4 w-4" />
-                    {tier.cta}
-                  </Button>
+                <a
+                  href={`mailto:${BILLING_CONTACT_EMAIL}?subject=Enterprise%20inquiry`}
+                  className={buttonClassName("secondary", "w-full")}
+                >
+                  <Mail className="h-4 w-4" />
+                  {tier.cta}
                 </a>
               ) : (
-                <Link href="/settings">
-                  <Button variant="secondary" className="w-full" disabled>
-                    {tier.cta}
-                  </Button>
-                </Link>
+                <ButtonLink href="/settings" variant="secondary" className="w-full" dimmed>
+                  {tier.cta}
+                </ButtonLink>
               )}
             </div>
           </Panel>
