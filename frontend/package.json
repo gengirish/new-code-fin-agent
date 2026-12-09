@@ -10,7 +10,7 @@
     "lint": "next lint",
     "test:unit": "TZ=UTC node --test tests/unit/",
     "test:e2e": "playwright test --config=e2e/playwright.config.ts",
-    "test:e2e:smoke": "playwright test --config=e2e/playwright.config.ts e2e/specs/smoke.spec.ts e2e/specs/compliance.spec.ts e2e/specs/navigation.spec.ts e2e/specs/home-marketing.spec.ts e2e/specs/alerts.spec.ts e2e/specs/pricing.spec.ts e2e/specs/watchlists.spec.ts e2e/specs/settings.spec.ts e2e/specs/settings-audit.spec.ts e2e/specs/journal-unscored.spec.ts e2e/specs/journal-thesis.spec.ts e2e/specs/loading-states.spec.ts e2e/specs/war-room-qa.spec.ts",
+    "test:e2e:smoke": "playwright test --config=e2e/playwright.config.ts e2e/specs/smoke.spec.ts e2e/specs/compliance.spec.ts e2e/specs/navigation.spec.ts e2e/specs/home-marketing.spec.ts e2e/specs/alerts.spec.ts e2e/specs/pricing.spec.ts e2e/specs/watchlists.spec.ts e2e/specs/settings.spec.ts e2e/specs/settings-audit.spec.ts e2e/specs/journal-unscored.spec.ts e2e/specs/journal-thesis.spec.ts e2e/specs/loading-states.spec.ts e2e/specs/war-room-qa.spec.ts e2e/specs/perf-fetches.spec.ts",
     "test:e2e:journey": "playwright test --config=e2e/playwright.config.ts e2e/specs/war-room.spec.ts e2e/specs/war-room-completion.spec.ts e2e/specs/war-room-evidence.spec.ts e2e/specs/war-room-reports.spec.ts e2e/specs/journal-flywheel.spec.ts e2e/specs/journal-depth.spec.ts e2e/specs/previous-runs.spec.ts e2e/specs/ingestion-api.spec.ts e2e/specs/reports-api.spec.ts",
     "test:e2e:deployed": "playwright test --config=e2e/playwright.deployed.config.ts --project=deployed-chromium",
     "test:e2e:deployed:api": "playwright test --config=e2e/playwright.deployed.config.ts --project=deployed-chromium --grep \"Deployed API smoke\"",
