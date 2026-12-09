@@ -37,12 +37,18 @@ function ClerkOrgBootstrap() {
   const { organization, isLoaded: orgLoaded } = useOrganization();
   const queryClient = useQueryClient();
 
+  // Primitive deps: the Clerk organization object changes identity on unrelated
+  // updates, which re-ran this effect and synced twice per load (QA D8).
+  const orgId = organization?.id;
+  const orgName = organization?.name;
+  const orgSlug = organization?.slug ?? undefined;
+
   useEffect(() => {
-    if (!isLoaded || !isSignedIn || !orgLoaded || !organization?.id) return;
+    if (!isLoaded || !isSignedIn || !orgLoaded || !orgId) return;
 
     void syncAuthOrg({
-      org_name: organization.name,
-      org_slug: organization.slug ?? undefined,
+      org_name: orgName,
+      org_slug: orgSlug,
     })
       .then(() => {
         void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
@@ -50,7 +56,7 @@ function ClerkOrgBootstrap() {
       .catch(() => {
         /* /auth/me auto-provisions on first API call if sync fails */
       });
-  }, [isLoaded, isSignedIn, orgLoaded, organization, queryClient]);
+  }, [isLoaded, isSignedIn, orgLoaded, orgId, orgName, orgSlug, queryClient]);
 
   return null;
 }

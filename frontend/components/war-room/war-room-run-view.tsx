@@ -105,17 +105,21 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
     queryKey: ["analysis-run-claims", runId],
     queryFn: () => getAnalysisRunClaims(runId),
     refetchInterval: runQuery.data?.status === "completed" ? false : 5000,
-    enabled: !!runQuery.data,
+    // Fetch in parallel with the run instead of waiting for it (QA D8); a finished
+    // run's claims never change.
+    staleTime: runQuery.data?.status === "completed" ? Number.POSITIVE_INFINITY : 0,
   });
 
   const timelineQuery = useQuery({
     queryKey: ["analysis-run-timeline", runId],
     queryFn: () => getAnalysisRunTimeline(runId),
-    enabled:
-      !!runQuery.data &&
-      (runQuery.data.status === "completed" ||
-        runQuery.data.status === "failed" ||
-        runQuery.data.status === "awaiting_review"),
+    // Start alongside the run fetch (QA D8). Skip only once the run is known to be
+    // live, where the SSE stream is the source; a finished timeline never changes.
+    enabled: !runQuery.data || !["pending", "running"].includes(runQuery.data.status),
+    staleTime:
+      runQuery.data?.status === "completed" || runQuery.data?.status === "failed"
+        ? Number.POSITIVE_INFINITY
+        : 0,
   });
 
   const journalQuery = useQuery({

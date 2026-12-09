@@ -123,20 +123,33 @@ export async function getAuthMe(): Promise<AuthMe> {
   return apiFetch<AuthMe>("/api/v1/auth/me");
 }
 
-export async function syncAuthOrg(body?: {
-  org_name?: string;
-  org_slug?: string;
-}): Promise<{
+type SyncAuthOrgResult = {
   user_id: string;
   org_id: string;
   org_name: string;
   role: string;
   clerk_org_id: string;
-}> {
-  return apiFetch("/api/v1/auth/sync", {
+};
+
+const syncInFlight = new Map<string, Promise<SyncAuthOrgResult>>();
+
+/**
+ * POST /auth/sync. Identical calls made while one is in flight share it (QA D8):
+ * the provider bootstrap and Settings' 403 recovery used to sync in parallel.
+ */
+export async function syncAuthOrg(body?: {
+  org_name?: string;
+  org_slug?: string;
+}): Promise<SyncAuthOrgResult> {
+  const payload = JSON.stringify(body ?? {});
+  const pending = syncInFlight.get(payload);
+  if (pending) return pending;
+  const request = apiFetch<SyncAuthOrgResult>("/api/v1/auth/sync", {
     method: "POST",
-    body: JSON.stringify(body ?? {}),
-  });
+    body: payload,
+  }).finally(() => syncInFlight.delete(payload));
+  syncInFlight.set(payload, request);
+  return request;
 }
 
 export async function createAnalysisRun(ticker: string): Promise<{ run_id: string }> {

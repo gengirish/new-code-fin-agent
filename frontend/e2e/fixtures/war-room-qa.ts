@@ -175,6 +175,21 @@ export async function mockWarRoomApi(page: Page, { role = "admin" }: MockOptions
         },
       ]);
     if (path === `/api/v1/analysis/runs/${PENDING_RUN_ID}/claims`) return json(claims);
+    if (path === `/api/v1/analysis/runs/${PENDING_RUN_ID}/interrupt`)
+      return json({
+        run_id: PENDING_RUN_ID,
+        status: "awaiting_review",
+        pending_nodes: ["portfolio_manager"],
+        awaiting_review: true,
+        ticker: "MSFT",
+        trade_date: "2026-12-09",
+        draft_decision: { action: "BUY", confidence: 0.68 },
+        risk_assessment: "Moderate concentration risk.",
+        bull_thesis: "Azure growth re-accelerates.",
+        bear_thesis: "Capex compresses free cash flow.",
+        claims_preview: [],
+        claim_count: 3,
+      });
     if (path === "/api/v1/journal/decisions")
       return json({ items: [], total: 0, limit: 50, offset: 0 });
     return route.fulfill({ status: 404, json: { detail: "not mocked" }, headers: CORS });

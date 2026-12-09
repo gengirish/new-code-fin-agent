@@ -72,14 +72,18 @@ function SettingsContent() {
   const billingQuery = useQuery({
     queryKey: ["billing", "usage"],
     queryFn: getBillingUsage,
-    enabled: isAdmin,
+    // Start alongside /auth/me rather than after it (QA D8). Both are admin-only:
+    // a viewer gets a 403 that is never rendered (those panels need isAdmin).
+    enabled: me ? isAdmin : true,
     retry: false,
   });
 
   const auditLogQuery = useQuery({
     queryKey: ["admin", "audit-log"],
     queryFn: () => getAuditLog({ limit: 25 }),
-    enabled: isAdmin,
+    // Start alongside /auth/me rather than after it (QA D8). Both are admin-only:
+    // a viewer gets a 403 that is never rendered (those panels need isAdmin).
+    enabled: me ? isAdmin : true,
     retry: false,
   });
 
