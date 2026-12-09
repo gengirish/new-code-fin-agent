@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { downloadReportBytes } from "../helpers/api-client";
+import { apiBaseUrl, devAuthToken } from "../helpers/env";
 import { completeStubRun } from "../helpers/run-journey";
 
 test.describe.configure({ mode: "serial" });
@@ -71,5 +72,33 @@ test.describe("War Room PDF reports", () => {
 
     await expect(runDetail.reportEmailStatus).toBeVisible();
     await expect(runDetail.reportEmailStatus).toContainText(/queued|AgentMail|webhook|not configured/i);
+  });
+
+  test("research record PDF downloads with the same hash as the JSON record", async ({ page }) => {
+    const ticker = `RR${Date.now().toString().slice(-4)}`;
+    const { runDetail } = await completeStubRun(page, ticker);
+
+    const pdfResponse = page.waitForResponse(
+      (res) =>
+        res.url().includes("/research-record.pdf") && res.request().method() === "GET" && res.ok(),
+    );
+    await runDetail.downloadResearchRecordButton.click();
+    const response = await pdfResponse;
+    expect(response.headers()["content-type"]).toContain("application/pdf");
+    const sha = response.headers()["x-content-sha256"];
+    expect(sha).toMatch(/^[0-9a-f]{64}$/);
+    // The browser could read the header cross-origin, so the hash is shown on the page.
+    await expect(runDetail.researchRecordSha).toContainText(sha.slice(0, 16));
+
+    const bytes = await downloadReportBytes(page.request, response.url());
+    expect(bytes.subarray(0, 4).toString()).toBe("%PDF");
+
+    const runId = response.url().split("/runs/")[1].split("/")[0];
+    const json = await page.request.get(
+      `${apiBaseUrl()}/api/v1/compliance/runs/${runId}/research-record`,
+      { headers: { Authorization: `Bearer ${devAuthToken()}` } },
+    );
+    expect(json.ok()).toBeTruthy();
+    expect(((await json.json()) as { content_sha256: string }).content_sha256).toBe(sha);
   });
 });

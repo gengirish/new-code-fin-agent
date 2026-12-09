@@ -97,6 +97,8 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        # Lets the browser read the research record hash from a cross-origin PDF download.
+        expose_headers=["X-Content-SHA256"],
     )
 
     app.add_exception_handler(QuorumError, quorum_error_handler)  # type: ignore[arg-type]
