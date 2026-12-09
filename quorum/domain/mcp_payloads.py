@@ -53,7 +53,15 @@ def source_url(row: Evidence) -> str | None:
 
 
 def is_licensed(row: Evidence) -> bool:
-    return bool((row.metadata_ or {}).get("licensed"))
+    """True when the span must not leave Quorum through MCP.
+
+    Vendor-licensed evidence (``redistributable`` false) is withheld because vendor terms
+    often bar passing their content to a third-party AI. The org's own uploads
+    (``license == "customer_upload"``) are the caller's material and are returned.
+    """
+    if (row.metadata_ or {}).get("licensed"):
+        return True
+    return not row.redistributable and row.license != "customer_upload"
 
 
 def evidence_payload(row: Evidence, *, include_content: bool = True) -> dict[str, Any]:

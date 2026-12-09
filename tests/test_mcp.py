@@ -327,3 +327,68 @@ async def test_licensed_evidence_content_is_withheld(
         )
     assert result["evidence"]["licensed"] is True
     assert "Data-center" not in json.dumps(result["evidence"]["content"])
+
+
+async def _set_license(
+    session_factory: async_sessionmaker[AsyncSession],
+    org: Organization,
+    evidence_id: UUID,
+    *,
+    license_: str,
+    redistributable: bool,
+) -> None:
+    from quorum.domain.models import Evidence
+
+    async with session_factory() as session:
+        await set_org_context(session, org.id)
+        row = (
+            await session.execute(select(Evidence).where(Evidence.id == evidence_id))
+        ).scalar_one()
+        row.metadata_ = {}
+        row.license = license_
+        row.redistributable = redistributable
+        await session.commit()
+
+
+async def test_vendor_licensed_evidence_withheld_by_column(
+    app: FastAPI,
+    session_factory: async_sessionmaker[AsyncSession],
+    org_a: Organization,
+    seeded: dict[str, UUID],
+) -> None:
+    await _set_license(
+        session_factory,
+        org_a,
+        seeded["evidence_id"],
+        license_="customer_licensed:mock_vendor",
+        redistributable=False,
+    )
+    _, raw = await issue_key(session_factory, org_a, ["evidence:read"])
+    async with mcp_client(app, raw) as client:
+        result = structured(
+            await call_tool(client, "get_evidence", evidence_id=str(seeded["evidence_id"]))
+        )
+    assert result["evidence"]["licensed"] is True
+    assert "Data-center" not in json.dumps(result["evidence"]["content"])
+
+
+async def test_own_upload_evidence_returned_to_own_org(
+    app: FastAPI,
+    session_factory: async_sessionmaker[AsyncSession],
+    org_a: Organization,
+    seeded: dict[str, UUID],
+) -> None:
+    await _set_license(
+        session_factory,
+        org_a,
+        seeded["evidence_id"],
+        license_="customer_upload",
+        redistributable=False,
+    )
+    _, raw = await issue_key(session_factory, org_a, ["evidence:read"])
+    async with mcp_client(app, raw) as client:
+        result = structured(
+            await call_tool(client, "get_evidence", evidence_id=str(seeded["evidence_id"]))
+        )
+    assert result["evidence"]["licensed"] is False
+    assert "Data-center" in json.dumps(result["evidence"]["content"])
