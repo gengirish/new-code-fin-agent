@@ -7,7 +7,12 @@
 import { expect, test } from "@playwright/test";
 
 import { DECISION_ID, mockApi as mockJournalApi } from "../fixtures/journal-unscored";
-import { RUN_ID, STEP_TIMES_IST, mockWarRoomApi } from "../fixtures/war-room-qa";
+import {
+  PENDING_RUN_ID,
+  RUN_ID,
+  STEP_TIMES_IST,
+  mockWarRoomApi,
+} from "../fixtures/war-room-qa";
 
 test.describe("D5 previous runs", () => {
   test("failed runs are hidden by default, shown with short messages on demand", async ({
@@ -28,7 +33,7 @@ test.describe("D5 previous runs", () => {
     );
 
     await toggle.uncheck();
-    await page.getByTestId("previous-runs-next").click();
+    await expect(page.getByTestId("previous-runs-range")).toHaveText("1–20 of 28");
     const errors = page.getByTestId("previous-run-error");
     await expect(errors.filter({ hasText: "Run failed — model output validation" })).toHaveCount(1);
     await expect(errors.filter({ hasText: "Run failed — authorization error" })).toHaveCount(2);
@@ -52,7 +57,7 @@ test.describe("D5 previous runs", () => {
     await mockWarRoomApi(page, { role: "viewer" });
     await page.goto("/war-room");
     await page.getByTestId("previous-runs-hide-failed").uncheck();
-    await page.getByTestId("previous-runs-next").click();
+    await expect(page.getByTestId("previous-runs-range")).toHaveText("1–20 of 28");
     await expect(page.getByTestId("previous-run-error").first()).toBeVisible();
     await expect(page.getByTestId("previous-run-error-details")).toHaveCount(0);
   });
@@ -75,6 +80,27 @@ test("D14: conviction and evidence quality read as different scales", async ({ p
   await expect(page.getByTestId("run-conviction-label")).toHaveText("Moderate conviction");
   await expect(page.getByTestId("confidence-band")).toHaveText("Low evidence quality");
   await expect(page.getByText("confidence band")).toHaveCount(0);
+});
+
+test("D14: a pending decision shows '—' and no band anywhere", async ({ page }) => {
+  await mockWarRoomApi(page);
+  await page.goto(`/war-room/${PENDING_RUN_ID}`);
+  await expect(page.getByTestId("run-conviction")).toHaveText("—");
+  await expect(page.getByTestId("confidence-band")).toHaveCount(0);
+  await expect(page.getByTestId("trust-confidence-band")).toHaveCount(0);
+});
+
+test("fallback refs are labelled apart from citations", async ({ page }) => {
+  await mockWarRoomApi(page);
+  await page.goto(`/war-room/${RUN_ID}`);
+  const coverage = page.getByTestId("trust-evidence-coverage");
+  await expect(coverage).toContainText("Claims citing evidence: 1/3");
+  await expect(coverage).toContainText("1 with a fallback ref");
+  await expect(page.getByTestId("trust-claim-refs")).toHaveText([
+    "2 evidence refs",
+    "1 fallback ref",
+    "0 evidence refs",
+  ]);
 });
 
 test.describe("D16 ticker input", () => {
