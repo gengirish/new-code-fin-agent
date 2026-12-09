@@ -37,8 +37,11 @@ Building Quorum — cited, debate-driven equity research for small funds/RIAs. L
 
 ### Call script (first 15 minutes)
 
-1. **0–2 min** — Their workflow today: How long does a single-name IC memo take? Who reviews it? What does compliance ask for?
-2. **2–5 min** — Pain: "Where do analysts spend the most time — gathering sources, writing, or defending the call?"
+1. **0–2 min** — Their workflow today: How long does a single-name IC memo take? Who reviews it?
+2. **2–5 min** — Pain, through the compliance door (follow-ups in [COMPLIANCE_POSITIONING.md](COMPLIANCE_POSITIONING.md) §2):
+   - "When your CCO asks why you bought X, what do you hand them?"
+   - "How do you know whether your last 20 calls were right?"
+   - "Is your team allowed to paste client holdings into ChatGPT?"
 3. **5–10 min** — Live demo on *their* ticker (see §2 below). Do not feature-tour.
 4. **10–13 min** — Ask: "Would you ship this PDF to your IC as-is? What's missing?"
 5. **13–15 min** — Close: "Can we do 5 runs together over the next two weeks? I'll fix whatever breaks."
