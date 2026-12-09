@@ -246,10 +246,12 @@ function SettingsContent() {
               ) : (
                 <>
                   <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    {/* Usage is metered when a run completes, so this counts completed
+                        runs only; War Room counts every run row (QA D12). */}
                     <StatCard
-                      label="Analysis runs"
+                      label="Completed runs (billed)"
                       value={String(usage?.total_analysis_runs ?? 0)}
-                      hint="All time"
+                      hint="All time · failed and in-review runs are not billed"
                     />
                     <StatCard
                       label="Plan"
