@@ -4,7 +4,7 @@ from uuid import UUID
 
 from arq import create_pool
 from arq.connections import RedisSettings
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -225,16 +225,31 @@ async def get_analysis_run(
     return _run_response(run)
 
 
+# A completed or failed run's claims and timeline never change again (QA D8). Let the
+# browser reuse them briefly: private (never a shared cache) and varying on the bearer
+# token, so a different user or org never gets another's copy.
+TERMINAL_CACHE_CONTROL = "private, max-age=300"
+TERMINAL_RUN_STATUSES = frozenset({"completed", "failed"})
+
+
+def _cache_if_terminal(response: Response, run_status: str | None) -> None:
+    if run_status in TERMINAL_RUN_STATUSES:
+        response.headers["Cache-Control"] = TERMINAL_CACHE_CONTROL
+        response.headers["Vary"] = "Authorization"
+
+
 @router.get("/runs/{run_id}/claims", response_model=list[ClaimResponse])
 async def list_analysis_run_claims(
     run_id: UUID,
     org: CurrentOrg,
     db: DbSession,
+    response: Response,
     service: Annotated[AnalysisService, Depends(_get_analysis_service)],
 ) -> list[ClaimResponse]:
     run = await service.get_run(db, org.org_id, run_id)
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis run not found")
+    _cache_if_terminal(response, run.status)
 
     claims = await service.list_claims(db, org.org_id, run_id)
     evidence_map = await service.evidence_ids_by_claim(db, [claim.id for claim in claims])
@@ -257,11 +272,16 @@ async def get_analysis_run_timeline(
     run_id: UUID,
     org: ViewerOrAbove,
     db: DbSession,
+    response: Response,
     service: Annotated[AnalysisService, Depends(_get_analysis_service)],
 ) -> list[RunTimelineEventResponse]:
     events = await service.get_run_timeline(db, org.org_id, run_id)
     if events is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis run not found")
+    terminal = {"run_complete": "completed", "run_failed": "failed"}
+    _cache_if_terminal(
+        response, next((terminal[e["type"]] for e in events if e["type"] in terminal), None)
+    )
     return [RunTimelineEventResponse.model_validate(event) for event in events]
 
 
