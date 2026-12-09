@@ -25,7 +25,7 @@ function passthroughMiddleware(_req: NextRequest) {
 
 // Avoid MIDDLEWARE_INVOCATION_FAILED when Clerk env vars are unset on Vercel preview/prod.
 // Playwright local E2E sets NEXT_PUBLIC_E2E_BYPASS_CLERK=1 in playwright.config webServer env.
-export default isClerkFullyConfigured() && process.env.NEXT_PUBLIC_E2E_BYPASS_CLERK !== "1"
+export default isClerkFullyConfigured() && process.env.NEXT_PUBLIC_E2E_BYPASS_CLERK?.trim() !== "1"
   ? protectedRouteHandler
   : passthroughMiddleware;
 

@@ -5,6 +5,7 @@
  * 1. Clerk session token (when signed in via ClerkProvider)
  * 2. Dev bypass token (`NEXT_PUBLIC_DEV_AUTH_TOKEN`) for local E2E
  */
+import { envValue } from "./env";
 
 type TokenGetter = () => Promise<string | null>;
 
@@ -15,7 +16,7 @@ export function setClerkTokenGetter(getter: TokenGetter | null): void {
 }
 
 export function getDevAuthToken(): string | undefined {
-  return process.env.NEXT_PUBLIC_DEV_AUTH_TOKEN;
+  return envValue(process.env.NEXT_PUBLIC_DEV_AUTH_TOKEN);
 }
 
 export async function getAuthHeaders(): Promise<HeadersInit> {

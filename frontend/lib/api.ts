@@ -31,6 +31,7 @@ import type {
   Watchlist,
   WatchlistItem,
 } from "./types";
+import { envUrl } from "./env";
 
 export class ApiRequestError extends Error {
   constructor(
@@ -43,7 +44,7 @@ export class ApiRequestError extends Error {
 }
 
 export function getApiUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+  return envUrl(process.env.NEXT_PUBLIC_API_URL, "http://localhost:8000");
 }
 
 async function parseError(res: Response): Promise<string> {

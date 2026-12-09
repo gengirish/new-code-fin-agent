@@ -1,4 +1,5 @@
 import posthog from "posthog-js";
+import { envUrl, envValue } from "./env";
 
 let initialized = false;
 
@@ -18,8 +19,8 @@ export type FundraisingEventName =
 
 function posthogProjectKey(): string | undefined {
   return (
-    process.env.NEXT_PUBLIC_POSTHOG_KEY ||
-    process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
+    envValue(process.env.NEXT_PUBLIC_POSTHOG_KEY) ??
+    envValue(process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN)
   );
 }
 
@@ -30,7 +31,7 @@ export function initPostHog(): void {
   }
 
   posthog.init(key, {
-    api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
+    api_host: envUrl(process.env.NEXT_PUBLIC_POSTHOG_HOST, "https://us.i.posthog.com"),
     defaults: "2026-05-30",
     capture_pageview: true,
     capture_pageleave: true,
