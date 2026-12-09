@@ -14,8 +14,16 @@ from quorum.agents.state import (
     merge_cost,
     record_route,
 )
+from quorum.config import get_settings
+from quorum.domain.benchmarks import benchmark_for
 from quorum.domain.contradictions import adjust_conviction_for_trust
-from quorum.domain.rating import RATINGS_5_TIER, parse_rating, rating_to_action
+from quorum.domain.rating import (
+    FLAG_STUB,
+    RATINGS_5_TIER,
+    normalize_p_outperform,
+    parse_rating,
+    rating_to_action,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -106,6 +114,7 @@ def portfolio_manager_node(state: AgentState) -> dict[str, Any]:
     gateway = gateway_for_node("portfolio_manager")
     prompt = _PM_TEMPLATE.format(
         ticker=ticker,
+        benchmark_symbol=benchmark_for(ticker, default=get_settings().DEFAULT_BENCHMARK),
         trade_date=trade_date,
         trader_proposal=trader_proposal,
         risk_assessment=state.get("risk_assessment") or "(none)",
@@ -143,6 +152,9 @@ def portfolio_manager_node(state: AgentState) -> dict[str, Any]:
         action,
         adjusted_conviction,
     )
+    p_outperform, p_flags = normalize_p_outperform(output.p_outperform, rating)
+    if gateway.is_stub:
+        p_flags = [*p_flags, FLAG_STUB]
     final = FinalDecision(
         rating=rating,
         executive_summary=output.executive_summary,
@@ -151,6 +163,8 @@ def portfolio_manager_node(state: AgentState) -> dict[str, Any]:
         dissent_summary=output.dissent_summary,
         price_target=output.price_target,
         time_horizon=output.time_horizon,
+        p_outperform=p_outperform,
+        p_outperform_flags=p_flags,
         stub=gateway.is_stub,
     )
     return {

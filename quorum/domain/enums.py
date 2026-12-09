@@ -26,6 +26,12 @@ class AuditAction(StrEnum):
     DATA_EXPORT = "data_export"
     DATA_DELETION_REQUESTED = "data_deletion_requested"
     MEMBER_ROLE_CHANGED = "member_role_changed"
+    DOCUMENT_UPLOADED = "document_uploaded"
+    DOCUMENT_DELETED = "document_deleted"
+    DATA_CONNECTION_CONNECTED = "data_connection_connected"
+    DATA_CONNECTION_DISCONNECTED = "data_connection_disconnected"
+    DATA_CONNECTION_TESTED = "data_connection_tested"
+    MCP_TOOL_CALLED = "mcp_tool_called"
 
 
 class AuditResourceType(StrEnum):
@@ -35,3 +41,5 @@ class AuditResourceType(StrEnum):
     API_KEY = "api_key"
     ORGANIZATION = "organization"
     MEMBERSHIP = "membership"
+    DOCUMENT = "document"
+    DATA_CONNECTION = "data_connection"

@@ -39,6 +39,11 @@ class Settings(BaseSettings):
 
     report_url_ttl_seconds: int = 3600
 
+    # Customer research uploads (PDF/DOCX/TXT/MD). Without R2 credentials the storage
+    # client keeps bytes under STORAGE_STUB_DIR (default: system temp) — dev/test only.
+    document_max_bytes: int = 20 * 1024 * 1024
+    storage_stub_dir: str | None = None
+
     # Langfuse LLM tracing — off unless both keys are set. LANGFUSE_BASE_URL selects
     # Langfuse Cloud (the default) or a self-hosted instance.
     langfuse_public_key: str | None = None
@@ -59,6 +64,9 @@ class Settings(BaseSettings):
     stripe_price_id_team: str | None = None
 
     cron_secret: str | None = None
+    # Internal org that owns the forward track record (docs/TRACK_RECORD.md). Created by
+    # scripts/track_record_setup.py; the only org where the PM step may auto-finalize.
+    track_record_org_id: str | None = None
     alert_webhook_url: str | None = None
 
     # AgentMail — report email (same pattern as social-media-agency / CampaignForge)
@@ -73,6 +81,18 @@ class Settings(BaseSettings):
     exa_news_domains: str = (
         "reuters.com,bloomberg.com,wsj.com,ft.com,cnbc.com,apnews.com,"
         "marketwatch.com,barrons.com,nytimes.com,finance.yahoo.com"
+    )
+
+    # Bring-your-own-credentials data connections (docs/DATA_CONNECTIONS.md).
+    # DATA_CONNECTION_KEY is the urlsafe-base64 256-bit master key that wraps each org's
+    # vendor credentials; connect/decrypt fail closed when it is missing. Rotation: set the
+    # new key + a higher DATA_CONNECTION_KEY_VERSION and list old keys as "1:<key>,2:<key>".
+    data_connection_key: str | None = None
+    data_connection_key_version: int = 1
+    data_connection_previous_keys: str | None = None
+    # Registers the labeled demo vendor ("mock_vendor"). Refused in production.
+    enable_mock_vendor: bool = Field(
+        default=False, validation_alias=AliasChoices("QUORUM_MOCK_VENDOR", "ENABLE_MOCK_VENDOR")
     )
 
     # When APP_ENV=production and DEMO_FAST_RUNS=1, analysis runs use one debate/risk round.

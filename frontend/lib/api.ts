@@ -17,6 +17,7 @@ import type {
   Decision,
   DecisionDetail,
   DecisionListResponse,
+  ResearchDocument,
   EvidenceItem,
   GenerateReportOptions,
   Report,
@@ -50,7 +51,7 @@ async function parseError(res: Response): Promise<string> {
   return res.statusText || `HTTP ${res.status}`;
 }
 
-async function apiFetch<T>(
+export async function apiFetch<T>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
@@ -60,7 +61,10 @@ async function apiFetch<T>(
     ...init,
     headers: {
       ...authHeaders,
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      // FormData sets its own multipart boundary header.
+      ...(init?.body && !(init.body instanceof FormData)
+        ? { "Content-Type": "application/json" }
+        : {}),
       ...init?.headers,
     },
     cache: "no-store",
@@ -424,4 +428,23 @@ export async function acknowledgeAlert(alertId: string): Promise<Alert | null> {
     }
     throw err;
   }
+}
+
+export async function listDocuments(): Promise<ResearchDocument[]> {
+  return apiFetch("/api/v1/documents");
+}
+
+export async function uploadDocument(
+  file: File,
+  options: { tickers?: string; documentDate?: string } = {},
+): Promise<ResearchDocument> {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("tickers", options.tickers ?? "");
+  if (options.documentDate) form.append("document_date", options.documentDate);
+  return apiFetch("/api/v1/documents", { method: "POST", body: form });
+}
+
+export async function deleteDocument(documentId: string): Promise<void> {
+  await apiFetch(`/api/v1/documents/${documentId}`, { method: "DELETE" });
 }

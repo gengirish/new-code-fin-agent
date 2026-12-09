@@ -16,6 +16,7 @@ from quorum.infra.redis_client import get_redis
 from quorum.ingestion.exa import TranscriptsSource
 from quorum.ingestion.news import NewsSource
 from quorum.ingestion.orchestrator import ResilientIngestionOrchestrator
+from quorum.ingestion.registry import credentialed_sources
 from quorum.ingestion.sec import SECEdgarSource
 from quorum.ingestion.social import SocialSource
 from quorum.ingestion.yahoo import YahooFinanceSource
@@ -23,6 +24,7 @@ from quorum.services.alert_service import AlertService
 from quorum.services.analysis_helpers import run_lookback_as_of
 from quorum.services.analysis_service import AnalysisService
 from quorum.services.auth_service import is_placeholder_email
+from quorum.services.document_service import DocumentService
 from quorum.services.ingestion_service import IngestionService
 from quorum.services.memory_service import MemoryService
 from quorum.services.report_service import ReportService
@@ -41,6 +43,7 @@ def _build_orchestrator() -> ResilientIngestionOrchestrator:
         NewsSource(),
         SocialSource(),
         TranscriptsSource(),
+        *credentialed_sources(get_settings()),
     ):
         orchestrator.register(source)
     return orchestrator
@@ -50,6 +53,14 @@ async def health_check_task(ctx: dict) -> dict[str, str]:
     """Stub worker task to verify Arq wiring and Redis connectivity."""
     logger.info("health_check_task running")
     return {"status": "ok"}
+
+
+async def process_document_task(ctx: dict, document_id: str, org_id: str) -> dict[str, int]:
+    """Extract, chunk and embed an uploaded research document into evidence rows."""
+    factory = get_session_factory(get_settings())
+    async with factory() as session:
+        chunks = await DocumentService().process_document(session, UUID(org_id), UUID(document_id))
+    return {"chunks": chunks}
 
 
 async def ingest_ticker_task(

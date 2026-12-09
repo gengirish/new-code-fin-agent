@@ -16,7 +16,9 @@ from quorum.agents.stream import publish_run_event
 from quorum.config import Settings, get_settings
 from quorum.domain.data_quality import derive_run_mode, summarize_evidence_quality
 from quorum.domain.enums import AuditAction, AuditResourceType
+from quorum.domain.errors import PermissionDeniedError
 from quorum.domain.models import AnalysisRun, Claim
+from quorum.domain.track_record import FINALIZATION_SOURCE
 from quorum.infra.db import set_org_context
 from quorum.infra.fallback_metrics import record_degraded_run
 from quorum.infra.redis_client import get_redis
@@ -26,6 +28,7 @@ from quorum.repositories.agent_step import AgentStepRepository
 from quorum.repositories.analysis_run import AnalysisRunRepository
 from quorum.repositories.claim import ClaimRepository
 from quorum.repositories.debate import DebateRepository
+from quorum.repositories.decision import DecisionRepository
 from quorum.repositories.evidence import EvidenceRepository
 from quorum.services.analysis_helpers import (
     apply_fast_demo_rounds,
@@ -74,6 +77,7 @@ class AnalysisService:
         self._debate_repo = debate_repo or DebateRepository()
         self._evidence_repo = evidence_repo or EvidenceRepository()
         self._memory_service = memory_service or MemoryService()
+        self._decision_repo = DecisionRepository()
         self._billing_service = billing_service or BillingService()
         self._audit_service = audit_service or AuditService()
         self._settings = settings or get_settings()
@@ -633,6 +637,7 @@ class AnalysisService:
         run_id: UUID,
         final_values: dict[str, Any],
         redis_client: redis.Redis | None,
+        finalization_source: str | None = None,
     ) -> AnalysisRun:
         conviction, cost_usd = extract_run_metrics(final_values)
         tokens = extract_token_usage(final_values)
@@ -664,6 +669,7 @@ class AnalysisService:
                 ticker=run.ticker_symbol,
             )
         if decision_id is not None:
+            await self._record_forecast(session, decision_id, final_decision, finalization_source)
             await self._audit_service.record(
                 session,
                 org_id,
@@ -675,6 +681,7 @@ class AnalysisService:
                     "ticker": run.ticker_symbol,
                     "action": rating,
                     "conviction": conviction,
+                    "finalization_source": finalization_source,
                 },
             )
         log_run_cost(run_id, cost_usd, tokens)
@@ -702,6 +709,86 @@ class AnalysisService:
             )
         assert updated is not None
         return updated
+
+    async def _record_forecast(
+        self,
+        session: AsyncSession,
+        decision_id: UUID,
+        final_decision: object,
+        finalization_source: str | None,
+    ) -> None:
+        """Copy the PM's validated ``p_outperform`` (and how it was finalized) to the row."""
+        if isinstance(final_decision, dict):
+            p = final_decision.get("p_outperform")
+            flags = list(final_decision.get("p_outperform_flags") or [])
+        else:
+            p = getattr(final_decision, "p_outperform", None)
+            flags = list(getattr(final_decision, "p_outperform_flags", None) or [])
+        await self._decision_repo.set_forecast(
+            session,
+            decision_id,
+            p_outperform=p,
+            flags=flags,
+            finalization_source=finalization_source,
+        )
+
+    async def auto_finalize_run(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        run_id: UUID,
+    ) -> AnalysisRun:
+        """Run the PM node without human review. Track-record organisation only.
+
+        Resumes the paused graph with no injected human decision, so the real PM node runs
+        and emits its own rating, conviction and ``p_outperform``. The decision is stamped
+        ``finalization_source = "track_record_auto"`` and the audit log records it.
+        """
+        configured = self._settings.track_record_org_id
+        if not configured or str(org_id) != configured.strip():
+            msg = "Auto-finalize is only permitted in the track-record organization"
+            raise PermissionDeniedError(msg)
+        await set_org_context(session, org_id)
+        run = await self._run_repo.get_by_id(session, run_id)
+        if run is None or run.org_id != org_id:
+            msg = f"Analysis run {run_id} not found for org {org_id}"
+            raise ValueError(msg)
+        if run.status != "awaiting_review":
+            msg = f"Run {run_id} is not awaiting review (status={run.status})"
+            raise ValueError(msg)
+
+        redis_client = self._get_redis()
+        await self._run_repo.update_status(session, run_id, status="running")
+        await session.commit()
+
+        graph = await get_or_init_compiled_graph()
+        graph_config = {"configurable": {"thread_id": str(run_id)}}
+        snapshot = await graph.aget_state(graph_config)
+        if not snapshot.next:
+            msg = f"Run {run_id} has no pending graph interrupt"
+            raise ValueError(msg)
+        state_values = dict(snapshot.values or {})
+
+        with trace_analysis_run(
+            run_id,
+            org_id=org_id,
+            ticker=run.ticker_symbol,
+            mode=run.mode,
+            name="quorum_analysis_track_record_finalize",
+        ) as callbacks:
+            result = await graph.ainvoke(None, {**graph_config, "callbacks": callbacks})
+            snapshot = await graph.aget_state(graph_config)
+            final_values = dict(snapshot.values or result or {})
+            final_values.setdefault("stub_mode", state_values.get("stub_mode"))
+            return await self._finalize_run(
+                session,
+                org_id=org_id,
+                run=run,
+                run_id=run_id,
+                final_values=final_values,
+                redis_client=redis_client,
+                finalization_source=FINALIZATION_SOURCE,
+            )
 
 
 def _decision_rating(final_decision: object) -> str:
