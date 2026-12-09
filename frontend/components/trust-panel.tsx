@@ -3,6 +3,7 @@
 import { FileSearch } from "lucide-react";
 
 import { evidenceCoverage, evidenceRefLabel } from "@/lib/claims";
+import { evidenceQualityLabel, parseEvidenceBand } from "@/lib/conviction";
 import type { Claim, Contradiction } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -61,7 +62,7 @@ export function TrustPanel({
 }: TrustPanelProps) {
   const selected = claims.find((c) => c.id === selectedId);
   const coverage = evidenceCoverage(claims);
-  const band = confidenceBand?.toLowerCase();
+  const band = parseEvidenceBand(confidenceBand);
 
   return (
     <aside
@@ -81,7 +82,7 @@ export function TrustPanel({
                 bandBadgeClass(band),
               )}
             >
-              {band} confidence
+              {evidenceQualityLabel(band)}
             </span>
           )}
         </div>

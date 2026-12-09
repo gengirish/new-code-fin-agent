@@ -435,7 +435,8 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
           selectedId={drawerClaim?.id ?? null}
           onClaimSelect={handleClaimSelect}
           credibilityScores={run?.credibility_scores}
-          confidenceBand={confidenceBand}
+          // No evidence-quality band until the decision exists (QA D14).
+          confidenceBand={conviction != null ? confidenceBand : null}
           contradictions={run?.contradictions}
         />
       </div>
