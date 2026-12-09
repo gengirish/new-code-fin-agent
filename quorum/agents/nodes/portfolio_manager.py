@@ -7,7 +7,13 @@ from typing import Any
 
 from quorum.agents.llm_gateway import build_messages, gateway_for_node, load_prompt_template
 from quorum.agents.schemas import PortfolioManagerOutput
-from quorum.agents.state import AgentState, DecisionDraft, FinalDecision, merge_cost
+from quorum.agents.state import (
+    AgentState,
+    DecisionDraft,
+    FinalDecision,
+    merge_cost,
+    record_route,
+)
 from quorum.domain.contradictions import adjust_conviction_for_trust
 from quorum.domain.rating import RATINGS_5_TIER, parse_rating, rating_to_action
 
@@ -152,4 +158,5 @@ def portfolio_manager_node(state: AgentState) -> dict[str, Any]:
         "current_agent": "portfolio_manager",
         "stub_mode": gateway.is_stub,
         **merge_cost(state, gateway.usage.cost_usd),
+        **record_route(gateway, "portfolio_manager"),
     }

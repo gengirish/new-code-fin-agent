@@ -19,6 +19,7 @@ from quorum.agents.state import (
     DecisionDraft,
     evidence_snippet,
     merge_cost,
+    record_route,
     sanitize_claim_evidence,
     state_evidence_ids,
 )
@@ -115,6 +116,7 @@ def bull_researcher_node(state: AgentState) -> dict[str, Any]:
         "current_agent": "bull_researcher",
         "stub_mode": gateway.is_stub,
         **merge_cost(state, gateway.usage.cost_usd),
+        **record_route(gateway, "bull_researcher"),
     }
 
 
@@ -163,6 +165,7 @@ def bear_researcher_node(state: AgentState) -> dict[str, Any]:
         "current_agent": "bear_researcher",
         "stub_mode": gateway.is_stub,
         **merge_cost(state, gateway.usage.cost_usd),
+        **record_route(gateway, "bear_researcher"),
     }
 
 
@@ -217,6 +220,7 @@ def _run_risk_node(state: AgentState, node_name: str, risk_agent: str) -> dict[s
         "current_agent": node_name,
         "stub_mode": gateway.is_stub,
         **merge_cost(state, gateway.usage.cost_usd),
+        **record_route(gateway, node_name),
     }
 
 

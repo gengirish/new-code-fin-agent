@@ -26,6 +26,10 @@ class NotFoundError(QuorumError):
     """The requested resource does not exist in the caller's organization."""
 
 
+class ConflictError(QuorumError):
+    """The resource exists but is not in a state that allows this action."""
+
+
 class ConfigurationError(QuorumError):
     """Required server-side configuration is missing or invalid."""
 

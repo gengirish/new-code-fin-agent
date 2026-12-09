@@ -30,6 +30,7 @@ from quorum.repositories.evidence import EvidenceRepository
 from quorum.services.analysis_helpers import (
     apply_fast_demo_rounds,
     build_initial_state,
+    extract_llm_routes,
     extract_run_metrics,
     extract_token_usage,
     extract_trust_payload,
@@ -194,7 +195,10 @@ class AnalysisService:
                     await self._run_repo.merge_config(
                         session,
                         run_id,
-                        {"trust": extract_trust_payload(final_values)},
+                        {
+                            "trust": extract_trust_payload(final_values),
+                            "llm_routes": extract_llm_routes(final_values),
+                        },
                     )
                     updated = await self._run_repo.update_status(
                         session,
@@ -475,6 +479,8 @@ class AnalysisService:
         conviction: float,
         thesis_override: str | None = None,
         notes: str | None = None,
+        actor_user_id: UUID | None = None,
+        auto_approved: bool = False,
     ) -> AnalysisRun:
         await set_org_context(session, org_id)
         run = await self._run_repo.get_by_id(session, run_id)
@@ -487,6 +493,22 @@ class AnalysisService:
 
         redis_client = self._get_redis()
         await self._run_repo.update_status(session, run_id, status="running")
+        # Who approved the PM decision is part of the run's research record.
+        await self._audit_service.record(
+            session,
+            org_id,
+            AuditAction.HITL_REVIEW_SUBMITTED,
+            AuditResourceType.ANALYSIS_RUN,
+            actor_user_id=actor_user_id,
+            resource_id=run_id,
+            metadata={
+                "action": action,
+                "conviction": conviction,
+                "thesis_override": thesis_override,
+                "notes": notes,
+                "auto_approved": auto_approved,
+            },
+        )
         # The PM node below is the longest LLM call in the graph; see execute_run.
         await session.commit()
 
@@ -617,7 +639,10 @@ class AnalysisService:
         await self._run_repo.merge_config(
             session,
             run_id,
-            {"trust": extract_trust_payload(final_values)},
+            {
+                "trust": extract_trust_payload(final_values),
+                "llm_routes": extract_llm_routes(final_values),
+            },
         )
         updated = await self._run_repo.update_status(
             session,

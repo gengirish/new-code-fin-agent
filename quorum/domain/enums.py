@@ -17,6 +17,8 @@ class AuditAction(StrEnum):
 
     ANALYSIS_RUN_CREATED = "analysis_run_created"
     DECISION_FINALIZED = "decision_finalized"
+    HITL_REVIEW_SUBMITTED = "hitl_review_submitted"
+    RESEARCH_RECORD_EXPORTED = "research_record_exported"
     REPORT_GENERATED = "report_generated"
     REPORT_SHARED = "report_shared"
     API_KEY_CREATED = "api_key_created"

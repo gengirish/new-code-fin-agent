@@ -291,6 +291,14 @@ def extract_trust_payload(final_values: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def extract_llm_routes(final_values: dict[str, Any]) -> dict[str, str]:
+    """Node -> "provider/model" actually used, as recorded by ``record_route``."""
+    raw = final_values.get("llm_routes")
+    if not isinstance(raw, dict):
+        return {}
+    return {str(node): str(route) for node, route in raw.items()}
+
+
 def trust_from_run_config(config: dict[str, Any] | None) -> dict[str, Any]:
     if not isinstance(config, dict):
         return {}

@@ -14,6 +14,7 @@ from quorum.config import get_settings
 from quorum.domain.errors import (
     AuthenticationError,
     ConfigurationError,
+    ConflictError,
     NotFoundError,
     PermissionDeniedError,
     QuorumError,
@@ -28,6 +29,7 @@ _ERROR_STATUS: dict[type[QuorumError], int] = {
     AuthenticationError: status.HTTP_401_UNAUTHORIZED,
     PermissionDeniedError: status.HTTP_403_FORBIDDEN,
     NotFoundError: status.HTTP_404_NOT_FOUND,
+    ConflictError: status.HTTP_409_CONFLICT,
     ConfigurationError: status.HTTP_500_INTERNAL_SERVER_ERROR,
     ServiceUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
 }
