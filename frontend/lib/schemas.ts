@@ -100,6 +100,20 @@ export const CalibrationSchema = z
     rolling_30d: c.rolling_30d_accuracy ?? null,
   }));
 
+/**
+ * One /timeline event. Loose: unknown keys pass through so a newer API does not
+ * break the War Room. `completed_at` must be a string or null (QA D6).
+ */
+export const RunTimelineEventSchema = z.looseObject({
+  id: z.string().nullish(),
+  type: z.string(),
+  agent: z.string().nullish(),
+  step_order: z.number().int().nullish(),
+  status: z.string().nullish(),
+  completed_at: z.string().nullish(),
+});
+export const RunTimelineSchema = z.array(RunTimelineEventSchema);
+
 export type OutcomeResult = z.infer<typeof OutcomeResultSchema>;
 export type UnscoredReason = z.infer<typeof UnscoredReasonSchema>;
 export type DecisionOutcome = z.output<typeof DecisionOutcomeSchema>;

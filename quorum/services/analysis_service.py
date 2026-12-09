@@ -17,6 +17,7 @@ from quorum.config import Settings, get_settings
 from quorum.domain.data_quality import derive_run_mode, summarize_evidence_quality
 from quorum.domain.enums import AuditAction, AuditResourceType
 from quorum.domain.models import AnalysisRun, Claim
+from quorum.domain.timestamps import iso_utc
 from quorum.infra.db import set_org_context
 from quorum.infra.fallback_metrics import record_degraded_run
 from quorum.infra.redis_client import get_redis
@@ -377,6 +378,7 @@ class AnalysisService:
                     "agent": step.agent_name,
                     "step_order": step.step_order,
                     "status": step.status,
+                    "completed_at": iso_utc(step.completed_at),
                     "transcript": format_agent_step_transcript(
                         step.agent_name,
                         step.output if isinstance(step.output, dict) else None,
@@ -564,7 +566,7 @@ class AnalysisService:
                     if node_name == "__interrupt__" or not isinstance(update, dict):
                         continue
                     step_order += 1
-                    await self._persistence.persist_node_update(
+                    completed_at = await self._persistence.persist_node_update(
                         session,
                         org_id=org_id,
                         run_id=run_id,
@@ -585,6 +587,7 @@ class AnalysisService:
                                 "agent": node_name,
                                 "step_order": step_order,
                                 "status": "completed",
+                                "completed_at": iso_utc(completed_at),
                                 "transcript": format_agent_step_transcript(node_name, update),
                             },
                         )

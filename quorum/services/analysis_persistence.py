@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -48,8 +49,9 @@ class AnalysisPersistence:
         node_name: str,
         step_order: int,
         update: dict[str, Any],
-    ) -> None:
-        await self._step_repo.append_step(
+    ) -> datetime | None:
+        """Persist one node update; return the step's ``completed_at`` (UTC)."""
+        step = await self._step_repo.append_step(
             session,
             org_id=org_id,
             analysis_run_id=run_id,
@@ -68,15 +70,15 @@ class AnalysisPersistence:
         candidates = parse_claims(update.get("claims")) + [
             claim for debate_round in debate_rounds for claim in debate_round.claims
         ]
-        if not candidates:
-            return
-        stored = await self._claim_repo.existing_keys(session, run_id)
-        for claim_output in candidates:
-            key = claim_key(claim_output.agent, claim_output.text, claim_output.stance)
-            if key in stored:
-                continue
-            stored.add(key)
-            await self._persist_claim(session, org_id, run_id, claim_output)
+        if candidates:
+            stored = await self._claim_repo.existing_keys(session, run_id)
+            for claim_output in candidates:
+                key = claim_key(claim_output.agent, claim_output.text, claim_output.stance)
+                if key in stored:
+                    continue
+                stored.add(key)
+                await self._persist_claim(session, org_id, run_id, claim_output)
+        return getattr(step, "completed_at", None)
 
     async def _persist_claim(
         self,

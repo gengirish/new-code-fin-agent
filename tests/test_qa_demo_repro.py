@@ -210,7 +210,6 @@ async def test_d3_debate_node_claims_persisted_once() -> None:
 # ---------------------------------------------------------------------------
 
 
-@_xfail("D6", "/timeline drops agent_steps.completed_at, so the UI parses the UUID as epoch ms")
 @pytest.mark.asyncio
 async def test_d6_timeline_exposes_step_completed_at() -> None:
     from quorum.services.analysis_service import AnalysisService

@@ -4,6 +4,7 @@ import {
   CalibrationSchema,
   DecisionDetailSchema,
   DecisionListResponseSchema,
+  RunTimelineSchema,
 } from "./schemas";
 import type {
   Alert,
@@ -160,7 +161,8 @@ export async function listAnalysisRuns(params?: {
 }
 
 export async function getAnalysisRunTimeline(runId: string): Promise<RunEvent[]> {
-  return apiFetch(`/api/v1/analysis/runs/${runId}/timeline`);
+  const raw = await apiFetch<unknown>(`/api/v1/analysis/runs/${runId}/timeline`);
+  return RunTimelineSchema.parse(raw) as RunEvent[];
 }
 
 export async function getAnalysisRunClaims(runId: string): Promise<Claim[]> {

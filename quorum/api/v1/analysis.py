@@ -107,6 +107,8 @@ class RunTimelineEventResponse(BaseModel):
     agent: str | None = None
     step_order: int | None = None
     status: str | None = None
+    # When the step finished, ISO 8601 UTC (QA D6). None for non-step events.
+    completed_at: datetime | None = None
     conviction: float | None = None
     error: str | None = None
     transcript: str | None = None

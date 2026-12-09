@@ -81,6 +81,8 @@ export interface RunEvent {
   agent?: string;
   step_order?: number;
   status?: string;
+  /** When the step finished, ISO 8601 UTC (QA D6). */
+  completed_at?: string | null;
   conviction?: number;
   confidence_band?: string;
   error?: string;
