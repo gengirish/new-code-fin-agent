@@ -17,7 +17,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "015_evidence_documents"
-down_revision: str | Sequence[str] | None = "011_evidence_published_at"
+down_revision: str | Sequence[str] | None = "014_decision_p_outperform"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

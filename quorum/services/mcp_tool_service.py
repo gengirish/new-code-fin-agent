@@ -230,6 +230,8 @@ class McpToolService:
             status=run.status,
             rating=decision.action if decision else None,
             conviction=decision.conviction if decision else run.conviction,
+            p_outperform=decision.p_outperform if decision else None,
+            p_outperform_flags=decision.p_outperform_flags if decision else None,
             decision_id=str(decision.id) if decision else None,
             thesis_summary=decision.thesis_summary if decision else None,
             dissent=decision.dissent_summary if decision else None,

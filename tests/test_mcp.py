@@ -392,3 +392,29 @@ async def test_own_upload_evidence_returned_to_own_org(
         )
     assert result["evidence"]["licensed"] is False
     assert "Data-center" in json.dumps(result["evidence"]["content"])
+
+
+async def test_get_thesis_and_decision_return_p_outperform_from_decision(
+    app: FastAPI,
+    session_factory: async_sessionmaker[AsyncSession],
+    org_a: Organization,
+    seeded: dict[str, UUID],
+) -> None:
+    from quorum.domain.models import Decision
+
+    async with session_factory() as session:
+        await set_org_context(session, org_a.id)
+        decision = (
+            await session.execute(select(Decision).where(Decision.id == seeded["decision_id"]))
+        ).scalar_one()
+        decision.p_outperform = 0.62
+        decision.p_outperform_flags = []
+        await session.commit()
+    _, raw = await issue_key(session_factory, org_a, ["runs:read", "journal:read"])
+    async with mcp_client(app, raw) as client:
+        thesis = structured(await call_tool(client, "get_thesis", run_id=str(seeded["run_id"])))
+        detail = structured(
+            await call_tool(client, "get_decision", decision_id=str(seeded["decision_id"]))
+        )
+    assert thesis["p_outperform"] == pytest.approx(0.62)
+    assert json.dumps(detail).count("0.62") >= 1

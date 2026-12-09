@@ -88,6 +88,10 @@ def decision_payload(decision: Decision) -> dict[str, Any]:
         "ticker": decision.ticker,
         "rating": decision.action,
         "conviction": decision.conviction,
+        # Scoreable 3m forecast (plan 4.2); NULL on human-finalized runs, flags explain why.
+        "p_outperform": decision.p_outperform,
+        "p_outperform_flags": decision.p_outperform_flags,
+        "finalization_source": decision.finalization_source,
         "thesis_summary": decision.thesis_summary,
         "dissent": decision.dissent_summary,
         "decided_at": decision.decided_at.isoformat(),
@@ -122,6 +126,5 @@ def trust_fields(trust: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "confidence_band": trust.get("confidence_band"),
         "aggregate_credibility": trust.get("aggregate_credibility"),
-        "p_outperform": trust.get("p_outperform"),
         "contradictions": list(trust.get("contradictions") or []),
     }
