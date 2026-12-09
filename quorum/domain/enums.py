@@ -29,6 +29,7 @@ class AuditAction(StrEnum):
     DATA_CONNECTION_CONNECTED = "data_connection_connected"
     DATA_CONNECTION_DISCONNECTED = "data_connection_disconnected"
     DATA_CONNECTION_TESTED = "data_connection_tested"
+    MCP_TOOL_CALLED = "mcp_tool_called"
 
 
 class AuditResourceType(StrEnum):

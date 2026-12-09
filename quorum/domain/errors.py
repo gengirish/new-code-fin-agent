@@ -48,3 +48,7 @@ class UnsupportedMediaTypeError(QuorumError):
 
 class BadRequestError(QuorumError):
     """The request is well-formed but cannot be accepted (e.g. a vendor rejected credentials)."""
+
+
+class ValidationFailedError(QuorumError):
+    """The request was well-formed but its values are not acceptable."""

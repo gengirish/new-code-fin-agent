@@ -11,6 +11,7 @@
 | **Development** | Contributors | Build phases, salvage, skills, tests | [`../AGENTS.md`](../AGENTS.md), [`SALVAGE_PHASE2_PROMPT.md`](SALVAGE_PHASE2_PROMPT.md), [`.cursor/skills/`](../.cursor/skills/README.md) |
 | **Operations** | Deploy, on-call | Fly/Vercel/Neon, cron, env vars | [`DEPLOY.md`](DEPLOY.md) |
 | **Security & compliance** | Legal, enterprise buyers | Disclaimers, audit, data lifecycle | [`COMPLIANCE.md`](COMPLIANCE.md), [`AUTH.md`](AUTH.md) |
+| **Integrations** | Design partners, engineers | MCP server, API keys and scopes | [`MCP.md`](MCP.md) |
 | **Reference** | Salvage work | External repos on disk | [`REFERENCE_PROJECTS.md`](REFERENCE_PROJECTS.md) |
 
 ## Current build status (summary)
@@ -34,6 +35,7 @@ Update this table when a phase or salvage tranche completes.
 | Port logic from old repos | [`SALVAGE_PHASE2_PROMPT.md`](SALVAGE_PHASE2_PROMPT.md), [`REFERENCE_PROJECTS.md`](REFERENCE_PROJECTS.md) |
 | Run/deploy production | [`DEPLOY.md`](DEPLOY.md) |
 | Configure Clerk / auth | [`AUTH.md`](AUTH.md) |
+| Use Quorum from Claude via MCP / API keys | [`MCP.md`](MCP.md) |
 | Add a migration or RLS policy | [`.cursor/skills/quorum-database/SKILL.md`](../.cursor/skills/quorum-database/SKILL.md) |
 | Write or update docs | [`.cursor/skills/quorum-docs/SKILL.md`](../.cursor/skills/quorum-docs/SKILL.md) |
 

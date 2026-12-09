@@ -25,6 +25,7 @@ from quorum.infra.db import set_org_context
 from quorum.repositories.membership import MembershipRepository
 from quorum.repositories.organization import OrganizationRepository
 from quorum.repositories.user import UserRepository
+from quorum.services.api_key_service import ApiKeyService, is_api_key_token
 
 logger = logging.getLogger(__name__)
 
@@ -77,11 +78,13 @@ class AuthService:
     def __init__(
         self,
         user_repo: UserRepository | None = None,
+        api_key_service: ApiKeyService | None = None,
         membership_repo: MembershipRepository | None = None,
         org_repo: OrganizationRepository | None = None,
         clerk_client: ClerkClient | None = None,
     ) -> None:
         self._user_repo = user_repo or UserRepository()
+        self._api_key_service = api_key_service or ApiKeyService()
         self._membership_repo = membership_repo or MembershipRepository()
         self._org_repo = org_repo or OrganizationRepository()
         self._clerk_client = clerk_client or get_clerk_client()
@@ -93,6 +96,10 @@ class AuthService:
         settings: Settings,
         token: str,
     ) -> AuthContext:
+        # Org API keys are not Clerk JWTs; they carry their own scopes.
+        if is_api_key_token(token):
+            return await self._api_key_service.authenticate(session, token)
+
         if settings.dev_auth_bypass:
             return await self._authenticate_dev_bypass(session, token)
 

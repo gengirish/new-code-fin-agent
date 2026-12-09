@@ -5,16 +5,23 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict
 
-from quorum.api.deps import DbSession, require_role
+from quorum.api.deps import DbSession, require_role, require_scope
 from quorum.domain.auth import OrgContext
 from quorum.domain.enums import Role
+from quorum.domain.scopes import JOURNAL_READ
 from quorum.services.memory_service import MemoryService
 
 router = APIRouter(prefix="/journal", tags=["journal"])
 
+# Reachable by Clerk users of any role and by API keys holding ``journal:read``.
 ViewerOrAbove = Annotated[
     OrgContext,
-    Depends(require_role(Role.VIEWER, Role.ANALYST, Role.MANAGER, Role.ADMIN)),
+    Depends(
+        require_scope(
+            JOURNAL_READ,
+            roles=(Role.VIEWER, Role.ANALYST, Role.MANAGER, Role.ADMIN),
+        )
+    ),
 ]
 
 AnalystOrAbove = Annotated[
