@@ -44,3 +44,7 @@ class PayloadTooLargeError(QuorumError):
 
 class UnsupportedMediaTypeError(QuorumError):
     """An upload's file type is not on the allowlist."""
+
+
+class BadRequestError(QuorumError):
+    """The request is well-formed but cannot be accepted (e.g. a vendor rejected credentials)."""

@@ -26,6 +26,9 @@ class AuditAction(StrEnum):
     MEMBER_ROLE_CHANGED = "member_role_changed"
     DOCUMENT_UPLOADED = "document_uploaded"
     DOCUMENT_DELETED = "document_deleted"
+    DATA_CONNECTION_CONNECTED = "data_connection_connected"
+    DATA_CONNECTION_DISCONNECTED = "data_connection_disconnected"
+    DATA_CONNECTION_TESTED = "data_connection_tested"
 
 
 class AuditResourceType(StrEnum):
@@ -36,3 +39,4 @@ class AuditResourceType(StrEnum):
     ORGANIZATION = "organization"
     MEMBERSHIP = "membership"
     DOCUMENT = "document"
+    DATA_CONNECTION = "data_connection"

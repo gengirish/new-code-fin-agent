@@ -119,6 +119,7 @@ Persisted on run completion: `analysis_runs.config.trust`. Exposed on `GET /anal
 | `analysis_runs` / `agent_steps` | Durable run + per-node output |
 | `decisions` / `outcomes` / `lessons` | Flywheel + pgvector retrieval; `outcomes.benchmark_symbol` records the per-ticker benchmark used for alpha |
 | `audit_logs` | Append-only compliance trail |
+| `org_data_connections` | Per-org, envelope-encrypted vendor credentials for bring-your-own-data sources. Licensed data is per-org: cache keys and rate limits include `org_id` for credentialed sources. See [DATA_CONNECTIONS.md](DATA_CONNECTIONS.md) |
 
 ## Frontend surfaces
 

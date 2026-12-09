@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from uuid import UUID
 
 import redis.asyncio as redis
 
@@ -111,9 +112,14 @@ async def acquire(
     *,
     limit: int = 30,
     window_seconds: int = 60,
+    org_id: UUID | None = None,
     settings: Settings | None = None,
 ) -> bool:
-    """Module-level helper used by the resilient orchestrator."""
+    """Module-level helper used by the resilient orchestrator.
+
+    With ``org_id`` the bucket is per-org (``org-<id>:<source>``) so one org's
+    traffic against its own vendor quota cannot starve another's.
+    """
     settings = settings or get_settings()
     limiter = TokenBucketRateLimiter(
         get_redis(settings),
@@ -122,7 +128,7 @@ async def acquire(
         default_capacity=limit,
         key_ttl_seconds=window_seconds,
     )
-    return await limiter.acquire(source)
+    return await limiter.acquire(source if org_id is None else f"org-{org_id}:{source}")
 
 
 async def _sleep(seconds: float) -> None:

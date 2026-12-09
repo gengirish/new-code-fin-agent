@@ -21,7 +21,9 @@ AnalystOrAbove = Annotated[
 ]
 
 DEFAULT_SOURCES = ["yahoo_finance", "sec_edgar", "news", "social"]
-IngestionSourceName = Literal["yahoo_finance", "sec_edgar", "news", "social"]
+# "mock_vendor" is the labeled demo vendor: only registered when QUORUM_MOCK_VENDOR=1
+# (never in production); otherwise it reports "Unknown source".
+IngestionSourceName = Literal["yahoo_finance", "sec_edgar", "news", "social", "mock_vendor"]
 
 
 class CreateIngestionRunRequest(BaseModel):
