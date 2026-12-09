@@ -191,6 +191,12 @@ export function PreviousRunsList() {
                   </Link>
                 </td>
               </tr>
+            ) : !apiReady ? (
+              <tr>
+                <td colSpan={6} className="px-5 py-12 text-center text-muted-foreground">
+                  Sign in to view your org&apos;s run history.
+                </td>
+              </tr>
             ) : runsQuery.isLoading ? (
               <tr>
                 <td colSpan={6} className="px-5 py-12 text-center text-muted-foreground">
