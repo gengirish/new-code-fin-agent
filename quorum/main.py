@@ -14,10 +14,13 @@ from quorum.config import get_settings
 from quorum.domain.errors import (
     AuthenticationError,
     ConfigurationError,
+    InvalidInputError,
     NotFoundError,
+    PayloadTooLargeError,
     PermissionDeniedError,
     QuorumError,
     ServiceUnavailableError,
+    UnsupportedMediaTypeError,
 )
 from quorum.infra.db import dispose_engine, get_engine
 from quorum.infra.production import validate_production_settings
@@ -30,6 +33,9 @@ _ERROR_STATUS: dict[type[QuorumError], int] = {
     NotFoundError: status.HTTP_404_NOT_FOUND,
     ConfigurationError: status.HTTP_500_INTERNAL_SERVER_ERROR,
     ServiceUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
+    InvalidInputError: 422,
+    PayloadTooLargeError: 413,
+    UnsupportedMediaTypeError: 415,
 }
 
 

@@ -9,6 +9,7 @@ from quorum.api.v1 import analysis as analysis_router
 from quorum.api.v1 import auth as auth_router
 from quorum.api.v1 import billing as billing_router
 from quorum.api.v1 import compliance as compliance_router
+from quorum.api.v1 import documents as documents_router
 from quorum.api.v1 import ingestion as ingestion_router
 from quorum.api.v1 import internal as internal_router
 from quorum.api.v1 import journal as journal_router
@@ -24,6 +25,7 @@ router = APIRouter()
 router.include_router(auth_router.router)
 router.include_router(keys_router.router)
 router.include_router(ingestion_router.router)
+router.include_router(documents_router.router)
 router.include_router(analysis_router.router)
 router.include_router(journal_router.router)
 router.include_router(watchlists_router.router)

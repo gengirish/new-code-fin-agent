@@ -39,6 +39,11 @@ class Settings(BaseSettings):
 
     report_url_ttl_seconds: int = 3600
 
+    # Customer research uploads (PDF/DOCX/TXT/MD). Without R2 credentials the storage
+    # client keeps bytes under STORAGE_STUB_DIR (default: system temp) — dev/test only.
+    document_max_bytes: int = 20 * 1024 * 1024
+    storage_stub_dir: str | None = None
+
     # Langfuse LLM tracing — off unless both keys are set. LANGFUSE_BASE_URL selects
     # Langfuse Cloud (the default) or a self-hosted instance.
     langfuse_public_key: str | None = None

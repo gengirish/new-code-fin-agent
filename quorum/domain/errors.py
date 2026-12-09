@@ -32,3 +32,15 @@ class ConfigurationError(QuorumError):
 
 class ServiceUnavailableError(QuorumError):
     """A required integration is not enabled on this deployment."""
+
+
+class InvalidInputError(QuorumError):
+    """The request is well-formed but its content is not acceptable (e.g. empty file)."""
+
+
+class PayloadTooLargeError(QuorumError):
+    """An upload exceeds the configured size limit."""
+
+
+class UnsupportedMediaTypeError(QuorumError):
+    """An upload's file type is not on the allowlist."""
