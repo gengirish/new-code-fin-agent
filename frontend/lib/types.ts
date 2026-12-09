@@ -60,6 +60,8 @@ export interface Claim {
   stance: string;
   confidence: number;
   evidence_ids: string[];
+  /** The ref is a sanitizer placeholder, not a citation (absent on older APIs). */
+  evidence_fallback?: boolean;
 }
 
 export interface EvidenceItem {

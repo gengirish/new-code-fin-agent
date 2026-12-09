@@ -76,6 +76,8 @@ async def test_invented_ids_still_leave_every_claim_cited_and_unique(
     # D2: every claim links >= 1 real evidence row despite the invented ids.
     no_refs = [c["text"][:40] for c in claims if not c["evidence_ids"]]
     assert no_refs == []
+    # Every ref here came from the sanitizer, so every claim is labelled as a fallback.
+    assert all(c["evidence_fallback"] for c in claims)
     # D3: debate and risk claims are no longer stored twice.
     keys = [_key(c) for c in claims]
     assert len(keys) == len(set(keys))

@@ -92,6 +92,7 @@ class AnalysisPersistence:
             text=claim_output.text,
             stance=claim_output.stance,
             confidence=claim_output.confidence,
+            evidence_fallback=claim_output.evidence_fallback,
         )
         created = await self._claim_repo.create_batch(session, [row])
         evidence_ids = list(

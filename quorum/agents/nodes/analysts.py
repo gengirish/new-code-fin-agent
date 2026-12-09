@@ -10,6 +10,7 @@ from quorum.agents.state import (
     CITE_ONLY_LISTED_IDS,
     AgentState,
     ClaimOutput,
+    evidence_fallback_flags,
     evidence_snippet,
     merge_cost,
     sanitize_claim_evidence,
@@ -38,7 +39,13 @@ _SUMMARY_KEYS = {
 }
 
 
-def _drafts_to_claims(drafts: list[ClaimDraft], agent: str, stub: bool) -> list[ClaimOutput]:
+def _drafts_to_claims(
+    drafts: list[ClaimDraft],
+    agent: str,
+    stub: bool,
+    fallback_flags: list[bool] | None = None,
+) -> list[ClaimOutput]:
+    flags = fallback_flags or [False] * len(drafts)
     return [
         ClaimOutput(
             text=d.text,
@@ -47,8 +54,9 @@ def _drafts_to_claims(drafts: list[ClaimDraft], agent: str, stub: bool) -> list[
             evidence_ids=d.evidence_ids,
             agent=agent,
             stub=stub,
+            evidence_fallback=fallback,
         )
-        for d in drafts
+        for d, fallback in zip(drafts, flags, strict=True)
     ]
 
 
@@ -96,7 +104,8 @@ def _run_analyst(
         context={"ticker": ticker, "agent": node_name, "evidence_ids": evidence_ids},
     )
     normalized = sanitize_claim_evidence(state, output.claims, evidence_ids, agent=node_name)
-    claims = _drafts_to_claims(normalized, node_name, gateway.is_stub)
+    flags = evidence_fallback_flags(state, output.claims, normalized)
+    claims = _drafts_to_claims(normalized, node_name, gateway.is_stub, flags)
     summary_key = _SUMMARY_KEYS[node_name]
     return {
         summary_key: output.summary,

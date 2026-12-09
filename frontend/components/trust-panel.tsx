@@ -2,7 +2,7 @@
 
 import { FileSearch } from "lucide-react";
 
-import { evidenceCoverage } from "@/lib/claims";
+import { evidenceCoverage, evidenceRefLabel } from "@/lib/claims";
 import type { Claim, Contradiction } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -90,15 +90,21 @@ export function TrustPanel({
             "Credibility scored from source authority"
           ) : (
             <>
-              Claims with evidence:{" "}
+              Claims citing evidence:{" "}
               <span
                 className={cn(
                   "font-medium tabular-nums",
-                  coverage.withEvidence < coverage.total ? "text-bear" : "text-foreground",
+                  coverage.cited < coverage.total ? "text-bear" : "text-foreground",
                 )}
               >
-                {coverage.withEvidence}/{coverage.total}
-              </span>{" "}
+                {coverage.cited}/{coverage.total}
+              </span>
+              {coverage.fallback > 0 && (
+                <span data-testid="trust-fallback-count">
+                  {" "}
+                  · {coverage.fallback} with a fallback ref
+                </span>
+              )}{" "}
               — credibility scored from source authority
             </>
           )}
@@ -169,9 +175,18 @@ export function TrustPanel({
                   </div>
                   <p className="mt-2 text-sm leading-snug text-foreground">{claim.text}</p>
                   <p className="mt-2 font-mono text-[11px] text-muted-foreground">
-                    {claim.evidence_ids.length} evidence ref
-                    {claim.evidence_ids.length === 1 ? "" : "s"} ·{" "}
-                    {Math.round(claim.confidence * 100)}% conf.
+                    <span
+                      data-testid="trust-claim-refs"
+                      className={cn(claim.evidence_fallback && "text-amber-500")}
+                      title={
+                        claim.evidence_fallback
+                          ? "The model cited no valid evidence; Quorum attached the run's first evidence item as a placeholder."
+                          : undefined
+                      }
+                    >
+                      {evidenceRefLabel(claim)}
+                    </span>{" "}
+                    · {Math.round(claim.confidence * 100)}% conf.
                   </p>
                 </button>
               </li>

@@ -8,6 +8,7 @@ from quorum.agents.schemas import ClaimDraft
 from quorum.agents.state import (
     CITE_ONLY_LISTED_IDS,
     EvidenceItem,
+    evidence_fallback_flags,
     evidence_snippet,
     sanitize_claim_evidence,
 )
@@ -120,3 +121,17 @@ def test_sanitize_no_warning_when_clean(caplog):
         out = sanitize_claim_evidence(state, [draft], ["ev-1"], agent="a")
     assert out[0] is draft
     assert "claim evidence sanitized" not in caplog.text
+
+
+def test_fallback_flags_mark_only_sanitizer_supplied_refs():
+    state = {"evidence": [_ev("ev-1"), _ev("ev-2")]}
+    drafts = [_draft("bogus"), _draft("ev-2"), _draft("ev-1", "bogus")]
+    clean = sanitize_claim_evidence(state, drafts, ["ev-1"], agent="bull")
+    # Only the first claim cited nothing real; it got ev-1 as a placeholder.
+    assert evidence_fallback_flags(state, drafts, clean) == [True, False, False]
+
+
+def test_fallback_flags_false_when_sanitizer_is_bypassed():
+    state = {"evidence": [_ev("ev-1")]}
+    drafts = [_draft("bogus")]
+    assert evidence_fallback_flags(state, drafts, drafts) == [False]

@@ -124,6 +124,8 @@ class ClaimResponse(BaseModel):
     stance: str
     confidence: float
     evidence_ids: list[UUID]
+    # The ref is a sanitizer placeholder, not a citation the model made.
+    evidence_fallback: bool = False
 
 
 def _get_analysis_service() -> AnalysisService:
@@ -235,6 +237,7 @@ async def list_analysis_run_claims(
             stance=claim.stance,
             confidence=claim.confidence,
             evidence_ids=evidence_map.get(claim.id, []),
+            evidence_fallback=claim.evidence_fallback,
         )
         for claim in claims
     ]

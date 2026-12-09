@@ -317,6 +317,11 @@ class Claim(Base):
     text: Mapped[str] = mapped_column(Text, nullable=False)
     stance: Mapped[str] = mapped_column(String(20), nullable=False)
     confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    # True when the claim's only ref was attached by the sanitizer's fallback, not cited
+    # by the model. Rows written before migration 012 default to False (unknown).
+    evidence_fallback: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
 
 class ClaimEvidence(Base):

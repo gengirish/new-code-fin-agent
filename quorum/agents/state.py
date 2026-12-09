@@ -23,6 +23,9 @@ class ClaimOutput(BaseModel):
     evidence_ids: list[str] = Field(min_length=1)
     agent: str
     stub: bool = False
+    # True when the model cited no valid evidence id and the sanitizer attached the
+    # run's first evidence item instead: a placeholder ref, not a real citation.
+    evidence_fallback: bool = False
 
 
 class DebateRound(BaseModel):
@@ -255,6 +258,25 @@ def sanitize_claim_evidence[T: BaseModel](
             fallbacks,
         )
     return result
+
+
+def evidence_fallback_flags(
+    state: AgentState,
+    originals: list[BaseModel],
+    sanitized: list[BaseModel],
+) -> list[bool]:
+    """Per claim: was its evidence ref supplied by the sanitizer's fallback?
+
+    True when none of the ids the model cited exist in the run's evidence set and the
+    sanitizer replaced them, so the claim's ref is a placeholder rather than a citation.
+    """
+    valid = set(_evidence_by_id(state))
+    flags: list[bool] = []
+    for original, clean in zip(originals, sanitized, strict=True):
+        cited = list(getattr(original, "evidence_ids", None) or [])
+        kept = list(getattr(clean, "evidence_ids", None) or [])
+        flags.append(bool(kept) and kept != cited and not any(eid in valid for eid in cited))
+    return flags
 
 
 def merge_cost(state: AgentState, delta_usd: float) -> dict[str, Any]:

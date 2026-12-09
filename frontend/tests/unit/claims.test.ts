@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { evidenceCoverage, uniqueClaims } from "../../lib/claims.ts";
+import { evidenceCoverage, evidenceRefLabel, uniqueClaims } from "../../lib/claims.ts";
 
 const claim = (id: string, text: string, refs: string[] = ["e1"]) => ({
   id,
@@ -28,8 +28,19 @@ test("D3: duplicate claims collapse by id and by natural key", () => {
   );
 });
 
-test("D2: coverage counts claims with at least one evidence ref", () => {
-  const rows = [claim("a", "x"), claim("b", "y", []), claim("c", "z", [])];
-  assert.deepEqual(evidenceCoverage(rows), { withEvidence: 1, total: 3 });
-  assert.deepEqual(evidenceCoverage([]), { withEvidence: 0, total: 0 });
+test("D2: coverage counts cited, fallback and unreferenced claims separately", () => {
+  const rows = [
+    claim("a", "x"),
+    { ...claim("b", "y"), evidence_fallback: true },
+    claim("c", "z", []),
+  ];
+  assert.deepEqual(evidenceCoverage(rows), { cited: 1, fallback: 1, none: 1, total: 3 });
+  assert.deepEqual(evidenceCoverage([]), { cited: 0, fallback: 0, none: 0, total: 0 });
+});
+
+test("D2: a fallback ref is labelled as such, never as a citation", () => {
+  assert.equal(evidenceRefLabel(claim("a", "x")), "1 evidence ref");
+  assert.equal(evidenceRefLabel(claim("a", "x", ["e1", "e2"])), "2 evidence refs");
+  assert.equal(evidenceRefLabel({ ...claim("a", "x"), evidence_fallback: true }), "1 fallback ref");
+  assert.equal(evidenceRefLabel(claim("a", "x", [])), "0 evidence refs");
 });

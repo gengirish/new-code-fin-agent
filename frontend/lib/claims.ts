@@ -12,6 +12,8 @@ type ClaimLike = {
   text: string;
   stance: string;
   evidence_ids: string[];
+  /** The ref was attached by the backend sanitizer, not cited by the model. */
+  evidence_fallback?: boolean;
 };
 
 export function claimKey(claim: Pick<ClaimLike, "agent" | "text" | "stance">): string {
@@ -33,11 +35,39 @@ export function uniqueClaims<T extends ClaimLike>(claims: readonly T[]): T[] {
   return result;
 }
 
-/** Honest provenance coverage: how many claims link at least one evidence span. */
-export function evidenceCoverage(claims: readonly Pick<ClaimLike, "evidence_ids">[]): {
-  withEvidence: number;
+export type EvidenceCoverage = {
+  /** Claims whose refs the model actually cited. */
+  cited: number;
+  /** Claims whose only ref is a sanitizer placeholder. */
+  fallback: number;
+  /** Claims with no ref at all (runs written before the sanitizer). */
+  none: number;
   total: number;
-} {
-  const withEvidence = claims.filter((c) => c.evidence_ids.length > 0).length;
-  return { withEvidence, total: claims.length };
+};
+
+/**
+ * Honest provenance coverage. A fallback ref is a real evidence row but not a
+ * citation, so it does not count as "citing evidence".
+ */
+export function evidenceCoverage(
+  claims: readonly Pick<ClaimLike, "evidence_ids" | "evidence_fallback">[],
+): EvidenceCoverage {
+  let cited = 0;
+  let fallback = 0;
+  let none = 0;
+  for (const claim of claims) {
+    if (claim.evidence_ids.length === 0) none += 1;
+    else if (claim.evidence_fallback) fallback += 1;
+    else cited += 1;
+  }
+  return { cited, fallback, none, total: claims.length };
+}
+
+/** "1 evidence ref", "2 evidence refs", "1 fallback ref". */
+export function evidenceRefLabel(
+  claim: Pick<ClaimLike, "evidence_ids" | "evidence_fallback">,
+): string {
+  const n = claim.evidence_ids.length;
+  const kind = claim.evidence_fallback && n > 0 ? "fallback" : "evidence";
+  return `${n} ${kind} ref${n === 1 ? "" : "s"}`;
 }
