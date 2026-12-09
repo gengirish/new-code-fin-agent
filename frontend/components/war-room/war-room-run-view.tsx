@@ -14,6 +14,7 @@ import { DebateFeed } from "@/components/war-room/debate-feed";
 import { HitlReviewPanel } from "@/components/war-room/hitl-review-panel";
 import { PmDecisionCard } from "@/components/war-room/pm-decision-card";
 import { ProvenanceDrawer } from "@/components/war-room/provenance-drawer";
+import { ResearchRecordPanel } from "@/components/war-room/research-record-panel";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import {
@@ -423,6 +424,10 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
             </p>
           )}
         </Panel>
+      )}
+
+      {run?.status === "completed" && (
+        <ResearchRecordPanel runId={runId} ticker={run.ticker_symbol} />
       )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">

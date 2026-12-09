@@ -345,17 +345,41 @@ export async function downloadReport(report: Report, ticker?: string): Promise<v
     throw new ApiRequestError(await parseError(res), res.status);
   }
 
-  const blob = await res.blob();
+  saveBlob(
+    await res.blob(),
+    `quorum-report-${(ticker ?? report.analysis_run_id).toLowerCase()}.${
+      report.format === "pdf" ? "pdf" : "html"
+    }`,
+  );
+}
+
+function saveBlob(blob: Blob, filename: string): void {
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = objectUrl;
-  anchor.download = `quorum-report-${(ticker ?? report.analysis_run_id).toLowerCase()}.${
-    report.format === "pdf" ? "pdf" : "html"
-  }`;
+  anchor.download = filename;
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
   URL.revokeObjectURL(objectUrl);
+}
+
+/**
+ * Download the hashed research record for a completed run as a PDF.
+ * Returns the record's SHA-256 (matches the JSON export), or null if the header is missing.
+ */
+export async function downloadResearchRecordPdf(
+  runId: string,
+  ticker?: string,
+): Promise<string | null> {
+  const url = `${getApiUrl()}/api/v1/compliance/runs/${runId}/research-record.pdf`;
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(url, { headers: authHeaders, cache: "no-store" });
+  if (!res.ok) {
+    throw new ApiRequestError(await parseError(res), res.status);
+  }
+  saveBlob(await res.blob(), `quorum-research-record-${(ticker ?? runId).toLowerCase()}.pdf`);
+  return res.headers.get("X-Content-SHA256");
 }
 
 export function getAnalysisStreamUrl(runId: string): string {

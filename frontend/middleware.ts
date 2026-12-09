@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 
 import { isClerkFullyConfigured } from "@/lib/clerk-config";
 
-const isPublicRoute = createRouteMatcher(["/", "/sign-in(.*)", "/sign-up(.*)", "/pricing"]);
+const isPublicRoute = createRouteMatcher(["/", "/sign-in(.*)", "/sign-up(.*)", "/pricing", "/compare(.*)"]);
 const isProtectedRoute = createRouteMatcher([
   "/war-room(.*)",
   "/journal(.*)",

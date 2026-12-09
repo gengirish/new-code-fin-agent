@@ -348,6 +348,7 @@ async def resume_analysis_run(
             conviction=body.conviction,
             thesis_override=body.thesis_override,
             notes=body.notes,
+            actor_user_id=org.user_id,
         )
     except ValidationError as exc:
         raise HTTPException(

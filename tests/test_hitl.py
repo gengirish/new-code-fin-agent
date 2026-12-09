@@ -302,6 +302,7 @@ async def test_maybe_auto_resume_stub_calls_resume_when_awaiting_review(
         run_id,
         action="buy",
         conviction=0.72,
+        auto_approved=True,
     )
 
 

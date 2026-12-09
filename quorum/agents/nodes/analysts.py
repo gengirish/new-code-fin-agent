@@ -12,6 +12,7 @@ from quorum.agents.state import (
     ClaimOutput,
     evidence_snippet,
     merge_cost,
+    record_route,
     sanitize_claim_evidence,
     state_evidence_ids,
 )
@@ -104,6 +105,7 @@ def _run_analyst(
         "current_agent": node_name,
         "stub_mode": gateway.is_stub,
         **merge_cost(state, gateway.usage.cost_usd),
+        **record_route(gateway, node_name),
     }
 
 

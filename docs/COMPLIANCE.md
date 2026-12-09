@@ -32,6 +32,20 @@ Returns a JSON bundle of org-scoped data: organization profile, memberships, ana
 
 Each export appends an immutable `data_export` row to `audit_logs`.
 
+## Per-run research record
+
+**Endpoint:** `GET /api/v1/compliance/runs/{run_id}/research-record` (analyst, manager, admin)
+
+A hashed JSON record of one completed run: claims with evidence spans and source URLs, debate
+transcripts, PM decision with dissent, HITL reviewer, model routes, and cost. Each export
+appends a `research_record_exported` audit row with the record's `content_sha256`. Details and
+limits: [COMPLIANCE_POSITIONING.md](COMPLIANCE_POSITIONING.md) §4.
+
+**PDF:** `GET /api/v1/compliance/runs/{run_id}/research-record.pdf` (same roles) renders the same
+record for printing or filing. Every page footer carries "Not investment advice" and the record's
+`content_sha256`, which is also returned in the `X-Content-SHA256` header and matches the JSON
+export of the same run. PDF exports are audited the same way, with `format: "pdf"`.
+
 ## Data deletion request
 
 **Endpoint:** `POST /api/v1/compliance/data-deletion-request` (admin only)
@@ -40,7 +54,7 @@ Accepts an optional reason, writes a `data_deletion_requested` audit log entry, 
 
 ## Audit trail
 
-Append-only `audit_logs` capture: data exports, deletion requests, API key creation, report sharing, and decision finalization. Rows are never updated or deleted.
+Append-only `audit_logs` capture: data exports, research-record exports, HITL review submissions, deletion requests, API key creation, report sharing, and decision finalization. Rows are never updated or deleted.
 
 ## Tenant isolation
 

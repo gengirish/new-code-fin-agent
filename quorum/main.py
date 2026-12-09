@@ -16,6 +16,7 @@ from quorum.domain.errors import (
     AuthenticationError,
     BadRequestError,
     ConfigurationError,
+    ConflictError,
     InvalidInputError,
     NotFoundError,
     PayloadTooLargeError,
@@ -36,6 +37,7 @@ _ERROR_STATUS: dict[type[QuorumError], int] = {
     BadRequestError: status.HTTP_400_BAD_REQUEST,
     PermissionDeniedError: status.HTTP_403_FORBIDDEN,
     NotFoundError: status.HTTP_404_NOT_FOUND,
+    ConflictError: status.HTTP_409_CONFLICT,
     ConfigurationError: status.HTTP_500_INTERNAL_SERVER_ERROR,
     ServiceUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
     InvalidInputError: 422,
@@ -95,6 +97,8 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        # Lets the browser read the research record hash from a cross-origin PDF download.
+        expose_headers=["X-Content-SHA256"],
     )
 
     app.add_exception_handler(QuorumError, quorum_error_handler)  # type: ignore[arg-type]

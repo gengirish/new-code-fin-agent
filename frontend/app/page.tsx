@@ -13,12 +13,12 @@ const pillars = [
   {
     icon: GitBranch,
     title: "Adversarial debate",
-    body: "Bull, bear, and risk committee produce calibrated conviction — not confident noise.",
+    body: "Bull, bear, and risk committee argue it out, so every call carries a documented counter-case and recorded dissent.",
   },
   {
     icon: Shield,
     title: "Audit-ready",
-    body: "Immutable run logs and an evidence graph ICs and compliance can stand behind.",
+    body: "When your CCO asks why you bought it, hand them the evidence, the debate, and the decision log.",
   },
 ];
 

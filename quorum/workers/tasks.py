@@ -219,6 +219,7 @@ async def _maybe_auto_resume_stub(
         run_id,
         action=action,
         conviction=conviction,
+        auto_approved=True,
     )
 
 
