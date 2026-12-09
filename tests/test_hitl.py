@@ -43,8 +43,54 @@ def test_build_human_final_decision_uses_override() -> None:
     assert decision.rating == "hold"
     assert decision.conviction == 0.6
     assert decision.investment_thesis == "Custom thesis"
-    assert "Human-in-the-loop" in decision.dissent_summary
+    assert "Bull case (not adopted): bull" in decision.dissent_summary
+    assert "Bear case (not adopted): bear" in decision.dissent_summary
+    assert "Reviewer set the decision: hold (0.60)." in decision.dissent_summary
+    assert "Reviewer notes: Approved after risk review" in decision.dissent_summary
     assert decision.stub is True
+
+
+_DEBATE_STATE = {
+    "bull_thesis": "Foldables open a new category.",
+    "bear_thesis": "App Store growth slowed to 6%.",
+    "risk_assessment": "Tariff policy is the swing factor.",
+    "draft_decision": {"action": "hold", "confidence": 0.62, "reasoning": "Balanced."},
+}
+
+
+def test_unchanged_approval_keeps_debate_dissent() -> None:
+    decision = build_human_final_decision(
+        HumanResumeInput(action="hold", conviction=0.62, notes="Looks right."), _DEBATE_STATE
+    )
+    dissent = decision.dissent_summary
+    assert "Human-in-the-loop override" not in dissent
+    assert "Bull case (not adopted): Foldables open a new category." in dissent
+    assert "Bear case (not adopted): App Store growth slowed to 6%." in dissent
+    assert "Risk committee: Tariff policy is the swing factor." in dissent
+    assert dissent.endswith(
+        "Reviewer approved the draft decision unchanged. Reviewer notes: Looks right."
+    )
+
+
+def test_buy_override_records_bear_case_and_the_change() -> None:
+    decision = build_human_final_decision(
+        HumanResumeInput(action="buy", conviction=0.7), _DEBATE_STATE
+    )
+    dissent = decision.dissent_summary
+    assert "Bear case (not adopted): App Store growth slowed to 6%." in dissent
+    assert "Bull case" not in dissent
+    assert "Reviewer changed the draft from hold (0.62) to buy (0.70)." in dissent
+
+
+def test_sell_records_bull_case_and_no_debate_falls_back() -> None:
+    sell = build_human_final_decision(
+        HumanResumeInput(action="sell", conviction=0.6), _DEBATE_STATE
+    )
+    assert "Bull case (not adopted): Foldables open a new category." in sell.dissent_summary
+    assert "Bear case" not in sell.dissent_summary
+
+    bare = build_human_final_decision(HumanResumeInput(action="buy", conviction=0.5), {})
+    assert bare.dissent_summary.startswith("No debate dissent was recorded.")
 
 
 def test_summarize_interrupt_state_includes_claim_preview() -> None:

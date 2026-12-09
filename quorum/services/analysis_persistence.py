@@ -54,13 +54,23 @@ class AnalysisPersistence:
             output=serialize_update(update),
         )
 
+        # Debate and risk nodes return each claim twice: in ``claims`` and inside their
+        # debate round. Persist each claim once per update.
+        persisted: set[tuple[Any, ...]] = set()
+
+        async def persist_once(claim_output: ClaimOutput) -> None:
+            key = _claim_key(claim_output)
+            if key not in persisted:
+                persisted.add(key)
+                await self._persist_claim(session, org_id, run_id, claim_output)
+
         for claim_output in parse_claims(update.get("claims")):
-            await self._persist_claim(session, org_id, run_id, claim_output)
+            await persist_once(claim_output)
 
         for debate_round in parse_debate_rounds(update.get("debate_transcripts")):
             await self._persist_debate_round(session, org_id, run_id, node_name, debate_round)
             for claim_output in debate_round.claims:
-                await self._persist_claim(session, org_id, run_id, claim_output)
+                await persist_once(claim_output)
 
     async def _persist_claim(
         self,
@@ -102,3 +112,13 @@ class AnalysisPersistence:
             speaker=debate_round.agent,
             content=debate_round.summary,
         )
+
+
+def _claim_key(claim: ClaimOutput) -> tuple[Any, ...]:
+    return (
+        claim.agent,
+        claim.stance,
+        claim.text,
+        claim.confidence,
+        tuple(claim.evidence_ids),
+    )
