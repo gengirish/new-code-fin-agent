@@ -9,6 +9,7 @@
     "claim_evidence_exists",
     "stance_present",
     "conviction_in_range",
+    "p_outperform_in_range",
     "decision_has_dissent",
     "node_order_matches",
     "stub_labeled"
