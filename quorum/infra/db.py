@@ -21,6 +21,7 @@ _session_factory: async_sessionmaker[AsyncSession] | None = None
 # The third argument makes it transaction-local, which is what RLS relies on.
 _SET_ORG_SQL = text("SELECT set_config('app.current_org_id', :org_id, true)")
 _ORG_CONTEXT_KEY = "quorum_org_id"
+_SET_API_KEY_HASH_SQL = text("SELECT set_config('app.api_key_hash', :key_hash, true)")
 
 
 class TenantSession(Session):
@@ -97,6 +98,16 @@ async def set_org_context(session: AsyncSession, org_id: UUID) -> None:
     """Scope ``session`` to ``org_id`` for this transaction and every later one."""
     session.info[_ORG_CONTEXT_KEY] = str(org_id)
     await session.execute(_SET_ORG_SQL, {"org_id": str(org_id)})
+
+
+async def set_api_key_lookup(session: AsyncSession, key_hash: str) -> None:
+    """Let this transaction read the one ``api_keys`` row with ``key_hash``.
+
+    API-key auth must find its row before the org is known, and ``api_keys`` is under
+    FORCE RLS. The ``api_key_lookup`` policy (migration 017) exposes exactly the row
+    whose hash equals this setting, so only a caller holding the secret can use it.
+    """
+    await session.execute(_SET_API_KEY_HASH_SQL, {"key_hash": key_hash})
 
 
 async def get_db_session(settings: Settings) -> AsyncIterator[AsyncSession]:

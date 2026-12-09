@@ -24,6 +24,7 @@ class AuditAction(StrEnum):
     DATA_EXPORT = "data_export"
     DATA_DELETION_REQUESTED = "data_deletion_requested"
     MEMBER_ROLE_CHANGED = "member_role_changed"
+    MCP_TOOL_CALLED = "mcp_tool_called"
 
 
 class AuditResourceType(StrEnum):

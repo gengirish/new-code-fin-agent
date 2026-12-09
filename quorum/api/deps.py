@@ -58,9 +58,27 @@ async def get_current_auth(
 CurrentAuth = Annotated[AuthContext, Depends(get_current_auth)]
 
 
-async def get_current_org(auth: CurrentAuth, db: DbSession) -> OrgContext:
+async def _org_context(auth: AuthContext, db: AsyncSession) -> OrgContext:
     await set_org_context(db, auth.org_id)
-    return OrgContext(org_id=auth.org_id, user_id=auth.user_id, role=auth.role)
+    return OrgContext(
+        org_id=auth.org_id,
+        user_id=auth.user_id,
+        role=auth.role,
+        scopes=auth.scopes,
+        api_key_id=auth.api_key_id,
+    )
+
+
+async def get_current_org(auth: CurrentAuth, db: DbSession) -> OrgContext:
+    # Default-deny for API keys: an endpoint is reachable by a key only if it declares
+    # the scope it needs with ``require_scope``. Everything guarded by ``CurrentOrg`` or
+    # ``require_role`` alone (billing, members, key management...) stays Clerk-only.
+    if auth.api_key_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="API keys cannot access this endpoint",
+        )
+    return await _org_context(auth, db)
 
 
 CurrentOrg = Annotated[OrgContext, Depends(get_current_org)]
@@ -78,3 +96,25 @@ def require_role(*roles: str) -> Callable[..., OrgContext]:
         return org
 
     return _require_role
+
+
+def require_scope(scope: str, *, roles: tuple[str, ...] | None = None) -> Callable[..., OrgContext]:
+    """Allow Clerk users (optionally limited to ``roles``) and API keys holding ``scope``.
+
+    Scopes restrict API keys only; Clerk users are governed by roles, as before.
+    """
+
+    async def _require_scope(auth: CurrentAuth, db: DbSession) -> OrgContext:
+        if auth.scopes is not None and scope not in auth.scopes:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"API key is missing required scope: {scope}",
+            )
+        if roles is not None and auth.role not in set(roles):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient permissions",
+            )
+        return await _org_context(auth, db)
+
+    return _require_scope

@@ -32,3 +32,7 @@ class ConfigurationError(QuorumError):
 
 class ServiceUnavailableError(QuorumError):
     """A required integration is not enabled on this deployment."""
+
+
+class ValidationFailedError(QuorumError):
+    """The request was well-formed but its values are not acceptable."""
