@@ -10,6 +10,10 @@ import { expect, test } from "@playwright/test";
 
 import { DECISION_ID, mockApi } from "../fixtures/journal-unscored";
 
+// The app registers a Serwist service worker; once active it refetches API calls
+// itself and page.route() cannot answer them (intermittent "Failed to fetch").
+test.use({ serviceWorkers: "block" });
+
 test.describe("Journal — unscored outcomes (D1, D13)", () => {
   test.beforeEach(async ({ page }) => {
     await mockApi(page);

@@ -117,14 +117,15 @@ const timeline = [
   { type: "run_complete", status: "completed", conviction: 0.68 },
 ];
 
-// Explicit CORS headers: Chromium intermittently drops the Origin header on a
-// routed request, so Playwright's automatic ACAO is not always added.
+// Explicit CORS headers. Specs must also block service workers (see the specs):
+// requests the app's service worker re-issues cannot be routed.
 const APP_ORIGIN = new URL(process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000").origin;
 const CORS = {
   "access-control-allow-origin": APP_ORIGIN,
   "access-control-allow-credentials": "true",
   "access-control-allow-headers": "authorization, content-type, accept",
   "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "cache-control": "no-store",
 };
 
 export type MockOptions = { role?: "admin" | "viewer" };

@@ -6,6 +6,10 @@
  */
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+// The app registers a Serwist service worker; once active it refetches API calls
+// itself and page.route() cannot answer them (intermittent "Failed to fetch").
+test.use({ serviceWorkers: "block" });
+
 const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").trim();
 
 /** Hold every API response until release() so the loading state is observable. */

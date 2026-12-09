@@ -9,6 +9,10 @@ import { expect, test } from "@playwright/test";
 
 import { BEAR_CASE, BULL_CASE, DECISION_ID, mockApi } from "../fixtures/journal-unscored";
 
+// The app registers a Serwist service worker; once active it refetches API calls
+// itself and page.route() cannot answer them (intermittent "Failed to fetch").
+test.use({ serviceWorkers: "block" });
+
 test("decision detail renders full bull and bear cases as separate paragraphs", async ({
   page,
 }) => {

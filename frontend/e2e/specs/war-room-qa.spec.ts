@@ -14,6 +14,10 @@ import {
   mockWarRoomApi,
 } from "../fixtures/war-room-qa";
 
+// The app registers a Serwist service worker; once active it refetches API calls
+// itself and page.route() cannot answer them (intermittent "Failed to fetch").
+test.use({ serviceWorkers: "block" });
+
 test.describe("D5 previous runs", () => {
   test("failed runs are hidden by default, shown with short messages on demand", async ({
     page,
