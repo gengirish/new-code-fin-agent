@@ -28,6 +28,7 @@ from quorum.repositories.analysis_run import AnalysisRunRepository
 from quorum.repositories.claim import ClaimRepository
 from quorum.repositories.debate import DebateRepository
 from quorum.repositories.evidence import EvidenceRepository
+from quorum.services import interrupt_cache
 from quorum.services.analysis_helpers import (
     apply_fast_demo_rounds,
     build_initial_state,
@@ -472,18 +473,27 @@ class AnalysisService:
         if run is None or run.org_id != org_id:
             return None
 
+        cached = interrupt_cache.get(str(run_id), run.status)
+        if cached is not None:
+            return cached
+
         graph = await get_or_init_compiled_graph()
         graph_config = {"configurable": {"thread_id": str(run_id)}}
         snapshot = await graph.aget_state(graph_config)
         pending = list(snapshot.next or ())
         state_values = dict(snapshot.values or {})
 
-        return summarize_interrupt_state(
+        summary = summarize_interrupt_state(
             run_id=str(run_id),
             run_status=run.status,
             pending_nodes=pending,
             state_values=state_values,
         )
+        # Frozen while awaiting review: cache it so polling and reloads skip the
+        # checkpoint read (QA D8). Only cached when the graph is actually paused.
+        if pending:
+            interrupt_cache.put(str(run_id), run.status, summary)
+        return summary
 
     async def resume_run(
         self,
@@ -506,6 +516,7 @@ class AnalysisService:
             raise ValueError(msg)
 
         redis_client = self._get_redis()
+        interrupt_cache.invalidate(str(run_id))
         await self._run_repo.update_status(session, run_id, status="running")
         # The PM node below is the longest LLM call in the graph; see execute_run.
         await session.commit()
