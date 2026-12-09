@@ -7,6 +7,7 @@ import os
 
 from quorum.agents.llm_gateway import stub_mode_enabled
 from quorum.config import Settings
+from quorum.infra.clerk_keys import clerk_dev_findings, settings_env
 from quorum.ingestion.base import ingestion_stub_enabled
 
 logger = logging.getLogger(__name__)
@@ -45,6 +46,12 @@ def validate_production_settings(
     if errors:
         detail = "; ".join(errors)
         raise RuntimeError(f"Production configuration invalid: {detail}")
+
+    if role == "api":
+        # Warn, never raise: production runs on Clerk development keys today (QA D15),
+        # and refusing to start would take the API down. See docs/qa-demo-2026-12-10.
+        for finding in clerk_dev_findings(settings_env(settings)):
+            logger.warning("Clerk: %s; move to production keys before customer use", finding)
 
     if not settings.stripe_secret_key:
         logger.warning("Stripe not configured — billing checkout uses labeled stub mode")
