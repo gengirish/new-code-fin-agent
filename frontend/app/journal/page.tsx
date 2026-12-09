@@ -10,9 +10,11 @@ import { trackJournalViewed } from "@/lib/analytics";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { StatCard } from "@/components/ui/stat-card";
+import { OutcomeResultBadge } from "@/components/outcome-result-badge";
 import { getJournalCalibration, getJournalDecisions } from "@/lib/api";
+import { formatRate } from "@/lib/outcomes";
+import { formatDateIST } from "@/lib/utils";
 import type { Calibration, Decision } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 function OutcomeBadge({ decision }: { decision: Decision }) {
   const outcome = decision.outcome;
@@ -23,22 +25,11 @@ function OutcomeBadge({ decision }: { decision: Decision }) {
       </span>
     );
   }
-  return (
-    <span
-      className={cn(
-        "inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wide ring-1",
-        outcome.was_correct
-          ? "bg-success/10 text-success ring-success/25"
-          : "bg-destructive/10 text-destructive ring-destructive/25",
-      )}
-    >
-      {outcome.was_correct ? "Correct" : "Miss"}
-    </span>
-  );
+  return <OutcomeResultBadge result={outcome.result} reason={outcome.unscored_reason} />;
 }
 
 function CalibrationChart({ calibration }: { calibration: Calibration | null | undefined }) {
-  const horizons = calibration ? Object.entries(calibration.by_horizon) : [];
+  const horizons = calibration ? calibration.by_horizon.map((h) => [h.horizon, h.rate] as const) : [];
   const maxRate = Math.max(...horizons.map(([, r]) => r), 0.01);
 
   if (horizons.length === 0) {
@@ -114,7 +105,7 @@ function DecisionRow({ decision }: { decision: Decision }) {
           {Math.round(decision.conviction * 100)}%
         </td>
         <td className="px-5 py-4 text-muted-foreground">
-          {new Date(decision.decided_at).toLocaleDateString()}
+          {formatDateIST(decision.decided_at)}
         </td>
         <td className="px-5 py-4">
           <OutcomeBadge decision={decision} />
@@ -193,20 +184,23 @@ export default function JournalPage() {
       <div className="mb-8 grid gap-4 sm:grid-cols-3 animate-in animate-in-delay-1" data-testid="journal-stats">
         <StatCard
           label="Hit rate"
-          value={calibration ? `${Math.round(calibration.hit_rate * 100)}%` : "—"}
-          hint="All measured decisions"
+          value={formatRate(calibration?.hit_rate)}
+          hint="Scored outcomes only"
         />
         <StatCard
           label="Rolling 30d"
-          value={calibration ? `${Math.round(calibration.rolling_30d * 100)}%` : "—"}
-          hint="Recent calibration"
+          value={formatRate(calibration?.rolling_30d)}
+          hint="Scored in the last 30 days"
         />
         <StatCard
           label="Outcomes"
           value={
-            calibration?.total_outcomes != null
-              ? `${calibration.correct_outcomes ?? 0}/${calibration.total_outcomes}`
-              : "—"
+            calibration ? `${calibration.correct_outcomes}/${calibration.scored_outcomes}` : "—"
+          }
+          hint={
+            calibration && calibration.unscored_outcomes > 0
+              ? `Correct / scored · ${calibration.unscored_outcomes} unscored (no benchmark or stub data)`
+              : "Correct / scored"
           }
           icon={<TrendingUp className="h-4 w-4 text-accent" />}
         />

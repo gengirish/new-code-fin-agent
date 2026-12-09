@@ -21,3 +21,16 @@ export function formatEventTime(date: Date | null, fallback?: string): string {
     second: "2-digit",
   });
 }
+
+/** DD/MM/YYYY in IST (Asia/Kolkata), the product's display convention. */
+export function formatDateIST(iso: string | Date | null | undefined): string {
+  if (!iso) return "—";
+  const date = iso instanceof Date ? iso : new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-GB", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}

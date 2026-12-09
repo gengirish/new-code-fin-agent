@@ -1,4 +1,9 @@
 import { getAuthHeaders } from "./auth";
+import {
+  CalibrationSchema,
+  DecisionDetailSchema,
+  DecisionListResponseSchema,
+} from "./schemas";
 import type {
   Alert,
   AlertsListResult,
@@ -16,7 +21,6 @@ import type {
   ResumeRunRequest,
   Decision,
   DecisionDetail,
-  DecisionListResponse,
   EvidenceItem,
   GenerateReportOptions,
   Report,
@@ -95,7 +99,8 @@ function flattenDecision(detail: DecisionDetail): Decision {
     lesson,
     outcome: primary
       ? {
-          was_correct: primary.was_correct,
+          result: primary.result,
+          unscored_reason: primary.unscored_reason,
           realized_return: primary.realized_return,
           horizon: primary.horizon,
         }
@@ -198,9 +203,8 @@ export async function getEvidenceForTicker(ticker: string): Promise<EvidenceItem
 
 export async function getJournalDecisions(): Promise<Decision[]> {
   try {
-    const data = await apiFetch<DecisionListResponse | Decision[]>("/api/v1/journal/decisions");
-    if (Array.isArray(data)) return data;
-    return (data.items ?? []).map(flattenDecision);
+    const raw = await apiFetch<unknown>("/api/v1/journal/decisions");
+    return DecisionListResponseSchema.parse(raw).items.map(flattenDecision);
   } catch (err) {
     if (err instanceof ApiRequestError && err.status === 404) {
       return [];
@@ -210,17 +214,18 @@ export async function getJournalDecisions(): Promise<Decision[]> {
 }
 
 export async function getDecisionDetail(decisionId: string): Promise<DecisionDetail> {
-  return apiFetch<DecisionDetail>(`/api/v1/journal/decisions/${decisionId}`);
+  return DecisionDetailSchema.parse(await apiFetch<unknown>(`/api/v1/journal/decisions/${decisionId}`));
 }
 
 export async function shipDecisionToIc(
   decisionId: string,
   destination: "ic" | "client" | "internal",
 ): Promise<DecisionDetail> {
-  return apiFetch<DecisionDetail>(`/api/v1/journal/decisions/${decisionId}/ship`, {
+  const raw = await apiFetch<unknown>(`/api/v1/journal/decisions/${decisionId}/ship`, {
     method: "POST",
     body: JSON.stringify({ destination }),
   });
+  return DecisionDetailSchema.parse(raw);
 }
 
 export async function getJournalDecision(decisionId: string): Promise<Decision> {
@@ -230,13 +235,7 @@ export async function getJournalDecision(decisionId: string): Promise<Decision> 
 
 export async function getJournalCalibration(): Promise<Calibration | null> {
   try {
-    const data = await apiFetch<Calibration & { rolling_30d_accuracy?: number }>(
-      "/api/v1/journal/calibration",
-    );
-    return {
-      ...data,
-      rolling_30d: data.rolling_30d ?? data.rolling_30d_accuracy ?? 0,
-    };
+    return CalibrationSchema.parse(await apiFetch<unknown>("/api/v1/journal/calibration"));
   } catch (err) {
     if (err instanceof ApiRequestError && err.status === 404) {
       return null;
