@@ -48,7 +48,10 @@ export interface Contradiction {
 
 export interface AnalysisRunListResponse {
   items: AnalysisRun[];
+  /** Rows the page is drawn from (failed excluded when include_failed=false). */
   total: number;
+  /** Every run row in the org by status (absent on older APIs). */
+  status_counts?: Record<string, number>;
   limit: number;
   offset: number;
 }

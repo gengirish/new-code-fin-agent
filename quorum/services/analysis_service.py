@@ -328,11 +328,29 @@ class AnalysisService:
         *,
         limit: int = 50,
         offset: int = 0,
+        include_failed: bool = True,
     ) -> dict[str, Any]:
+        """One page of the org's runs, newest first.
+
+        ``total`` counts the rows the page is drawn from (failed excluded when
+        ``include_failed`` is false), so pagination stays consistent. ``status_counts``
+        always covers every run row in the org. Failed runs are only filtered, never
+        deleted (QA D5).
+        """
         await set_org_context(session, org_id)
-        total = await self._run_repo.count_for_org(session, org_id)
-        runs = await self._run_repo.list_for_org(session, org_id, limit=limit, offset=offset)
-        return {"items": runs, "total": total, "limit": limit, "offset": offset}
+        status_counts = await self._run_repo.count_by_status(session, org_id)
+        excluded = () if include_failed else ("failed",)
+        total = sum(n for status, n in status_counts.items() if status not in excluded)
+        runs = await self._run_repo.list_for_org(
+            session, org_id, limit=limit, offset=offset, exclude_statuses=excluded
+        )
+        return {
+            "items": runs,
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "status_counts": status_counts,
+        }
 
     async def prepare_run_retry(
         self,

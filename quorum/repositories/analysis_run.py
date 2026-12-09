@@ -118,6 +118,15 @@ class AnalysisRunRepository:
         )
         return int(result.scalar_one())
 
+    async def count_by_status(self, session: AsyncSession, org_id: UUID) -> dict[str, int]:
+        """Run rows per status for the org (every status, failed included)."""
+        result = await session.execute(
+            select(AnalysisRun.status, func.count())
+            .where(AnalysisRun.org_id == org_id)
+            .group_by(AnalysisRun.status)
+        )
+        return {str(status): int(count) for status, count in result.all()}
+
     async def list_for_org(
         self,
         session: AsyncSession,
@@ -125,13 +134,13 @@ class AnalysisRunRepository:
         *,
         limit: int = 50,
         offset: int = 0,
+        exclude_statuses: tuple[str, ...] = (),
     ) -> list[AnalysisRun]:
+        query = select(AnalysisRun).where(AnalysisRun.org_id == org_id)
+        if exclude_statuses:
+            query = query.where(AnalysisRun.status.not_in(exclude_statuses))
         result = await session.execute(
-            select(AnalysisRun)
-            .where(AnalysisRun.org_id == org_id)
-            .order_by(AnalysisRun.started_at.desc())
-            .limit(limit)
-            .offset(offset)
+            query.order_by(AnalysisRun.started_at.desc()).limit(limit).offset(offset)
         )
         return list(result.scalars().all())
 

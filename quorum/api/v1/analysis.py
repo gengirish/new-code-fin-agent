@@ -96,9 +96,12 @@ def _run_response(run) -> AnalysisRunResponse:
 
 class AnalysisRunListResponse(BaseModel):
     items: list[AnalysisRunResponse]
+    # Rows the page is drawn from: failed runs excluded when include_failed=false.
     total: int
     limit: int
     offset: int
+    # Every run row in the org by status, whatever the filter (QA D5, D12).
+    status_counts: dict[str, int] = Field(default_factory=dict)
 
 
 class RunTimelineEventResponse(BaseModel):
@@ -195,13 +198,17 @@ async def list_analysis_runs(
     service: Annotated[AnalysisService, Depends(_get_analysis_service)],
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    include_failed: bool = Query(default=True),
 ) -> AnalysisRunListResponse:
-    result = await service.list_runs(db, org.org_id, limit=limit, offset=offset)
+    result = await service.list_runs(
+        db, org.org_id, limit=limit, offset=offset, include_failed=include_failed
+    )
     return AnalysisRunListResponse(
         items=[_run_response(run) for run in result["items"]],
         total=result["total"],
         limit=result["limit"],
         offset=result["offset"],
+        status_counts=result["status_counts"],
     )
 
 

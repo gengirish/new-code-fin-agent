@@ -152,10 +152,12 @@ export async function getAnalysisRun(runId: string): Promise<AnalysisRun> {
 export async function listAnalysisRuns(params?: {
   limit?: number;
   offset?: number;
+  includeFailed?: boolean;
 }): Promise<AnalysisRunListResponse> {
   const search = new URLSearchParams();
   if (params?.limit != null) search.set("limit", String(params.limit));
   if (params?.offset != null) search.set("offset", String(params.offset));
+  if (params?.includeFailed === false) search.set("include_failed", "false");
   const qs = search.toString();
   return apiFetch(`/api/v1/analysis/runs${qs ? `?${qs}` : ""}`);
 }
