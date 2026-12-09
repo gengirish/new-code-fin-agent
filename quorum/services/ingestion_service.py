@@ -6,6 +6,8 @@ from uuid import UUID, uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from quorum.config import get_settings
+from quorum.domain.benchmarks import benchmark_for
 from quorum.domain.evidence_time import evidence_published_at
 from quorum.domain.models import Evidence, IngestionRun
 from quorum.infra.db import set_org_context
@@ -33,7 +35,6 @@ _SOCIAL_SOURCES = frozenset({"social", "reddit", "stocktwits"})
 # Opt-in paid sources: an absent key means "not enabled", not a degraded run.
 _OPTIONAL_SOURCES = frozenset({"transcripts"})
 _NOT_CONFIGURED = "vendor_not_configured"
-_BENCHMARK_SYMBOL = "SPY"
 _OHLCV_LOOKBACK_DAYS = 400
 
 
@@ -210,15 +211,20 @@ class IngestionService:
         ticker_id: UUID,
         ticker_symbol: str,
     ) -> dict:
-        """Fetch OHLCV for ticker (+ SPY benchmark) and store in price_series."""
+        """Fetch OHLCV for the ticker and its benchmark index; store in price_series.
+
+        The benchmark is exchange-aware (quorum.domain.benchmarks.benchmark_for), so
+        outcomes for e.g. TATASTEEL.NS are measured against ^NSEI, not SPY.
+        """
+        benchmark_symbol = benchmark_for(ticker_symbol, default=get_settings().DEFAULT_BENCHMARK)
         if ingestion_stub_enabled():
             rows = _stub_ohlcv_rows(org_id, ticker_id, ticker_symbol)
             benchmark_rows: list[dict] = []
-            if ticker_symbol != _BENCHMARK_SYMBOL:
+            if ticker_symbol != benchmark_symbol:
                 benchmark_ticker = await self._ticker_repo.upsert(
-                    session, org_id=org_id, symbol=_BENCHMARK_SYMBOL
+                    session, org_id=org_id, symbol=benchmark_symbol
                 )
-                benchmark_rows = _stub_ohlcv_rows(org_id, benchmark_ticker.id, _BENCHMARK_SYMBOL)
+                benchmark_rows = _stub_ohlcv_rows(org_id, benchmark_ticker.id, benchmark_symbol)
             inserted = await self._market_repo.upsert_price_series(session, rows + benchmark_rows)
             logger.info(
                 "price_history source=stub ticker=%s rows=%d inserted=%d",
@@ -236,9 +242,9 @@ class IngestionService:
             return {"source": "skipped", "inserted": 0, "rows": 0, "reason": "yfinance_unavailable"}
 
         benchmark_ticker_id: UUID | None = None
-        if ticker_symbol != _BENCHMARK_SYMBOL:
+        if ticker_symbol != benchmark_symbol:
             benchmark_ticker = await self._ticker_repo.upsert(
-                session, org_id=org_id, symbol=_BENCHMARK_SYMBOL
+                session, org_id=org_id, symbol=benchmark_symbol
             )
             benchmark_ticker_id = benchmark_ticker.id
         # Resolve the rows we write to first, then release the transaction: the two
@@ -249,7 +255,7 @@ class IngestionService:
         benchmark_rows: list[dict] = []
         if benchmark_ticker_id is not None:
             benchmark_rows = await _fetch_yfinance_ohlcv(
-                org_id, benchmark_ticker_id, _BENCHMARK_SYMBOL
+                org_id, benchmark_ticker_id, benchmark_symbol
             )
         inserted = await self._market_repo.upsert_price_series(session, rows + benchmark_rows)
         logger.info(
