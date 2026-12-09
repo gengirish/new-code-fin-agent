@@ -9,7 +9,6 @@ from quorum.services.embedding_service import EMBEDDING_DIM, stub_embed
 from quorum.services.memory_service import (
     MemoryService,
     _build_lesson_text,
-    _evaluate_correctness,
     _resolve_return,
     _stub_return,
 )
@@ -17,40 +16,17 @@ from quorum.services.memory_service import (
 pytestmark = pytest.mark.unit
 
 
-class TestEvaluateCorrectness:
-    def test_buy_positive_alpha_is_correct(self) -> None:
-        assert _evaluate_correctness("buy", realized=0.12, benchmark=0.05) is True
-
-    def test_buy_zero_alpha_is_incorrect(self) -> None:
-        assert _evaluate_correctness("buy", realized=0.05, benchmark=0.05) is False
-
-    def test_buy_negative_alpha_is_incorrect(self) -> None:
-        assert _evaluate_correctness("buy", realized=0.02, benchmark=0.08) is False
-
-    def test_overweight_positive_alpha_is_correct(self) -> None:
-        assert _evaluate_correctness("overweight", realized=0.10, benchmark=0.04) is True
-
-    def test_sell_negative_alpha_is_correct(self) -> None:
-        assert _evaluate_correctness("sell", realized=-0.05, benchmark=0.02) is True
-
-    def test_sell_positive_alpha_is_incorrect(self) -> None:
-        assert _evaluate_correctness("sell", realized=0.10, benchmark=0.02) is False
-
-    def test_underweight_negative_alpha_is_correct(self) -> None:
-        assert _evaluate_correctness("underweight", realized=0.01, benchmark=0.06) is True
-
-    def test_hold_small_alpha_is_correct(self) -> None:
-        assert _evaluate_correctness("hold", realized=0.03, benchmark=0.02) is True
-
-    def test_hold_large_alpha_is_incorrect(self) -> None:
-        assert _evaluate_correctness("hold", realized=0.15, benchmark=0.02) is False
-
-
 class TestResolveReturn:
     def test_uses_price_series_when_available(self) -> None:
         value, source = _resolve_return(0.08, "AAPL", "1m", kind="realized")
         assert value == 0.08
         assert source == "price_series"
+
+    @pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_market_return_is_never_price_series(self, value: float) -> None:
+        resolved, source = _resolve_return(value, "SPY", "1w", kind="benchmark")
+        assert source == "stub"
+        assert resolved == _stub_return("SPY", "1w", kind="benchmark")
 
     def test_falls_back_to_stub_when_missing(self) -> None:
         value, source = _resolve_return(None, "AAPL", "1m", kind="realized")

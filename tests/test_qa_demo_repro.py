@@ -22,11 +22,11 @@ from uuid import UUID, uuid4
 
 import pytest
 from quorum.agents.state import ClaimOutput, DebateRound
+from quorum.domain.outcome_scoring import OutcomeResult, score_outcome
 from quorum.services.analysis_hitl import HumanResumeInput, build_human_final_decision
 from quorum.services.analysis_persistence import AnalysisPersistence
 from quorum.services.memory_service import (
     _build_lesson_text,
-    _evaluate_correctness,
     _resolve_return,
 )
 
@@ -65,7 +65,6 @@ def test_d1_yfinance_nan_close_is_not_stored(monkeypatch: pytest.MonkeyPatch) ->
     assert all(math.isfinite(r["close"]) for r in rows), rows
 
 
-@_xfail("D1", "_resolve_return labels a NaN market return as real price_series data")
 def test_d1_resolve_return_rejects_nan() -> None:
     value, source = _resolve_return(NAN, "SPY", "1w", kind="benchmark")
     assert not (source == "price_series" and math.isnan(value))
@@ -80,22 +79,19 @@ def test_d1_resolve_return_rejects_nan() -> None:
         ("buy", NAN, 0.01),
     ],
 )
-@_xfail("D1", "NaN comparisons are False, so a missing benchmark is scored as a miss")
 def test_d1_non_finite_input_is_not_scored_as_miss(
     action: str, realized: float, benchmark: float
 ) -> None:
-    # Phase 1 decides the exact UNSCORED representation; it must not be a MISS.
-    assert _evaluate_correctness(action, realized, benchmark) is not False
+    assert score_outcome(action, realized, benchmark) is OutcomeResult.UNSCORED
 
 
 def test_d1_finite_inputs_still_scored() -> None:
     """Guard: the existing rule for finite inputs (not a repro, must stay green)."""
-    assert _evaluate_correctness("buy", 0.10, 0.0) is True
-    assert _evaluate_correctness("buy", -0.02, 0.0) is False
-    assert _evaluate_correctness("sell", -0.05, 0.0) is True
+    assert score_outcome("buy", 0.10, 0.0) is OutcomeResult.CORRECT
+    assert score_outcome("buy", -0.02, 0.0) is OutcomeResult.MISS
+    assert score_outcome("sell", -0.05, 0.0) is OutcomeResult.CORRECT
 
 
-@_xfail("D1", "lesson text renders `benchmark=nan%`")
 def test_d1_lesson_text_has_no_nan() -> None:
     decision = SimpleNamespace(
         ticker="TATASTEEL", action="buy", conviction=0.68, thesis_summary="Steel cycle."
@@ -318,7 +314,6 @@ async def test_d13_decision_detail_orders_horizons_by_duration(
 
 
 @pytest.mark.integration
-@_xfail("D1", "calibration counts NaN-benchmark outcomes as misses in every denominator")
 @pytest.mark.asyncio
 async def test_d1_calibration_excludes_nan_benchmark(
     async_client: Any,
@@ -364,6 +359,19 @@ async def test_d1_calibration_excludes_nan_benchmark(
                 measured_at=datetime.now(UTC),
             )
         )
+        # 3m: stub-sourced returns — excluded from hit rates (decision 09/12/2026).
+        session.add(
+            Outcome(
+                org_id=org_a.id,
+                decision_id=decision.id,
+                horizon="3m",
+                realized_return=-0.05,
+                benchmark_return=0.01,
+                returns_source="stub",
+                was_correct=False,
+                measured_at=datetime.now(UTC),
+            )
+        )
         # 1m: a genuinely scored hit.
         session.add(
             Outcome(
@@ -380,6 +388,10 @@ async def test_d1_calibration_excludes_nan_benchmark(
 
     headers = dev_auth_header(org_a.id, Role.VIEWER, user_a.email, user_id=user_a_clerk_sub)
     body = (await async_client.get("/api/v1/journal/calibration", headers=headers)).json()
-    assert body["total_outcomes"] == 1
+    assert body["total_outcomes"] == 3
+    assert body["scored_outcomes"] == 1
+    assert body["unscored_outcomes"] == 2
+    assert body["correct_outcomes"] == 1
     assert body["hit_rate"] == 1.0
     assert body["rolling_30d_accuracy"] == 1.0
+    assert body["by_horizon"] == {"1m": 1.0}

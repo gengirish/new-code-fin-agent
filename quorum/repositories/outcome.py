@@ -97,37 +97,54 @@ class OutcomeRepository:
         self,
         session: AsyncSession,
         org_id: UUID,
-    ) -> dict[str, float | int | dict[str, float]]:
-        from sqlalchemy import case, func
+    ) -> dict[str, float | int | None | dict[str, float]]:
+        """Hit rates over *scored* outcomes only.
 
-        total = func.count(Outcome.id)
-        correct = func.sum(case((Outcome.was_correct.is_(True), 1), else_=0))
+        Stub-sourced outcomes and outcomes with a non-finite return are UNSCORED
+        (see quorum.domain.outcome_scoring) and excluded from every numerator and
+        denominator. ``hit_rate`` is None when nothing has been scored yet.
+        """
+        from sqlalchemy import and_, case, func, or_
 
-        overall = await session.execute(
-            select(total.label("total"), correct.label("correct")).where(Outcome.org_id == org_id)
+        non_finite = (float("nan"), float("inf"), float("-inf"))
+        scored = and_(
+            or_(Outcome.returns_source.is_(None), Outcome.returns_source != "stub"),
+            Outcome.realized_return.not_in(non_finite),
+            Outcome.benchmark_return.not_in(non_finite),
         )
-        overall_row = overall.one()
+        total = func.count(Outcome.id)
+        scored_count = func.sum(case((scored, 1), else_=0))
+        correct = func.sum(case((and_(scored, Outcome.was_correct.is_(True)), 1), else_=0))
+
+        overall_row = (
+            await session.execute(
+                select(
+                    total.label("total"),
+                    scored_count.label("scored"),
+                    correct.label("correct"),
+                ).where(Outcome.org_id == org_id)
+            )
+        ).one()
         total_count = int(overall_row.total or 0)
+        scored_total = int(overall_row.scored or 0)
         correct_count = int(overall_row.correct or 0)
 
         by_horizon_result = await session.execute(
-            select(
-                Outcome.horizon,
-                total.label("total"),
-                correct.label("correct"),
-            )
+            select(Outcome.horizon, scored_count.label("scored"), correct.label("correct"))
             .where(Outcome.org_id == org_id)
             .group_by(Outcome.horizon)
         )
         by_horizon: dict[str, float] = {}
-        for horizon, h_total, h_correct in by_horizon_result.all():
-            h_total_int = int(h_total or 0)
-            h_correct_int = int(h_correct or 0)
-            by_horizon[str(horizon)] = round(h_correct_int / h_total_int, 4) if h_total_int else 0.0
+        for horizon, h_scored, h_correct in by_horizon_result.all():
+            h_scored_int = int(h_scored or 0)
+            if h_scored_int:
+                by_horizon[str(horizon)] = round(int(h_correct or 0) / h_scored_int, 4)
 
         return {
             "total_outcomes": total_count,
+            "scored_outcomes": scored_total,
+            "unscored_outcomes": total_count - scored_total,
             "correct_outcomes": correct_count,
-            "hit_rate": round(correct_count / total_count, 4) if total_count else 0.0,
+            "hit_rate": round(correct_count / scored_total, 4) if scored_total else None,
             "by_horizon": by_horizon,
         }

@@ -17,6 +17,14 @@ from quorum.agents.state import FinalDecision
 from quorum.config import Settings, get_settings
 from quorum.domain.benchmarks import benchmark_for
 from quorum.domain.models import Decision
+from quorum.domain.outcome_scoring import (
+    OutcomeMeasurement,
+    OutcomeResult,
+    UnscoredReason,
+    finite_or_none,
+    score_outcome,
+    stored_result,
+)
 from quorum.infra.db import get_session_factory, set_org_context
 from quorum.repositories.decision import DecisionRepository
 from quorum.repositories.lesson import LessonRepository
@@ -34,7 +42,11 @@ HORIZON_DELTAS: dict[str, timedelta] = {
 }
 
 BENCHMARK_SYMBOL = "SPY"
-HOLD_ALPHA_THRESHOLD = 0.02
+_UNSCORED_LABELS: dict[UnscoredReason, str] = {
+    UnscoredReason.NO_BENCHMARK_DATA: "unscored: no benchmark data",
+    UnscoredReason.NO_RETURN_DATA: "unscored: no return data",
+    UnscoredReason.STUB_DATA: "unscored: stub data",
+}
 
 
 class MemoryService:
@@ -158,17 +170,33 @@ class MemoryService:
                     realized_end,
                 )
 
-            was_correct = _evaluate_correctness(decision.action, realized, benchmark)
+            result = score_outcome(decision.action, realized, benchmark)
+            try:
+                measurement = OutcomeMeasurement(
+                    horizon=horizon,
+                    realized_return=realized,
+                    benchmark_return=benchmark,
+                    benchmark_symbol=benchmark_symbol,
+                    returns_source="stub" if stub_used else "price_series",
+                    was_correct=result is OutcomeResult.CORRECT,
+                )
+            except ValueError:
+                # Never persist a non-finite return: leave the horizon unmeasured so
+                # the next run of the outcome job can retry once price data exists.
+                logger.warning(
+                    "outcome skipped, non-finite returns decision=%s horizon=%s "
+                    "realized=%r benchmark=%r",
+                    decision_id,
+                    horizon,
+                    realized,
+                    benchmark,
+                )
+                continue
             outcome = await self._outcome_repo.create(
                 session,
                 org_id=org_id,
                 decision_id=decision_id,
-                horizon=horizon,
-                realized_return=realized,
-                benchmark_return=benchmark,
-                benchmark_symbol=benchmark_symbol,
-                returns_source="stub" if stub_used else "price_series",
-                was_correct=was_correct,
+                **measurement.model_dump(),
             )
             created.append(outcome.id)
 
@@ -408,6 +436,8 @@ class MemoryService:
         return {
             "hit_rate": stats["hit_rate"],
             "total_outcomes": stats["total_outcomes"],
+            "scored_outcomes": stats["scored_outcomes"],
+            "unscored_outcomes": stats["unscored_outcomes"],
             "correct_outcomes": stats["correct_outcomes"],
             "by_horizon": stats["by_horizon"],
             "rolling_30d_accuracy": rolling,
@@ -439,14 +469,16 @@ class MemoryService:
         self,
         session: AsyncSession,
         org_id: UUID,
-    ) -> float:
+    ) -> float | None:
+        """Hit rate over scored outcomes measured in the last 30 days; None if none."""
         cutoff = datetime.now(UTC) - timedelta(days=30)
         outcomes = await self._outcome_repo.list_for_org(session, org_id, limit=1000)
-        recent = [o for o in outcomes if o.measured_at >= cutoff]
-        if not recent:
-            return 0.0
-        correct = sum(1 for o in recent if o.was_correct)
-        return round(correct / len(recent), 4)
+        results = [_result_of(o)[0] for o in outcomes if o.measured_at >= cutoff]
+        scored = [r for r in results if r is not OutcomeResult.UNSCORED]
+        if not scored:
+            return None
+        correct = sum(1 for r in scored if r is OutcomeResult.CORRECT)
+        return round(correct / len(scored), 4)
 
 
 def _parse_final_decision(final_decision: FinalDecision | dict[str, Any]) -> dict[str, Any] | None:
@@ -484,20 +516,28 @@ def _resolve_return(
     *,
     kind: str,
 ) -> tuple[float, str]:
-    """Return (value, source) using price_series when available else deterministic stub."""
-    if market_return is not None:
-        return market_return, "price_series"
+    """Return (value, source): finite price_series data when available, else a stub.
+
+    Stub-sourced outcomes are labelled and excluded from every hit rate.
+    """
+    real = finite_or_none(market_return)
+    if real is not None:
+        return real, "price_series"
     return _stub_return(symbol, horizon, kind=kind), "stub"
 
 
-def _evaluate_correctness(action: str, realized: float, benchmark: float) -> bool:
-    alpha = realized - benchmark
-    normalized = action.lower()
-    if normalized in {"buy", "overweight"}:
-        return alpha > 0
-    if normalized in {"sell", "underweight"}:
-        return alpha < 0
-    return abs(alpha) <= HOLD_ALPHA_THRESHOLD
+def _result_of(outcome: Any) -> tuple[OutcomeResult, UnscoredReason | None]:
+    return stored_result(
+        realized=outcome.realized_return,
+        benchmark=outcome.benchmark_return,
+        returns_source=getattr(outcome, "returns_source", None),
+        was_correct=bool(outcome.was_correct),
+    )
+
+
+def _fmt_return(value: float | None) -> str:
+    real = finite_or_none(value)
+    return "—" if real is None else f"{real:.2%}"
 
 
 def _stub_return(symbol: str, horizon: str, *, kind: str) -> float:
@@ -526,10 +566,14 @@ def _build_lesson_text(
 ) -> str:
     outcome_bits = []
     for outcome in outcomes:
+        result, reason = _result_of(outcome)
+        if reason is not None:
+            verdict = _UNSCORED_LABELS[reason]
+        else:
+            verdict = "correct" if result is OutcomeResult.CORRECT else "incorrect"
         outcome_bits.append(
-            f"{outcome.horizon}: return={outcome.realized_return:.2%} "
-            f"vs benchmark={outcome.benchmark_return:.2%} "
-            f"({'correct' if outcome.was_correct else 'incorrect'})"
+            f"{outcome.horizon}: return={_fmt_return(outcome.realized_return)} "
+            f"vs benchmark={_fmt_return(outcome.benchmark_return)} ({verdict})"
         )
     outcome_summary = "; ".join(outcome_bits) if outcome_bits else "outcomes pending"
     prefix = ""
