@@ -59,6 +59,12 @@ class DecisionSummaryResponse(BaseModel):
     decided_at: datetime
     shipped_to: str | None = None
     shipped_at: datetime | None = None
+    # P(beats benchmark over 3m); null when the PM produced none (e.g. human override).
+    # Flags explain anomalies ("stub", "clamped", "inconsistent_with_rating", ...).
+    p_outperform: float | None = None
+    p_outperform_flags: list[str] = []
+    # "track_record_auto" for the internal track-record org; null when a human finalized.
+    finalization_source: str | None = None
     created_at: datetime
 
 

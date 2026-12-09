@@ -431,6 +431,14 @@ class Decision(Base):
     decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     shipped_to: Mapped[str | None] = mapped_column(String(20), nullable=True)
     shipped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # P(beats benchmark over 3m) from the PM; NULL when none was produced. See
+    # quorum.domain.rating.normalize_p_outperform for the flag vocabulary.
+    p_outperform: Mapped[float | None] = mapped_column(Float, nullable=True)
+    p_outperform_flags: Mapped[list] = mapped_column(
+        JSONB, nullable=False, server_default="[]", default=list
+    )
+    # "track_record_auto" when the PM step ran without human review (track-record org only).
+    finalization_source: Mapped[str | None] = mapped_column(String(40), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

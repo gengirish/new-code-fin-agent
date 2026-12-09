@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     stripe_price_id_team: str | None = None
 
     cron_secret: str | None = None
+    # Internal org that owns the forward track record (docs/TRACK_RECORD.md). Created by
+    # scripts/track_record_setup.py; the only org where the PM step may auto-finalize.
+    track_record_org_id: str | None = None
     alert_webhook_url: str | None = None
 
     # AgentMail — report email (same pattern as social-media-agency / CampaignForge)
