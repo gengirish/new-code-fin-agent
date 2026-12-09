@@ -69,6 +69,8 @@ export const DecisionDetailSchema = z.object({
   decision: DecisionSummarySchema,
   outcomes: z.array(DecisionOutcomeSchema).transform(sortByHorizon),
   lesson: DecisionLessonSchema.nullable(),
+  bull_case: z.string().nullish().transform((v) => v ?? null),
+  bear_case: z.string().nullish().transform((v) => v ?? null),
 });
 
 export const DecisionListResponseSchema = z.object({

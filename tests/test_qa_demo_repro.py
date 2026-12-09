@@ -122,7 +122,6 @@ def _assert_clean_shortening(full: str, shown: str) -> None:
     assert full[len(body)] == " ", f"cut mid-word: …{body[-30:]!r}"
 
 
-@_xfail("D4", "bull/bear sliced to 400 chars, then the joined thesis sliced to 500")
 def test_d4_hitl_approval_keeps_full_bull_and_bear() -> None:
     bull = _words("bullword", 120)  # ~1,200 chars
     bear = _words("bearword", 120)
@@ -135,7 +134,6 @@ def test_d4_hitl_approval_keeps_full_bull_and_bear() -> None:
     _assert_clean_shortening(decision.investment_thesis, decision.executive_summary)
 
 
-@_xfail("D4", "lesson slices thesis_summary[:300] mid-word")
 def test_d4_lesson_thesis_not_cut_mid_word() -> None:
     thesis = _words("thesisword", 60)  # ~700 chars
     decision = SimpleNamespace(

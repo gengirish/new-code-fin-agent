@@ -8,6 +8,10 @@ from pydantic import BaseModel, Field, field_validator
 
 from quorum.agents.state import ClaimOutput, DecisionDraft, FinalDecision
 from quorum.domain.claim_identity import claim_key, unique_by_claim_key
+from quorum.domain.thesis_text import compose_debate_thesis, shorten
+
+# Headline only; the full text stays in investment_thesis (QA D4).
+EXECUTIVE_SUMMARY_CHARS = 500
 
 VALID_RATINGS = frozenset({"buy", "overweight", "hold", "underweight", "sell"})
 
@@ -69,7 +73,7 @@ def build_human_final_decision(
     stub = bool(state.get("stub_mode"))
     return FinalDecision(
         rating=resume.action,  # type: ignore[arg-type]
-        executive_summary=thesis[:500],
+        executive_summary=shorten(thesis, EXECUTIVE_SUMMARY_CHARS),
         investment_thesis=thesis,
         conviction=resume.conviction,
         dissent_summary=dissent,
@@ -117,7 +121,7 @@ def _default_thesis_from_state(state: dict[str, Any]) -> str:
     bull = (state.get("bull_thesis") or "").strip()
     bear = (state.get("bear_thesis") or "").strip()
     if bull and bear:
-        return f"Bull case: {bull[:400]}\n\nBear case: {bear[:400]}"
+        return compose_debate_thesis(bull, bear)
     draft = state.get("draft_decision")
     if isinstance(draft, DecisionDraft):
         return draft.reasoning

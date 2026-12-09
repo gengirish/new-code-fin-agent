@@ -25,15 +25,21 @@ from quorum.domain.outcome_scoring import (
     score_outcome,
     stored_result,
 )
+from quorum.domain.thesis_text import shorten
 from quorum.infra.db import get_session_factory, set_org_context
 from quorum.repositories.decision import DecisionRepository
 from quorum.repositories.lesson import LessonRepository
 from quorum.repositories.market_data import MarketDataRepository
 from quorum.repositories.organization import OrganizationRepository
 from quorum.repositories.outcome import OutcomeRepository
+from quorum.services.decision_debate import load_debate_cases
 from quorum.services.embedding_service import EMBEDDING_DIM, embed_text
 
 logger = logging.getLogger(__name__)
+
+# Lessons are retrieved into PM prompts, so keep the thesis part bounded, but
+# shorten on a word boundary with an ellipsis, never mid-word (QA D4).
+LESSON_THESIS_CHARS = 400
 
 HORIZON_DELTAS: dict[str, timedelta] = {
     "1w": timedelta(days=7),
@@ -409,7 +415,14 @@ class MemoryService:
             return None
         outcomes = await self._outcome_repo.list_by_decision(session, decision_id)
         lesson = await self._lesson_repo.get_by_decision(session, decision_id)
-        return {"decision": decision, "outcomes": outcomes, "lesson": lesson}
+        debate = await load_debate_cases(session, decision)
+        return {
+            "decision": decision,
+            "outcomes": outcomes,
+            "lesson": lesson,
+            "bull_case": debate.bull_case,
+            "bear_case": debate.bear_case,
+        }
 
     async def get_decision_detail(
         self,
@@ -423,7 +436,14 @@ class MemoryService:
             return None
         outcomes = await self._outcome_repo.list_by_decision(session, decision_id)
         lesson = await self._lesson_repo.get_by_decision(session, decision_id)
-        return {"decision": decision, "outcomes": outcomes, "lesson": lesson}
+        debate = await load_debate_cases(session, decision)
+        return {
+            "decision": decision,
+            "outcomes": outcomes,
+            "lesson": lesson,
+            "bull_case": debate.bull_case,
+            "bear_case": debate.bear_case,
+        }
 
     async def get_calibration_stats(
         self,
@@ -581,8 +601,9 @@ def _build_lesson_text(
         prefix = "[STUB] "
     elif returns_source == "stub":
         prefix = "[STUB RETURNS] "
+    thesis = shorten(decision.thesis_summary, LESSON_THESIS_CHARS)
     return (
         f"{prefix}Lesson for {decision.ticker} ({decision.action}, "
-        f"conviction={decision.conviction:.2f}): {decision.thesis_summary[:300]}. "
+        f"conviction={decision.conviction:.2f}): {thesis}. "
         f"Outcomes: {outcome_summary}."
     )

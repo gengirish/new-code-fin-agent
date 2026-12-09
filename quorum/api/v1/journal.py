@@ -106,6 +106,9 @@ class DecisionDetailResponse(BaseModel):
     decision: DecisionSummaryResponse
     outcomes: list[OutcomeResponse]
     lesson: LessonResponse | None
+    # Full debate theses, detail endpoint only (QA D4); null in list responses.
+    bull_case: str | None = None
+    bear_case: str | None = None
 
 
 class DecisionListResponse(BaseModel):
@@ -137,6 +140,8 @@ def _to_detail(item: dict) -> DecisionDetailResponse:
         decision=DecisionSummaryResponse.model_validate(decision),
         outcomes=[OutcomeResponse.from_row(o) for o in item.get("outcomes", [])],
         lesson=LessonResponse.model_validate(lesson) if lesson is not None else None,
+        bull_case=item.get("bull_case"),
+        bear_case=item.get("bear_case"),
     )
 
 

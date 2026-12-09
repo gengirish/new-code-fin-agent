@@ -11,6 +11,7 @@ import { Panel } from "@/components/ui/panel";
 import { ApiRequestError, getDecisionDetail } from "@/lib/api";
 import { OutcomeResultBadge } from "@/components/outcome-result-badge";
 import { formatReturn } from "@/lib/outcomes";
+import { thesisSections } from "@/lib/thesis";
 import type { DecisionOutcome } from "@/lib/types";
 import { cn, formatDateIST } from "@/lib/utils";
 
@@ -129,6 +130,7 @@ export default function DecisionDetailPage() {
   }
 
   const { decision, outcomes, lesson } = data;
+  const thesis = thesisSections(decision.thesis_summary, data.bull_case, data.bear_case);
 
   return (
     <div data-testid="decision-detail">
@@ -160,9 +162,28 @@ export default function DecisionDetailPage() {
             <h2 className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
               Thesis
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-foreground">
-              {decision.thesis_summary || "No thesis recorded."}
-            </p>
+            {thesis.summary && (
+              <p className="mt-3 text-sm leading-relaxed text-foreground">{thesis.summary}</p>
+            )}
+            {thesis.bull && (
+              <div className="mt-3" data-testid="thesis-bull-case">
+                <h3 className="text-xs font-medium text-bull">Bull case</h3>
+                <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-foreground">
+                  {thesis.bull}
+                </p>
+              </div>
+            )}
+            {thesis.bear && (
+              <div className="mt-3" data-testid="thesis-bear-case">
+                <h3 className="text-xs font-medium text-bear">Bear case</h3>
+                <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-foreground">
+                  {thesis.bear}
+                </p>
+              </div>
+            )}
+            {!thesis.summary && !thesis.bull && !thesis.bear && (
+              <p className="mt-3 text-sm leading-relaxed text-foreground">No thesis recorded.</p>
+            )}
           </Panel>
           <Panel>
             <h2 className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
