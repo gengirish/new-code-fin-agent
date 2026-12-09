@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse, Response
+from starlette.routing import Route
 
 from quorum.agents.graph_runtime import shutdown_analysis_graph_runtime
 from quorum.api.middleware import ComplianceDisclaimerMiddleware, ObservabilityMiddleware
@@ -18,10 +19,12 @@ from quorum.domain.errors import (
     PermissionDeniedError,
     QuorumError,
     ServiceUnavailableError,
+    ValidationFailedError,
 )
 from quorum.infra.db import dispose_engine, get_engine
 from quorum.infra.production import validate_production_settings
 from quorum.infra.telemetry import init_telemetry, shutdown_telemetry
+from quorum.mcp_server import MCP_PATH, build_mcp_mount
 
 # Domain error -> HTTP status. Subclasses inherit their nearest mapped ancestor's code.
 _ERROR_STATUS: dict[type[QuorumError], int] = {
@@ -30,6 +33,7 @@ _ERROR_STATUS: dict[type[QuorumError], int] = {
     NotFoundError: status.HTTP_404_NOT_FOUND,
     ConfigurationError: status.HTTP_500_INTERNAL_SERVER_ERROR,
     ServiceUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
+    ValidationFailedError: 422,
 }
 
 
@@ -55,7 +59,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # get_or_init_compiled_graph(). Opening it at boot would hold a DB connection for
     # the machine's whole lifetime; analysis runs happen in the worker, not here.
     try:
-        yield
+        async with app.state.mcp.session_manager.run():
+            yield
     finally:
         await shutdown_analysis_graph_runtime()
         await dispose_engine()
@@ -87,6 +92,10 @@ def create_app() -> FastAPI:
     app.add_exception_handler(QuorumError, quorum_error_handler)  # type: ignore[arg-type]
 
     app.include_router(v1_router, prefix="/api/v1")
+
+    # MCP Streamable HTTP endpoint (API-key bearer auth; see docs/MCP.md).
+    app.state.mcp = build_mcp_mount()
+    app.router.routes.append(Route(MCP_PATH, endpoint=app.state.mcp.asgi_app))
 
     @app.get("/health", include_in_schema=False)
     async def root_health() -> RedirectResponse:

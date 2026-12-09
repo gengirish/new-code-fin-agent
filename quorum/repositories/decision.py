@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.models import Decision
@@ -78,6 +78,26 @@ class DecisionRepository:
             stmt = stmt.where(Decision.ticker == ticker.upper())
         stmt = stmt.order_by(Decision.decided_at.desc()).limit(limit).offset(offset)
         result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def search_for_org(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        *,
+        ticker: str | None = None,
+        since: datetime | None = None,
+        rating: str | None = None,
+        limit: int = 20,
+    ) -> list[Decision]:
+        stmt = select(Decision).where(Decision.org_id == org_id)
+        if ticker is not None:
+            stmt = stmt.where(Decision.ticker == ticker.upper())
+        if since is not None:
+            stmt = stmt.where(Decision.decided_at >= since)
+        if rating is not None:
+            stmt = stmt.where(func.lower(Decision.action) == rating.lower())
+        result = await session.execute(stmt.order_by(Decision.decided_at.desc()).limit(limit))
         return list(result.scalars().all())
 
     async def list_all_for_org(self, session: AsyncSession, org_id: UUID) -> list[Decision]:

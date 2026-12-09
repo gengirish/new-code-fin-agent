@@ -31,6 +31,7 @@ dependencies = [
     "stripe>=11.0.0",
     "xhtml2pdf>=0.2.16",
     "agentmail>=0.4.5",
+    "mcp>=2.3,<3",
 ]
 
 [project.optional-dependencies]
