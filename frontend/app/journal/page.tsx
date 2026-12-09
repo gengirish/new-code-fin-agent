@@ -9,9 +9,11 @@ import { trackJournalViewed } from "@/lib/analytics";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { OutcomeResultBadge } from "@/components/outcome-result-badge";
 import { getJournalCalibration, getJournalDecisions } from "@/lib/api";
+import { countLabel } from "@/lib/loading";
 import { formatRate } from "@/lib/outcomes";
 import { formatDateIST } from "@/lib/utils";
 import type { Calibration, Decision } from "@/lib/types";
@@ -160,6 +162,10 @@ export default function JournalPage() {
 
   const decisions = decisionsQuery.data ?? [];
   const calibration = calibrationQuery.data;
+  const thesisCount = countLabel(decisionsQuery, decisions.length, "recorded thesis", "recorded theses");
+  const calibrationLoading = calibrationQuery.isLoading;
+  const calibrationHint = (text: string) =>
+    calibrationQuery.isError ? "Could not load calibration" : text;
   const journalTracked = useRef(false);
 
   useEffect(() => {
@@ -185,23 +191,26 @@ export default function JournalPage() {
         <StatCard
           label="Hit rate"
           value={formatRate(calibration?.hit_rate)}
-          hint="Scored outcomes only"
+          hint={calibrationHint("Scored outcomes only")}
+          loading={calibrationLoading}
         />
         <StatCard
           label="Rolling 30d"
           value={formatRate(calibration?.rolling_30d)}
-          hint="Scored in the last 30 days"
+          hint={calibrationHint("Scored in the last 30 days")}
+          loading={calibrationLoading}
         />
         <StatCard
           label="Outcomes"
           value={
             calibration ? `${calibration.correct_outcomes}/${calibration.scored_outcomes}` : "—"
           }
-          hint={
+          hint={calibrationHint(
             calibration && calibration.unscored_outcomes > 0
               ? `Correct / scored · ${calibration.unscored_outcomes} unscored (no benchmark or stub data)`
-              : "Correct / scored"
-          }
+              : "Correct / scored",
+          )}
+          loading={calibrationLoading}
           icon={<TrendingUp className="h-4 w-4 text-accent" />}
         />
       </div>
@@ -214,9 +223,14 @@ export default function JournalPage() {
         <div className="flex items-center justify-between border-b border-border/60 px-5 py-4">
           <div>
             <h2 className="font-display text-lg font-medium">Decision log</h2>
-            <p className="text-sm text-muted-foreground">
-              {decisions.length} recorded {decisions.length === 1 ? "thesis" : "theses"} · click a row
-              for detail
+            <p className="text-sm text-muted-foreground" data-testid="journal-thesis-count">
+              {thesisCount ? (
+                `${thesisCount} · click a row for detail`
+              ) : decisionsQuery.isError ? (
+                <span className="text-destructive">Could not load decisions</span>
+              ) : (
+                <Skeleton className="h-4 w-48 align-middle" />
+              )}
             </p>
           </div>
           <BarChart3 className="h-5 w-5 text-muted" />
@@ -234,9 +248,30 @@ export default function JournalPage() {
             </thead>
             <tbody className="divide-y divide-border/40">
               {decisionsQuery.isLoading ? (
+                [0, 1, 2].map((i) => (
+                  <tr key={i} data-testid="journal-row-skeleton">
+                    {[16, 12, 10, 20, 16].map((w, j) => (
+                      <td key={j} className="px-5 py-4">
+                        <Skeleton className="h-4" style={{ width: `${w * 4}px` }} />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : decisionsQuery.isError ? (
                 <tr>
-                  <td colSpan={5} className="px-5 py-12 text-center text-muted-foreground">
-                    Loading decisions…
+                  <td
+                    colSpan={5}
+                    data-testid="journal-decisions-error"
+                    className="px-5 py-12 text-center text-sm text-destructive"
+                  >
+                    Could not load decisions.{" "}
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={() => void decisionsQuery.refetch()}
+                    >
+                      Retry
+                    </button>
                   </td>
                 </tr>
               ) : decisions.length === 0 ? (
