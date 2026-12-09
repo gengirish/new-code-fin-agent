@@ -12,6 +12,7 @@ from quorum.workers.tasks import (
     health_check_task,
     ingest_ticker_task,
     measure_outcomes_task,
+    process_document_task,
     run_analysis_task,
     schedule_due_outcome_measurements_task,
     send_report_email_task,
@@ -48,6 +49,7 @@ class WorkerSettings:
     functions = [
         health_check_task,
         ingest_ticker_task,
+        process_document_task,
         func(run_analysis_task, timeout=ANALYSIS_JOB_TIMEOUT),
         measure_outcomes_task,
         generate_lesson_task,

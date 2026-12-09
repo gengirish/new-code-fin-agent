@@ -1,11 +1,11 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import delete, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.evidence_time import evidence_published_at, is_known_as_of
-from quorum.domain.models import Evidence, IngestionRun
+from quorum.domain.models import ClaimEvidence, Evidence, IngestionRun, ResearchDocument
 
 
 class EvidenceRepository:
@@ -75,10 +75,20 @@ class EvidenceRepository:
         populated fall back to the time recorded in their metadata.
         """
         symbol = ticker_symbol.upper()
-        stmt = (
-            select(Evidence)
-            .join(IngestionRun, Evidence.run_id == IngestionRun.id)
-            .where(Evidence.org_id == org_id, IngestionRun.ticker_symbol == symbol)
+        ingested = select(IngestionRun.id).where(
+            IngestionRun.org_id == org_id, IngestionRun.ticker_symbol == symbol
+        )
+        # Customer uploads tagged with the ticker; soft-deleted documents drop out of new
+        # runs (their rows stay for audit if a past decision cited them).
+        uploaded = select(ResearchDocument.id).where(
+            ResearchDocument.org_id == org_id,
+            ResearchDocument.deleted_at.is_(None),
+            ResearchDocument.status == "ready",
+            ResearchDocument.tickers.any(symbol),
+        )
+        stmt = select(Evidence).where(
+            Evidence.org_id == org_id,
+            or_(Evidence.run_id.in_(ingested), Evidence.document_id.in_(uploaded)),
         )
         if as_of is not None:
             stmt = stmt.where(
@@ -102,3 +112,25 @@ class EvidenceRepository:
                 as_of=as_of,
             )
         ]
+
+    async def delete_uncited_for_document(
+        self, session: AsyncSession, org_id: UUID, document_id: UUID
+    ) -> int:
+        """Remove a document's evidence that no claim cites; cited rows are kept for audit."""
+        cited = exists().where(ClaimEvidence.evidence_id == Evidence.id)
+        result = await session.execute(
+            delete(Evidence).where(
+                Evidence.org_id == org_id, Evidence.document_id == document_id, ~cited
+            )
+        )
+        return result.rowcount or 0
+
+    async def count_for_document(
+        self, session: AsyncSession, org_id: UUID, document_id: UUID
+    ) -> int:
+        result = await session.execute(
+            select(func.count())
+            .select_from(Evidence)
+            .where(Evidence.org_id == org_id, Evidence.document_id == document_id)
+        )
+        return int(result.scalar_one())

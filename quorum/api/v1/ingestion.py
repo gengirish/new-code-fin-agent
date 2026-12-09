@@ -57,6 +57,10 @@ class EvidenceItemResponse(BaseModel):
     retrieved_at: datetime
     stub: bool = False
     credibility_score: float | None = None
+    license: str = "public"
+    redistributable: bool = True
+    document_id: UUID | None = None
+    page: int | None = None
 
 
 def _evidence_response(row) -> EvidenceItemResponse:
@@ -74,6 +78,10 @@ def _evidence_response(row) -> EvidenceItemResponse:
             if isinstance(metadata.get("credibility_score"), (int, float))
             else None
         ),
+        license=row.license,
+        redistributable=row.redistributable,
+        document_id=row.document_id,
+        page=row.page,
     )
 
 
