@@ -253,7 +253,6 @@ async def test_d6_timeline_exposes_step_completed_at() -> None:
 
 
 @pytest.mark.integration
-@_xfail("D13", "outcomes ORDER BY horizon string sorts 1m < 1w < 3m")
 @pytest.mark.asyncio
 async def test_d13_decision_detail_orders_horizons_by_duration(
     async_client: Any,

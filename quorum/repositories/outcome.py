@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.models import Decision, Outcome
+from quorum.domain.outcome_scoring import horizon_sort_key
 
 
 class OutcomeRepository:
@@ -40,10 +41,9 @@ class OutcomeRepository:
         return row
 
     async def list_by_decision(self, session: AsyncSession, decision_id: UUID) -> list[Outcome]:
-        result = await session.execute(
-            select(Outcome).where(Outcome.decision_id == decision_id).order_by(Outcome.horizon)
-        )
-        return list(result.scalars().all())
+        """Outcomes in horizon duration order (1w, 1m, 3m) — not string order."""
+        result = await session.execute(select(Outcome).where(Outcome.decision_id == decision_id))
+        return sorted(result.scalars().all(), key=lambda o: horizon_sort_key(o.horizon))
 
     async def get_by_decision_and_horizon(
         self,
@@ -135,7 +135,8 @@ class OutcomeRepository:
             .group_by(Outcome.horizon)
         )
         by_horizon: dict[str, float] = {}
-        for horizon, h_scored, h_correct in by_horizon_result.all():
+        rows = sorted(by_horizon_result.all(), key=lambda row: horizon_sort_key(str(row[0])))
+        for horizon, h_scored, h_correct in rows:
             h_scored_int = int(h_scored or 0)
             if h_scored_int:
                 by_horizon[str(horizon)] = round(int(h_correct or 0) / h_scored_int, 4)
