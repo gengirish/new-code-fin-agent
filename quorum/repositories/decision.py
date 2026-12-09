@@ -58,6 +58,31 @@ class DecisionRepository:
         await session.flush()
         return decision
 
+    async def set_forecast(
+        self,
+        session: AsyncSession,
+        decision_id: UUID,
+        *,
+        p_outperform: float | None,
+        flags: list[str],
+        finalization_source: str | None,
+    ) -> Decision | None:
+        """Attach the PM forecast to a freshly created decision.
+
+        Write-once: a decision that already carries a forecast or finalization source is
+        left untouched, so re-running finalization can never rewrite a recorded forecast.
+        """
+        decision = await self.get_by_id(session, decision_id)
+        if decision is None:
+            return None
+        if decision.p_outperform is None and not decision.p_outperform_flags:
+            decision.p_outperform = p_outperform
+            decision.p_outperform_flags = list(flags)
+        if decision.finalization_source is None:
+            decision.finalization_source = finalization_source
+        await session.flush()
+        return decision
+
     async def get_by_run_id(self, session: AsyncSession, analysis_run_id: UUID) -> Decision | None:
         result = await session.execute(
             select(Decision).where(Decision.analysis_run_id == analysis_run_id)

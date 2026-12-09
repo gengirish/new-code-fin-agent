@@ -68,6 +68,10 @@ class FinalDecision(BaseModel):
     dissent_summary: str = ""
     price_target: float | None = None
     time_horizon: str | None = None
+    # P(beats benchmark over 3m), validated by ``normalize_p_outperform``; None when the
+    # PM did not produce one (human overrides, malformed output). Flags record why.
+    p_outperform: float | None = None
+    p_outperform_flags: list[str] = Field(default_factory=list)
     stub: bool = False
 
 

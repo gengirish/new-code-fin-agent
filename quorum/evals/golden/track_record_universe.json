@@ -1,0 +1,413 @@
+{
+ "universe_id": "quorum-track-record-universe",
+ "version": "1.0.0",
+ "frozen_on": "2026-12-09",
+ "description": "Fixed 100-name forward track-record universe: S&P 500 constituents (as understood by the authors on frozen_on, not verified against a live index feed) stratified across the 8 sectors of the Phase III panel. Never edit in place: any change requires a new version and a new pre-registration.",
+ "rotation": {
+  "slices": 4,
+  "rule": "Sort by (sector, ticker); slice = rank % 4; week slice = weeks since epoch_monday % 4",
+  "epoch_monday": "2026-01-05"
+ },
+ "tickers": [
+  {
+   "ticker": "AMZN",
+   "sector": "Consumer Discretionary"
+  },
+  {
+   "ticker": "BKNG",
+   "sector": "Consumer Discretionary"
+  },
+  {
+   "ticker": "F",
+   "sector": "Consumer Discretionary"
+  },
+  {
+   "ticker": "GM",
+   "sector": "Consumer Discretionary"
+  },
+  {
+   "ticker": "HD",
+   "sector": "Consumer Discretionary"
+  },
+  {
+   "ticker": "LOW",
+   "sector": "Consumer Discretionary"
+  },
+  {
+   "ticker": "MCD",
+   "sector": "Consumer Discretionary"
+  },
+  {
+   "ticker": "NKE",
+   "sector": "Consumer Discretionary"
+  },
+  {
+   "ticker": "ORLY",
+   "sector": "Consumer Discretionary"
+  },
+  {
+   "ticker": "SBUX",
+   "sector": "Consumer Discretionary"
+  },
+  {
+   "ticker": "TJX",
+   "sector": "Consumer Discretionary"
+  },
+  {
+   "ticker": "TSLA",
+   "sector": "Consumer Discretionary"
+  },
+  {
+   "ticker": "CL",
+   "sector": "Consumer Staples"
+  },
+  {
+   "ticker": "COST",
+   "sector": "Consumer Staples"
+  },
+  {
+   "ticker": "GIS",
+   "sector": "Consumer Staples"
+  },
+  {
+   "ticker": "KMB",
+   "sector": "Consumer Staples"
+  },
+  {
+   "ticker": "KO",
+   "sector": "Consumer Staples"
+  },
+  {
+   "ticker": "MDLZ",
+   "sector": "Consumer Staples"
+  },
+  {
+   "ticker": "MO",
+   "sector": "Consumer Staples"
+  },
+  {
+   "ticker": "PEP",
+   "sector": "Consumer Staples"
+  },
+  {
+   "ticker": "PG",
+   "sector": "Consumer Staples"
+  },
+  {
+   "ticker": "PM",
+   "sector": "Consumer Staples"
+  },
+  {
+   "ticker": "TGT",
+   "sector": "Consumer Staples"
+  },
+  {
+   "ticker": "WMT",
+   "sector": "Consumer Staples"
+  },
+  {
+   "ticker": "COP",
+   "sector": "Energy"
+  },
+  {
+   "ticker": "CVX",
+   "sector": "Energy"
+  },
+  {
+   "ticker": "EOG",
+   "sector": "Energy"
+  },
+  {
+   "ticker": "MPC",
+   "sector": "Energy"
+  },
+  {
+   "ticker": "OXY",
+   "sector": "Energy"
+  },
+  {
+   "ticker": "PSX",
+   "sector": "Energy"
+  },
+  {
+   "ticker": "SLB",
+   "sector": "Energy"
+  },
+  {
+   "ticker": "VLO",
+   "sector": "Energy"
+  },
+  {
+   "ticker": "WMB",
+   "sector": "Energy"
+  },
+  {
+   "ticker": "XOM",
+   "sector": "Energy"
+  },
+  {
+   "ticker": "AXP",
+   "sector": "Financials"
+  },
+  {
+   "ticker": "BAC",
+   "sector": "Financials"
+  },
+  {
+   "ticker": "BLK",
+   "sector": "Financials"
+  },
+  {
+   "ticker": "C",
+   "sector": "Financials"
+  },
+  {
+   "ticker": "CB",
+   "sector": "Financials"
+  },
+  {
+   "ticker": "CME",
+   "sector": "Financials"
+  },
+  {
+   "ticker": "GS",
+   "sector": "Financials"
+  },
+  {
+   "ticker": "JPM",
+   "sector": "Financials"
+  },
+  {
+   "ticker": "MS",
+   "sector": "Financials"
+  },
+  {
+   "ticker": "PGR",
+   "sector": "Financials"
+  },
+  {
+   "ticker": "SCHW",
+   "sector": "Financials"
+  },
+  {
+   "ticker": "SPGI",
+   "sector": "Financials"
+  },
+  {
+   "ticker": "USB",
+   "sector": "Financials"
+  },
+  {
+   "ticker": "WFC",
+   "sector": "Financials"
+  },
+  {
+   "ticker": "ABBV",
+   "sector": "Health Care"
+  },
+  {
+   "ticker": "ABT",
+   "sector": "Health Care"
+  },
+  {
+   "ticker": "AMGN",
+   "sector": "Health Care"
+  },
+  {
+   "ticker": "BMY",
+   "sector": "Health Care"
+  },
+  {
+   "ticker": "DHR",
+   "sector": "Health Care"
+  },
+  {
+   "ticker": "GILD",
+   "sector": "Health Care"
+  },
+  {
+   "ticker": "ISRG",
+   "sector": "Health Care"
+  },
+  {
+   "ticker": "JNJ",
+   "sector": "Health Care"
+  },
+  {
+   "ticker": "LLY",
+   "sector": "Health Care"
+  },
+  {
+   "ticker": "MDT",
+   "sector": "Health Care"
+  },
+  {
+   "ticker": "MRK",
+   "sector": "Health Care"
+  },
+  {
+   "ticker": "PFE",
+   "sector": "Health Care"
+  },
+  {
+   "ticker": "TMO",
+   "sector": "Health Care"
+  },
+  {
+   "ticker": "UNH",
+   "sector": "Health Care"
+  },
+  {
+   "ticker": "BA",
+   "sector": "Industrials"
+  },
+  {
+   "ticker": "CAT",
+   "sector": "Industrials"
+  },
+  {
+   "ticker": "CSX",
+   "sector": "Industrials"
+  },
+  {
+   "ticker": "DE",
+   "sector": "Industrials"
+  },
+  {
+   "ticker": "EMR",
+   "sector": "Industrials"
+  },
+  {
+   "ticker": "ETN",
+   "sector": "Industrials"
+  },
+  {
+   "ticker": "GE",
+   "sector": "Industrials"
+  },
+  {
+   "ticker": "HON",
+   "sector": "Industrials"
+  },
+  {
+   "ticker": "LMT",
+   "sector": "Industrials"
+  },
+  {
+   "ticker": "RTX",
+   "sector": "Industrials"
+  },
+  {
+   "ticker": "UNP",
+   "sector": "Industrials"
+  },
+  {
+   "ticker": "UPS",
+   "sector": "Industrials"
+  },
+  {
+   "ticker": "AAPL",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "ACN",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "ADBE",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "AMAT",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "AMD",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "AVGO",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "CRM",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "CSCO",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "IBM",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "INTU",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "MSFT",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "NOW",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "NVDA",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "ORCL",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "QCOM",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "TXN",
+   "sector": "Information Technology"
+  },
+  {
+   "ticker": "AEP",
+   "sector": "Utilities"
+  },
+  {
+   "ticker": "D",
+   "sector": "Utilities"
+  },
+  {
+   "ticker": "DUK",
+   "sector": "Utilities"
+  },
+  {
+   "ticker": "ED",
+   "sector": "Utilities"
+  },
+  {
+   "ticker": "EXC",
+   "sector": "Utilities"
+  },
+  {
+   "ticker": "NEE",
+   "sector": "Utilities"
+  },
+  {
+   "ticker": "PEG",
+   "sector": "Utilities"
+  },
+  {
+   "ticker": "SO",
+   "sector": "Utilities"
+  },
+  {
+   "ticker": "SRE",
+   "sector": "Utilities"
+  },
+  {
+   "ticker": "XEL",
+   "sector": "Utilities"
+  }
+ ]
+}

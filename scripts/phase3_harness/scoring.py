@@ -11,9 +11,14 @@ from __future__ import annotations
 import statistics
 from typing import Any
 
+from quorum.domain.calibration import (
+    CALIBRATION_BINS,
+    brier_score,
+    expected_calibration_error,
+    reliability_bins,
+)
 from scripts.phase3_harness import arms as arms_mod
 from scripts.phase3_harness import panel as panel_mod
-from scripts.phase3_harness import report_tables
 
 
 def score_run(
@@ -34,9 +39,7 @@ def score_run(
     claim_rows = [c.model_dump() if hasattr(c, "model_dump") else c for c in claims]
     cited = [row for row in claim_rows if row.get("evidence_ids")]
     evidence_counts = [len(row.get("evidence_ids") or []) for row in claim_rows]
-    stance_ok = [
-        row for row in claim_rows if str(row.get("stance", "")).lower() in VALID_STANCES
-    ]
+    stance_ok = [row for row in claim_rows if str(row.get("stance", "")).lower() in VALID_STANCES]
 
     decision = final.get("final_decision")
     decision_row = decision.model_dump() if hasattr(decision, "model_dump") else (decision or {})
@@ -104,8 +107,8 @@ def aggregate(records: list[dict[str, Any]], arm: arms_mod.Arm) -> dict[str, Any
         for r in decidable
         if r["conviction"] is not None
     ]
-    brier = statistics.fmean((p - y) ** 2 for p, y in scored) if scored else None
-    ece = expected_calibration_error(scored) if scored else None
+    brier = brier_score(scored)
+    ece = expected_calibration_error(scored, CALIBRATION_BINS) if scored else None
 
     return {
         "key": arm.key,
@@ -139,52 +142,21 @@ def aggregate(records: list[dict[str, Any]], arm: arms_mod.Arm) -> dict[str, Any
     }
 
 
-def expected_calibration_error(scored: list[tuple[float, float]]) -> float:
-    total = len(scored)
-    error = 0.0
-    for lower, upper in report_tables.CALIBRATION_BINS:
-        bucket = [(p, y) for p, y in scored if lower <= p < upper]
-        if not bucket:
-            continue
-        mean_p = statistics.fmean(p for p, _ in bucket)
-        mean_y = statistics.fmean(y for _, y in bucket)
-        error += (len(bucket) / total) * abs(mean_p - mean_y)
-    return error
-
-
 def calibration_bins(records: list[dict[str, Any]], arm_key: str) -> list[dict[str, Any]]:
-    rows = [
-        r
+    """Reliability table for one arm, with conviction as P(recommended action correct)."""
+    scored = [
+        (float(r["conviction"]), 1.0 if r["was_correct"] else 0.0)
         for r in records
         if r["arm"] == arm_key and r["was_correct"] is not None and r["conviction"] is not None
     ]
-    bins = []
-    for lower, upper in report_tables.CALIBRATION_BINS:
-        bucket = [r for r in rows if lower <= float(r["conviction"]) < upper]
-        if not bucket:
-            bins.append(
-                {
-                    "lower": lower,
-                    "upper": min(upper, 1.0),
-                    "count": 0,
-                    "mean_conviction": None,
-                    "accuracy": None,
-                    "gap": None,
-                }
-            )
-            continue
-        mean_conviction = statistics.fmean(float(r["conviction"]) for r in bucket)
-        accuracy = sum(1 for r in bucket if r["was_correct"]) / len(bucket)
-        bins.append(
-            {
-                "lower": lower,
-                "upper": min(upper, 1.0),
-                "count": len(bucket),
-                "mean_conviction": mean_conviction,
-                "accuracy": accuracy,
-                "gap": mean_conviction - accuracy,
-            }
-        )
-    return bins
-
-
+    return [
+        {
+            "lower": row["lower"],
+            "upper": row["upper"],
+            "count": row["count"],
+            "mean_conviction": row["mean_forecast"],
+            "accuracy": row["observed"],
+            "gap": row["gap"],
+        }
+        for row in reliability_bins(scored, CALIBRATION_BINS)
+    ]
