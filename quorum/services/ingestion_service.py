@@ -1,4 +1,5 @@
 import logging
+import math
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -500,22 +501,36 @@ def _fetch_yfinance_ohlcv_sync(org_id: UUID, ticker_id: UUID, symbol: str) -> li
     rows: list[dict] = []
     for ts, row in history.iterrows():
         bar_date = ts.date() if hasattr(ts, "date") else ts.to_pydatetime().date()
-        close = float(row["Close"]) if row.get("Close") is not None else None
+        # yfinance marks missing bars with NaN, which is not None and which Postgres
+        # stores happily; a NaN close then poisons every return computed from it (D1).
+        close = _finite_or_none(row.get("Close"))
         if close is None:
             continue
+        volume = _finite_or_none(row.get("Volume"))
         rows.append(
             {
                 "org_id": org_id,
                 "ticker_id": ticker_id,
                 "date": bar_date,
-                "open": float(row["Open"]) if row.get("Open") is not None else None,
-                "high": float(row["High"]) if row.get("High") is not None else None,
-                "low": float(row["Low"]) if row.get("Low") is not None else None,
+                "open": _finite_or_none(row.get("Open")),
+                "high": _finite_or_none(row.get("High")),
+                "low": _finite_or_none(row.get("Low")),
                 "close": close,
-                "volume": int(row["Volume"]) if row.get("Volume") is not None else None,
+                "volume": int(volume) if volume is not None else None,
             }
         )
     return rows
+
+
+def _finite_or_none(value: Any) -> float | None:
+    """A float for real numbers; None for missing, NaN or infinite values."""
+    if value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
 
 
 def _default_orchestrator() -> ResilientIngestionOrchestrator:

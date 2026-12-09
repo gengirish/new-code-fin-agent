@@ -1,14 +1,24 @@
+import math
 from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.models import NewsArticle, PriceSeries, SecFiling, SocialPost, Ticker
 
 # Outcome measurement horizons — keep in sync with memory_service.HORIZON_DELTAS.
+# Postgres float8 accepts NaN and ±Infinity, and NaN = NaN is true there, so these
+# literals filter them out. Rows ingested before the D1 fix may still hold them.
+_NON_FINITE = (float("nan"), float("inf"), float("-inf"))
+
+
+def _real_close() -> ColumnElement[bool]:
+    return and_(PriceSeries.close.isnot(None), PriceSeries.close.not_in(_NON_FINITE))
+
+
 OUTCOME_HORIZON_DAYS: dict[str, int] = {
     "1w": 7,
     "1m": 30,
@@ -85,7 +95,7 @@ class MarketDataRepository:
                 PriceSeries.org_id == org_id,
                 Ticker.symbol == ticker_symbol.upper(),
                 PriceSeries.date >= as_of,
-                PriceSeries.close.isnot(None),
+                _real_close(),
             )
             .order_by(PriceSeries.date.asc())
             .limit(1)
@@ -107,7 +117,7 @@ class MarketDataRepository:
                 PriceSeries.org_id == org_id,
                 Ticker.symbol == ticker_symbol.upper(),
                 PriceSeries.date <= as_of,
-                PriceSeries.close.isnot(None),
+                _real_close(),
             )
             .order_by(PriceSeries.date.desc())
             .limit(1)
@@ -127,7 +137,7 @@ class MarketDataRepository:
             .where(
                 PriceSeries.org_id == org_id,
                 Ticker.symbol == ticker_symbol.upper(),
-                PriceSeries.close.isnot(None),
+                _real_close(),
             )
             .limit(1)
         )
@@ -196,7 +206,8 @@ class MarketDataRepository:
         end_close = await self.get_close_on_or_before(session, org_id, ticker_symbol, end_date)
         if start_close is None or end_close is None or start_close == 0:
             return None
-        return (end_close - start_close) / start_close
+        result = (end_close - start_close) / start_close
+        return result if math.isfinite(result) else None
 
     async def compute_horizon_return(
         self,

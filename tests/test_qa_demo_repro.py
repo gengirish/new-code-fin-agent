@@ -42,7 +42,6 @@ def _xfail(defect: str, why: str) -> pytest.MarkDecorator:
 # ---------------------------------------------------------------------------
 
 
-@_xfail("D1", "yfinance NaN close passes the `is not None` check and is stored")
 def test_d1_yfinance_nan_close_is_not_stored(monkeypatch: pytest.MonkeyPatch) -> None:
     import pandas as pd
     from quorum.services.ingestion_service import _fetch_yfinance_ohlcv_sync
