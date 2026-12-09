@@ -7,6 +7,7 @@ import os
 
 from quorum.agents.llm_gateway import stub_mode_enabled
 from quorum.config import Settings
+from quorum.infra.secrets_crypto import CredentialCryptoError, load_key_ring
 from quorum.ingestion.base import ingestion_stub_enabled
 
 logger = logging.getLogger(__name__)
@@ -34,6 +35,17 @@ def validate_production_settings(
 
     if stub_mode_enabled():
         errors.append("LLM stub mode is active (missing provider API keys or QUORUM_LLM_STUB set)")
+
+    if settings.enable_mock_vendor:
+        errors.append("QUORUM_MOCK_VENDOR must not be set in production")
+
+    if settings.data_connection_key:
+        # Optional feature: unset means connections fail closed. A set-but-malformed key
+        # would only surface on the first connect, so catch it at boot.
+        try:
+            load_key_ring(settings)
+        except CredentialCryptoError:
+            errors.append("DATA_CONNECTION_KEY / DATA_CONNECTION_PREVIOUS_KEYS are invalid")
 
     if role == "api":
         if not settings.clerk_configured:

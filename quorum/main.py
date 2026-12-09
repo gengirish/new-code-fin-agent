@@ -13,6 +13,7 @@ from quorum.api.v1.router import router as v1_router
 from quorum.config import get_settings
 from quorum.domain.errors import (
     AuthenticationError,
+    BadRequestError,
     ConfigurationError,
     NotFoundError,
     PermissionDeniedError,
@@ -26,6 +27,7 @@ from quorum.infra.telemetry import init_telemetry, shutdown_telemetry
 # Domain error -> HTTP status. Subclasses inherit their nearest mapped ancestor's code.
 _ERROR_STATUS: dict[type[QuorumError], int] = {
     AuthenticationError: status.HTTP_401_UNAUTHORIZED,
+    BadRequestError: status.HTTP_400_BAD_REQUEST,
     PermissionDeniedError: status.HTTP_403_FORBIDDEN,
     NotFoundError: status.HTTP_404_NOT_FOUND,
     ConfigurationError: status.HTTP_500_INTERNAL_SERVER_ERROR,

@@ -9,6 +9,7 @@ from quorum.api.v1 import analysis as analysis_router
 from quorum.api.v1 import auth as auth_router
 from quorum.api.v1 import billing as billing_router
 from quorum.api.v1 import compliance as compliance_router
+from quorum.api.v1 import data_connections as data_connections_router
 from quorum.api.v1 import ingestion as ingestion_router
 from quorum.api.v1 import internal as internal_router
 from quorum.api.v1 import journal as journal_router
@@ -32,6 +33,7 @@ router.include_router(internal_router.router)
 router.include_router(billing_router.router)
 router.include_router(compliance_router.router)
 router.include_router(admin_router.router)
+router.include_router(data_connections_router.router)
 
 
 class HealthResponse(BaseModel):

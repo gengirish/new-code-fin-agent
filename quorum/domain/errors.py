@@ -32,3 +32,7 @@ class ConfigurationError(QuorumError):
 
 class ServiceUnavailableError(QuorumError):
     """A required integration is not enabled on this deployment."""
+
+
+class BadRequestError(QuorumError):
+    """The request is well-formed but cannot be accepted (e.g. a vendor rejected credentials)."""

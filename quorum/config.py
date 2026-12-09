@@ -75,6 +75,18 @@ class Settings(BaseSettings):
         "marketwatch.com,barrons.com,nytimes.com,finance.yahoo.com"
     )
 
+    # Bring-your-own-credentials data connections (docs/DATA_CONNECTIONS.md).
+    # DATA_CONNECTION_KEY is the urlsafe-base64 256-bit master key that wraps each org's
+    # vendor credentials; connect/decrypt fail closed when it is missing. Rotation: set the
+    # new key + a higher DATA_CONNECTION_KEY_VERSION and list old keys as "1:<key>,2:<key>".
+    data_connection_key: str | None = None
+    data_connection_key_version: int = 1
+    data_connection_previous_keys: str | None = None
+    # Registers the labeled demo vendor ("mock_vendor"). Refused in production.
+    enable_mock_vendor: bool = Field(
+        default=False, validation_alias=AliasChoices("QUORUM_MOCK_VENDOR", "ENABLE_MOCK_VENDOR")
+    )
+
     # When APP_ENV=production and DEMO_FAST_RUNS=1, analysis runs use one debate/risk round.
     demo_fast_runs: bool = False
 

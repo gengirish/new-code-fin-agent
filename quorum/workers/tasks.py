@@ -16,6 +16,7 @@ from quorum.infra.redis_client import get_redis
 from quorum.ingestion.exa import TranscriptsSource
 from quorum.ingestion.news import NewsSource
 from quorum.ingestion.orchestrator import ResilientIngestionOrchestrator
+from quorum.ingestion.registry import credentialed_sources
 from quorum.ingestion.sec import SECEdgarSource
 from quorum.ingestion.social import SocialSource
 from quorum.ingestion.yahoo import YahooFinanceSource
@@ -41,6 +42,7 @@ def _build_orchestrator() -> ResilientIngestionOrchestrator:
         NewsSource(),
         SocialSource(),
         TranscriptsSource(),
+        *credentialed_sources(get_settings()),
     ):
         orchestrator.register(source)
     return orchestrator

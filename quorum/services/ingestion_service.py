@@ -15,6 +15,7 @@ from quorum.ingestion.orchestrator import (
     IngestionOrchestratorResult,
     ResilientIngestionOrchestrator,
 )
+from quorum.ingestion.registry import credentialed_sources
 from quorum.ingestion.sec import SECEdgarSource
 from quorum.ingestion.social import SocialSource
 from quorum.ingestion.yahoo import YahooFinanceSource
@@ -22,6 +23,8 @@ from quorum.repositories.evidence import EvidenceRepository
 from quorum.repositories.ingestion_run import IngestionRunRepository
 from quorum.repositories.market_data import MarketDataRepository
 from quorum.repositories.ticker import TickerRepository
+from quorum.services.data_connection_service import DataConnectionService
+from quorum.services.licensed_evidence import apply_license_fields
 
 logger = logging.getLogger(__name__)
 
@@ -45,12 +48,14 @@ class IngestionService:
         ticker_repo: TickerRepository | None = None,
         market_repo: MarketDataRepository | None = None,
         evidence_repo: EvidenceRepository | None = None,
+        data_connections: DataConnectionService | None = None,
     ) -> None:
         self._orchestrator = orchestrator or _default_orchestrator()
         self._run_repo = run_repo or IngestionRunRepository()
         self._ticker_repo = ticker_repo or TickerRepository()
         self._market_repo = market_repo or MarketDataRepository()
         self._evidence_repo = evidence_repo or EvidenceRepository()
+        self._connections = data_connections or DataConnectionService()
 
     async def ingest_ticker(
         self,
@@ -84,6 +89,7 @@ class IngestionService:
             ticker_row = await self._ticker_repo.upsert(session, org_id=org_id, symbol=symbol)
             # Read before any commit: attributes may expire on commit.
             fetch_kwargs = _fetch_kwargs(as_of, ticker_row.company_name)
+            fetch_kwargs.update(await self._licensed_kwargs(session, org_id, sources))
             price_stats = await self._persist_price_history(
                 session,
                 org_id=org_id,
@@ -101,6 +107,7 @@ class IngestionService:
                 ticker_symbol=symbol,
                 result=result,
             )
+            await self._record_licensed_outcomes(session, org_id, result)
             stats.setdefault("inserted", {})
             stats["inserted"]["price_series"] = stats["inserted"].get(
                 "price_series", 0
@@ -176,6 +183,7 @@ class IngestionService:
         try:
             ticker_row = await self._ticker_repo.upsert(session, org_id=org_id, symbol=symbol)
             fetch_kwargs = _fetch_kwargs(as_of, ticker_row.company_name)
+            fetch_kwargs.update(await self._licensed_kwargs(session, org_id, sources))
             # No transaction may stay open across the vendor fan-out; see ingest_ticker.
             await session.commit()
             result = await self._orchestrator.fetch_ticker(symbol, sources, **fetch_kwargs)
@@ -187,6 +195,7 @@ class IngestionService:
                 ticker_symbol=symbol,
                 result=result,
             )
+            await self._record_licensed_outcomes(session, org_id, result)
             status = self._resolve_status(result, stats)
             await self._run_repo.update_status(session, run_id, status=status, stats=stats)
         except Exception as exc:
@@ -297,6 +306,7 @@ class IngestionService:
                         source_type=source_type,
                         item=item,
                         retrieved_at=outcome.fetched_at or result.fetched_at,
+                        licensed=getattr(outcome, "licensed", False),
                     )
                 )
                 self._route_market_row(
@@ -340,8 +350,9 @@ class IngestionService:
         source_type: str,
         item: SourceItem,
         retrieved_at: datetime,
+        licensed: bool = False,
     ) -> Evidence:
-        return Evidence(
+        evidence = Evidence(
             org_id=org_id,
             run_id=run_id,
             source_type=source_type,
@@ -352,6 +363,36 @@ class IngestionService:
             published_at=evidence_published_at(source_type, item.metadata),
             retrieved_at=retrieved_at,
         )
+        if licensed:
+            apply_license_fields(evidence, item, vendor=source_type)
+        return evidence
+
+    async def _licensed_kwargs(
+        self, session: AsyncSession, org_id: UUID, sources: list[str]
+    ) -> dict[str, Any]:
+        """Org id + decrypted credentials for any requested credentialed source.
+
+        Empty (so orchestrator doubles with the old signature still work) when the
+        run asks for no credentialed source.
+        """
+        names_fn = getattr(self._orchestrator, "credentialed_source_types", None)
+        names = names_fn(sources) if names_fn else []
+        if not names:
+            return {}
+        credentials = await self._connections.resolve_credentials(session, org_id, names)
+        return {"org_id": org_id, "credentials": credentials}
+
+    async def _record_licensed_outcomes(
+        self, session: AsyncSession, org_id: UUID, result: IngestionOrchestratorResult
+    ) -> None:
+        """Feed each credentialed source's fetch result back to its connection status."""
+        outcomes = {
+            name: (outcome.error if outcome.error and not outcome.items else None)
+            for name, outcome in result.by_source.items()
+            if getattr(outcome, "licensed", False)
+        }
+        if outcomes:
+            await self._connections.record_sync(session, org_id, outcomes)
 
     def _route_market_row(
         self,
@@ -526,6 +567,7 @@ def _default_orchestrator() -> ResilientIngestionOrchestrator:
         NewsSource(),
         SocialSource(),
         TranscriptsSource(),
+        *credentialed_sources(),
     ):
         orchestrator.register(source)
     return orchestrator

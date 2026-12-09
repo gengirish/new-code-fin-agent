@@ -24,6 +24,9 @@ class AuditAction(StrEnum):
     DATA_EXPORT = "data_export"
     DATA_DELETION_REQUESTED = "data_deletion_requested"
     MEMBER_ROLE_CHANGED = "member_role_changed"
+    DATA_CONNECTION_CONNECTED = "data_connection_connected"
+    DATA_CONNECTION_DISCONNECTED = "data_connection_disconnected"
+    DATA_CONNECTION_TESTED = "data_connection_tested"
 
 
 class AuditResourceType(StrEnum):
@@ -33,3 +36,4 @@ class AuditResourceType(StrEnum):
     API_KEY = "api_key"
     ORGANIZATION = "organization"
     MEMBERSHIP = "membership"
+    DATA_CONNECTION = "data_connection"
