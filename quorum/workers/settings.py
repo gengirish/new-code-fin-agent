@@ -12,11 +12,17 @@ from quorum.workers.tasks import (
     health_check_task,
     ingest_ticker_task,
     measure_outcomes_task,
+    process_document_task,
     run_analysis_task,
     schedule_due_outcome_measurements_task,
     send_report_email_task,
     watchlist_autopilot_task,
     watchlist_item_reanalyze_task,
+)
+from quorum.workers.track_record_tasks import (
+    TRACK_RECORD_JOB_TIMEOUT,
+    track_record_score_task,
+    track_record_weekly_task,
 )
 
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379")
@@ -48,6 +54,7 @@ class WorkerSettings:
     functions = [
         health_check_task,
         ingest_ticker_task,
+        process_document_task,
         func(run_analysis_task, timeout=ANALYSIS_JOB_TIMEOUT),
         measure_outcomes_task,
         generate_lesson_task,
@@ -55,6 +62,8 @@ class WorkerSettings:
         func(watchlist_item_reanalyze_task, timeout=REANALYZE_JOB_TIMEOUT),
         watchlist_autopilot_task,
         schedule_due_outcome_measurements_task,
+        func(track_record_weekly_task, timeout=TRACK_RECORD_JOB_TIMEOUT),
+        track_record_score_task,
     ]
 
     # Arq in-process cron (worker must stay running). Alternatives: Fly Machines
@@ -62,6 +71,15 @@ class WorkerSettings:
     cron_jobs = [
         cron(watchlist_autopilot_task, hour=2, minute=0),
         cron(schedule_due_outcome_measurements_task, hour=3, minute=0),
+        # Forward track record: weekly slice (Mon 04:00 UTC), nightly scoring snapshot.
+        cron(
+            track_record_weekly_task,
+            weekday="mon",
+            hour=4,
+            minute=0,
+            timeout=TRACK_RECORD_JOB_TIMEOUT,
+        ),
+        cron(track_record_score_task, hour=5, minute=0),
     ]
 
     on_startup = worker_startup

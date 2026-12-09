@@ -411,17 +411,31 @@ def _claims_block(claims: list[ClaimWithEvidence]) -> str:
     return "\n".join(parts)
 
 
+def _citation_date(row: Evidence) -> str:
+    when = row.published_at or row.retrieved_at
+    return when.date().isoformat() if when else ""
+
+
 def _evidence_list(evidence_rows: list[Evidence]) -> str:
+    """Citation lines for a claim. Reports are shareable artifacts, so a row that is not
+    redistributable (customer uploads, licensed vendor data) is cited by source, page and
+    date only; its span text never appears here."""
     if not evidence_rows:
         return ""
     items = []
     for row in evidence_rows:
-        span = f" [{html.escape(row.span)}]" if row.span else ""
-        items.append(
-            f'<div class="evidence">'
-            f"↳ {html.escape(row.source_type)}: {html.escape(row.source_ref)}{span}"
-            f"</div>"
-        )
+        if row.redistributable:
+            span = f" [{html.escape(row.span)}]" if row.span else ""
+            line = f"{html.escape(row.source_type)}: {html.escape(row.source_ref)}{span}"
+        else:
+            page = f", p.{row.page}" if row.page is not None else ""
+            when = _citation_date(row)
+            date = f", {html.escape(when)}" if when else ""
+            line = (
+                f"{html.escape(row.license)}: {html.escape(row.source_ref)}{page}{date} "
+                f"<em>(licensed text withheld)</em>"
+            )
+        items.append(f'<div class="evidence">↳ {line}</div>')
     return "\n".join(items)
 
 

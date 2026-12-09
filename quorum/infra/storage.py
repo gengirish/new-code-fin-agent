@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
+import tempfile
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from quorum.config import Settings, get_settings
@@ -53,6 +55,11 @@ class StorageClient:
         if not self.is_configured:
             stub_url = f"stub://{self._settings.r2_bucket or 'local'}/{key}"
             logger.info("storage stub upload key=%s bytes=%d", key, len(body))
+            # Keep the bytes so a worker process can read them back (dev/test only;
+            # production validation requires real R2 credentials).
+            path = self._stub_path(key)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(body)
             return stub_url
 
         client = self._get_client()
@@ -65,6 +72,31 @@ class StorageClient:
             ContentType=content_type,
         )
         return f"s3://{bucket}/{key}"
+
+    def _stub_path(self, key: str) -> Path:
+        root = Path(self._settings.storage_stub_dir or Path(tempfile.gettempdir()) / "quorum-stub")
+        path = (root / key).resolve()
+        if root.resolve() not in path.parents:
+            msg = f"invalid storage key: {key}"
+            raise ValueError(msg)
+        return path
+
+    async def download(self, key: str) -> bytes:
+        """Fetch an object's bytes (stub mode reads the dev copy written by ``upload``)."""
+        if not self.is_configured:
+            return self._stub_path(key).read_bytes()
+        client = self._get_client()
+        assert client is not None
+        obj = client.get_object(Bucket=self._settings.r2_bucket, Key=key)
+        return obj["Body"].read()
+
+    async def delete(self, key: str) -> None:
+        if not self.is_configured:
+            self._stub_path(key).unlink(missing_ok=True)
+            return
+        client = self._get_client()
+        assert client is not None
+        client.delete_object(Bucket=self._settings.r2_bucket, Key=key)
 
     def signed_url(self, key: str, *, expires_in: int = 3600) -> str:
         """Return a presigned GET URL, or stub URL when storage is not configured."""

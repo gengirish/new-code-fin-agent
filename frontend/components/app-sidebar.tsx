@@ -7,6 +7,7 @@ import {
   Bell,
   BookOpen,
   ChevronRight,
+  FileText,
   Eye,
   LayoutDashboard,
   Radio,
@@ -25,6 +26,7 @@ const navItems = [
   { href: "/war-room", label: "War Room", icon: Radio },
   { href: "/journal", label: "Journal", icon: BookOpen },
   { href: "/watchlists", label: "Watchlists", icon: Eye },
+  { href: "/documents", label: "Research docs", icon: FileText },
   { href: "/alerts", label: "Alerts", icon: Bell },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

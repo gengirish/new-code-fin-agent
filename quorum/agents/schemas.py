@@ -90,6 +90,13 @@ class PortfolioManagerOutput(BaseModel):
     )
     price_target: float | None = None
     time_horizon: str | None = None
+    p_outperform: float | None = Field(
+        default=None,
+        description=(
+            "Probability in [0, 1] that the ticker beats its benchmark over the next "
+            "3 months. Validated and flagged downstream; never fabricated when absent."
+        ),
+    )
 
 
 class TraderProposal(BaseModel):

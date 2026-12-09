@@ -20,6 +20,9 @@ logger = logging.getLogger(__name__)
 
 _GOLDEN_DIR = Path(__file__).resolve().parent / "golden"
 
+# Data files that live beside the panels but are not eval panels.
+_NON_PANEL_FILES = frozenset({"track_record_universe.json"})
+
 # Additive scorer lookup: base agent-output metrics plus the CI backtest
 # metric(s). Backtest metrics are only ever applied when a fixture requests
 # them explicitly (see `_resolve_metrics`), so existing fixtures are untouched.
@@ -197,7 +200,7 @@ def discover_fixtures(golden_dir: Path | None = None) -> list[Path]:
     root = golden_dir or _GOLDEN_DIR
     if not root.is_dir():
         return []
-    return sorted(root.glob("*.json"))
+    return sorted(p for p in root.glob("*.json") if p.name not in _NON_PANEL_FILES)
 
 
 def run_eval_suite(golden_dir: Path | None = None) -> EvalReport:

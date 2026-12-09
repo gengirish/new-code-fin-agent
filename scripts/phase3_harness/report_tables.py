@@ -11,14 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from quorum.agents.llm_tiers import MODEL_COSTS, TIER_NODE_DEFAULTS, TIER_ROUTES
-
-CALIBRATION_BINS: list[tuple[float, float]] = [
-    (0.0, 0.4),
-    (0.4, 0.5),
-    (0.5, 0.6),
-    (0.6, 0.7),
-    (0.7, 1.01),
-]
+from quorum.domain.calibration import CALIBRATION_BINS  # noqa: F401  (re-exported)
 
 
 def _esc(text: Any) -> str:

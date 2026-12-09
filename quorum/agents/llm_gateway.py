@@ -26,6 +26,7 @@ from quorum.agents.llm_tiers import (
     tier_route_candidates,
 )
 from quorum.agents.model_capabilities import get_capabilities
+from quorum.domain.rating import stub_p_outperform
 from quorum.ingestion.base import deterministic_seed
 
 logger = logging.getLogger(__name__)
@@ -561,6 +562,7 @@ def _deterministic_structured[T: BaseModel](schema: type[T], context: dict[str, 
                 "conviction": confidence,
                 "dissent_summary": "[STUB] Bear/risk dissent noted but not decisive in stub mode.",
                 "time_horizon": "3-6 months",
+                "p_outperform": stub_p_outperform(rating),
             }
         )
 
