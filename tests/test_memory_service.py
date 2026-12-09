@@ -9,8 +9,8 @@ from quorum.services.embedding_service import EMBEDDING_DIM, stub_embed
 from quorum.services.memory_service import (
     MemoryService,
     _build_lesson_text,
-    _resolve_return,
     _stub_return,
+    resolve_return,
 )
 
 pytestmark = pytest.mark.unit
@@ -18,18 +18,18 @@ pytestmark = pytest.mark.unit
 
 class TestResolveReturn:
     def test_uses_price_series_when_available(self) -> None:
-        value, source = _resolve_return(0.08, "AAPL", "1m", kind="realized")
+        value, source = resolve_return(0.08, "AAPL", "1m", kind="realized")
         assert value == 0.08
         assert source == "price_series"
 
     @pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
     def test_non_finite_market_return_is_never_price_series(self, value: float) -> None:
-        resolved, source = _resolve_return(value, "SPY", "1w", kind="benchmark")
+        resolved, source = resolve_return(value, "SPY", "1w", kind="benchmark")
         assert source == "stub"
         assert resolved == _stub_return("SPY", "1w", kind="benchmark")
 
     def test_falls_back_to_stub_when_missing(self) -> None:
-        value, source = _resolve_return(None, "AAPL", "1m", kind="realized")
+        value, source = resolve_return(None, "AAPL", "1m", kind="realized")
         assert source == "stub"
         assert value == _stub_return("AAPL", "1m", kind="realized")
 

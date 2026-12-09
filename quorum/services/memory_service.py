@@ -134,10 +134,10 @@ class MemoryService:
             benchmark_raw, benchmark_start, benchmark_end = await self._return_for_horizon(
                 session, org_id, benchmark_symbol, decided_date, horizon
             )
-            realized, realized_source = _resolve_return(
+            realized, realized_source = resolve_return(
                 realized_raw, decision.ticker, horizon, kind="realized"
             )
-            benchmark, benchmark_source = _resolve_return(
+            benchmark, benchmark_source = resolve_return(
                 benchmark_raw, benchmark_symbol, horizon, kind="benchmark"
             )
             stub_used = realized_source == "stub" or benchmark_source == "stub"
@@ -509,7 +509,7 @@ def _parse_final_decision(final_decision: FinalDecision | dict[str, Any]) -> dic
     return None
 
 
-def _resolve_return(
+def resolve_return(
     market_return: float | None,
     symbol: str,
     horizon: str,

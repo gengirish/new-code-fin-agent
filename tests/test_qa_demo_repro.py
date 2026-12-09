@@ -27,7 +27,7 @@ from quorum.services.analysis_hitl import HumanResumeInput, build_human_final_de
 from quorum.services.analysis_persistence import AnalysisPersistence
 from quorum.services.memory_service import (
     _build_lesson_text,
-    _resolve_return,
+    resolve_return,
 )
 
 NAN = float("nan")
@@ -66,7 +66,7 @@ def test_d1_yfinance_nan_close_is_not_stored(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_d1_resolve_return_rejects_nan() -> None:
-    value, source = _resolve_return(NAN, "SPY", "1w", kind="benchmark")
+    value, source = resolve_return(NAN, "SPY", "1w", kind="benchmark")
     assert not (source == "price_series" and math.isnan(value))
 
 

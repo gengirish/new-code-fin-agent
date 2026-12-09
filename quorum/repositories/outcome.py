@@ -93,6 +93,40 @@ class OutcomeRepository:
         outcome.returns_source = source
         await session.flush()
 
+    async def list_with_decisions(
+        self, session: AsyncSession, org_id: UUID
+    ) -> list[tuple[Outcome, Decision]]:
+        """Every outcome for the org paired with its decision (for recompute)."""
+        result = await session.execute(
+            select(Outcome, Decision)
+            .join(Decision, Outcome.decision_id == Decision.id)
+            .where(Outcome.org_id == org_id)
+            .order_by(Decision.decided_at, Outcome.decision_id)
+        )
+        rows = [(row[0], row[1]) for row in result.all()]
+        return sorted(
+            rows, key=lambda r: (r[1].decided_at, str(r[1].id), horizon_sort_key(r[0].horizon))
+        )
+
+    async def update_measurement(
+        self,
+        session: AsyncSession,
+        outcome: Outcome,
+        *,
+        realized_return: float,
+        benchmark_return: float,
+        benchmark_symbol: str | None,
+        returns_source: str,
+        was_correct: bool,
+    ) -> Outcome:
+        outcome.realized_return = realized_return
+        outcome.benchmark_return = benchmark_return
+        outcome.benchmark_symbol = benchmark_symbol
+        outcome.returns_source = returns_source
+        outcome.was_correct = was_correct
+        await session.flush()
+        return outcome
+
     async def calibration_stats(
         self,
         session: AsyncSession,
