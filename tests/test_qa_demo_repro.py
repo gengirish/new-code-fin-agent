@@ -164,8 +164,10 @@ class _RecordingClaimRepo:
     async def link_evidence(self, *_a: Any, **_kw: Any) -> None:
         return None
 
+    async def existing_keys(self, *_a: Any, **_kw: Any) -> set[Any]:
+        return set()
 
-@_xfail("D3", "node returns claims both top-level and inside its DebateRound; both persisted")
+
 @pytest.mark.asyncio
 async def test_d3_debate_node_claims_persisted_once() -> None:
     claims = [

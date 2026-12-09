@@ -1,4 +1,5 @@
 import { getAuthHeaders } from "./auth";
+import { uniqueClaims } from "./claims";
 import {
   CalibrationSchema,
   DecisionDetailSchema,
@@ -163,7 +164,8 @@ export async function getAnalysisRunTimeline(runId: string): Promise<RunEvent[]>
 }
 
 export async function getAnalysisRunClaims(runId: string): Promise<Claim[]> {
-  return apiFetch(`/api/v1/analysis/runs/${runId}/claims`);
+  const claims = await apiFetch<Claim[]>(`/api/v1/analysis/runs/${runId}/claims`);
+  return uniqueClaims(claims);
 }
 
 export async function getAnalysisRunInterrupt(runId: string): Promise<InterruptState> {

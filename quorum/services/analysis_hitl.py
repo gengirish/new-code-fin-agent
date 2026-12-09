@@ -7,6 +7,7 @@ from typing import Any
 from pydantic import BaseModel, Field, field_validator
 
 from quorum.agents.state import ClaimOutput, DecisionDraft, FinalDecision
+from quorum.domain.claim_identity import claim_key, unique_by_claim_key
 
 VALID_RATINGS = frozenset({"buy", "overweight", "hold", "underweight", "sell"})
 
@@ -90,7 +91,11 @@ def summarize_interrupt_state(
     elif isinstance(draft, dict):
         draft_dict = draft
 
-    claims = _normalize_claims(state_values.get("claims"))
+    # Same identity as persisted /claims rows, so the review header count matches (D3).
+    claims = unique_by_claim_key(
+        _normalize_claims(state_values.get("claims")),
+        lambda c: claim_key(c.agent, c.text, c.stance),
+    )
     preview = [_claim_preview(c) for c in claims[:15]]
 
     return InterruptStateSummary(

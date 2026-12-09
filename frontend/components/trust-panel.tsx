@@ -2,6 +2,7 @@
 
 import { FileSearch } from "lucide-react";
 
+import { evidenceCoverage } from "@/lib/claims";
 import type { Claim, Contradiction } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +60,7 @@ export function TrustPanel({
   className,
 }: TrustPanelProps) {
   const selected = claims.find((c) => c.id === selectedId);
+  const coverage = evidenceCoverage(claims);
   const band = confidenceBand?.toLowerCase();
 
   return (
@@ -83,8 +85,23 @@ export function TrustPanel({
             </span>
           )}
         </div>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          Every claim cites evidence — credibility scored from source authority
+        <p className="mt-0.5 text-sm text-muted-foreground" data-testid="trust-evidence-coverage">
+          {claims.length === 0 ? (
+            "Credibility scored from source authority"
+          ) : (
+            <>
+              Claims with evidence:{" "}
+              <span
+                className={cn(
+                  "font-medium tabular-nums",
+                  coverage.withEvidence < coverage.total ? "text-bear" : "text-foreground",
+                )}
+              >
+                {coverage.withEvidence}/{coverage.total}
+              </span>{" "}
+              — credibility scored from source authority
+            </>
+          )}
         </p>
       </div>
 
