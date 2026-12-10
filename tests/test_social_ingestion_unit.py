@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from quorum.ingestion.base import NoMarketDataError
 from quorum.ingestion.social import (
     SocialSource,
     fetch_reddit_posts,
@@ -183,15 +184,14 @@ async def test_social_source_stub_env(ingestion_stub_env: None) -> None:
 
 
 @pytest.mark.asyncio
-async def test_social_source_network_failure_falls_back_to_stub(
+async def test_social_source_network_failure_declines_without_synthetic_posts(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """D10: live mode never invents "Synthetic Reddit post" evidence."""
     monkeypatch.delenv("QUORUM_INGESTION_STUB", raising=False)
 
     client = AsyncMock(spec=httpx.AsyncClient)
     client.get = AsyncMock(side_effect=httpx.ConnectError("network down"))
 
-    result = await SocialSource(client=client).fetch("AAPL")
-    assert result.stub is True
-    assert result.items
-    assert result.items[0].metadata.get("stub_reason") == "no_social_posts"
+    with pytest.raises(NoMarketDataError, match="no social posts"):
+        await SocialSource(client=client).fetch("AAPL")

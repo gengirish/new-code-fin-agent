@@ -59,12 +59,24 @@ class NoMarketDataError(SourceError):
     Carries the symbol the caller requested, the canonical symbol the vendor was
     actually queried with, and a free-text ``detail``, so callers can build a
     clear message instead of emitting an empty payload into the data channel.
+
+    ``vendor_cost_usd`` is paid-vendor spend already incurred before the vendor
+    came back empty (an Exa search that found nothing still costs credits), so
+    the orchestrator can meter it even though no items are returned.
     """
 
-    def __init__(self, symbol: str, canonical: str | None = None, detail: str = "") -> None:
+    def __init__(
+        self,
+        symbol: str,
+        canonical: str | None = None,
+        detail: str = "",
+        *,
+        vendor_cost_usd: float = 0.0,
+    ) -> None:
         self.symbol = symbol
         self.canonical = canonical or symbol
         self.detail = detail
+        self.vendor_cost_usd = vendor_cost_usd
         message = f"No market data for {symbol!r}"
         if canonical and canonical != symbol:
             message += f" (queried as {canonical!r})"
@@ -169,8 +181,9 @@ _SYMBOL_ALIASES = {
     "FRA40": "^FCHI", "EU50": "^STOXX50E", "HK50": "^HSI",
 }  # fmt: skip
 
-# Characters a vendor-native symbol may contain once resolved.
-_VENDOR_SYMBOL_RE = re.compile(r"\^?[A-Z0-9][A-Z0-9.\-=]{0,15}")
+# Characters a vendor-native symbol may contain once resolved. ``&`` is real in
+# NSE symbols (``M&M.NS`` is Mahindra & Mahindra); the API's ticker check allows it.
+_VENDOR_SYMBOL_RE = re.compile(r"\^?[A-Z0-9][A-Z0-9.\-=&]{0,15}")
 
 
 def crypto_base(raw: str) -> str | None:
