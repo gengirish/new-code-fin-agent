@@ -60,10 +60,7 @@ def build_human_final_decision(
 ) -> FinalDecision:
     """Build auditable PM output from analyst override."""
     thesis = resume.thesis_override or _default_thesis_from_state(state)
-    notes = (resume.notes or "").strip()
-    dissent = "Human-in-the-loop override."
-    if notes:
-        dissent = f"{dissent} Analyst notes: {notes}"
+    dissent = build_review_dissent(resume, state)
 
     stub = bool(state.get("stub_mode"))
     return FinalDecision(
@@ -74,6 +71,83 @@ def build_human_final_decision(
         dissent_summary=dissent,
         stub=stub,
     )
+
+
+_BULLISH_ACTIONS = frozenset({"buy", "overweight"})
+_BEARISH_ACTIONS = frozenset({"sell", "underweight"})
+
+
+def _clip(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[:limit].rstrip() + "…"
+
+
+def _draft_dict(state: dict[str, Any]) -> dict[str, Any] | None:
+    draft = state.get("draft_decision")
+    if isinstance(draft, DecisionDraft):
+        return draft.model_dump()
+    if isinstance(draft, dict):
+        return draft
+    return None
+
+
+def _unadopted_case(action: str, state: dict[str, Any]) -> list[str]:
+    """The debate side(s) the approved action did not adopt, plus the risk committee view."""
+    bull = (state.get("bull_thesis") or "").strip()
+    bear = (state.get("bear_thesis") or "").strip()
+    risk = (state.get("risk_assessment") or "").strip()
+    parts: list[str] = []
+    if action in _BULLISH_ACTIONS:
+        if bear:
+            parts.append(f"Bear case (not adopted): {_clip(bear, 600)}")
+    elif action in _BEARISH_ACTIONS:
+        if bull:
+            parts.append(f"Bull case (not adopted): {_clip(bull, 600)}")
+    else:  # hold: neither side was adopted
+        if bull:
+            parts.append(f"Bull case (not adopted): {_clip(bull, 400)}")
+        if bear:
+            parts.append(f"Bear case (not adopted): {_clip(bear, 400)}")
+    if risk:
+        parts.append(f"Risk committee: {_clip(risk, 400)}")
+    return parts
+
+
+def _review_line(resume: HumanResumeInput, state: dict[str, Any]) -> str:
+    draft = _draft_dict(state)
+    if draft is None:
+        line = f"Reviewer set the decision: {resume.action} ({resume.conviction:.2f})."
+    else:
+        draft_action = str(draft.get("action") or "").strip().lower()
+        draft_conf = draft.get("confidence")
+        same_action = draft_action == resume.action
+        same_conf = (
+            isinstance(draft_conf, int | float) and abs(draft_conf - resume.conviction) < 1e-9
+        )
+        if same_action and same_conf and not resume.thesis_override:
+            line = "Reviewer approved the draft decision unchanged."
+        elif same_action and same_conf:
+            line = "Reviewer kept the draft decision and replaced the thesis."
+        else:
+            conf = f"{draft_conf:.2f}" if isinstance(draft_conf, int | float) else "?"
+            line = (
+                f"Reviewer changed the draft from {draft_action or '?'} ({conf}) "
+                f"to {resume.action} ({resume.conviction:.2f})."
+            )
+            if resume.thesis_override:
+                line += " Thesis replaced."
+    notes = (resume.notes or "").strip()
+    return f"{line} Reviewer notes: {notes}" if notes else line
+
+
+def build_review_dissent(resume: HumanResumeInput, state: dict[str, Any]) -> str:
+    """Dissent for a human-approved decision.
+
+    The PM model does not run when a reviewer decides, so the unresolved dissent comes from
+    the debate already in state. What the reviewer did is appended, not substituted.
+    """
+    parts = _unadopted_case(resume.action, state) or ["No debate dissent was recorded."]
+    parts.append(_review_line(resume, state))
+    return "\n\n".join(parts)
 
 
 def summarize_interrupt_state(
