@@ -7,17 +7,18 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { CHATGPT_COMPARISON } from "@/content/compare-chatgpt";
 
+const OTHER = CHATGPT_COMPARISON?.chatgpt.product ?? "ChatGPT";
+
 export const metadata: Metadata = {
-  title: "Quorum vs ChatGPT for IC memos",
-  description:
-    "The same ticker run through Quorum and ChatGPT: span citations, recorded dissent, and a journal entry next to a chat answer.",
+  title: `Quorum vs ${OTHER} for IC memos`,
+  description: `The same ticker run through Quorum and ${OTHER}: span citations, recorded dissent, and a journal entry next to a single model answer.`,
 };
 
 const rows = [
   { label: "Each claim cites the exact source span", quorum: true, chat: false },
   { label: "Bear case and dissent recorded with the call", quorum: true, chat: false },
   { label: "Decision logged with a timestamp and scored against outcomes", quorum: true, chat: false },
-  { label: "Runs logged per firm, not in personal chat history", quorum: true, chat: false },
+  { label: "Runs logged per firm with an exportable, hashed record", quorum: true, chat: false },
 ];
 
 export default function CompareChatGptPage() {
@@ -29,7 +30,7 @@ export default function CompareChatGptPage() {
     <div className="space-y-8">
       <PageHeader
         eyebrow="Comparison"
-        title="Quorum vs ChatGPT for IC memos"
+        title={`Quorum vs ${c.chatgpt.product} for IC memos`}
         description={`${c.ticker}, run both ways on ${c.capturedOn}. Same day, same ticker, unedited output.`}
       />
 
@@ -39,7 +40,7 @@ export default function CompareChatGptPage() {
             <tr className="border-b border-border/60 text-left text-muted-foreground">
               <th className="px-5 py-3 font-medium">What your CCO and IC ask for</th>
               <th className="px-5 py-3 font-medium">Quorum</th>
-              <th className="px-5 py-3 font-medium">ChatGPT</th>
+              <th className="px-5 py-3 font-medium">{c.chatgpt.product}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
@@ -99,7 +100,7 @@ export default function CompareChatGptPage() {
           <h3 className="mt-5 text-xs font-medium uppercase tracking-wide text-accent">
             Recorded dissent
           </h3>
-          <p className="mt-2 text-sm">{c.quorum.dissent}</p>
+          <p className="mt-2 whitespace-pre-line text-sm">{c.quorum.dissent}</p>
 
           <h3 className="mt-5 text-xs font-medium uppercase tracking-wide text-accent">
             Journal entry
@@ -108,8 +109,9 @@ export default function CompareChatGptPage() {
         </Panel>
 
         <Panel>
-          <h2 className="font-display text-lg font-medium">ChatGPT</h2>
+          <h2 className="font-display text-lg font-medium">{c.chatgpt.product}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{c.chatgpt.model}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{c.chatgpt.via}</p>
           <h3 className="mt-5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Prompt
           </h3>

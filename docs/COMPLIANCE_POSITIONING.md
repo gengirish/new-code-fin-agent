@@ -74,6 +74,8 @@ Qualifying signal: they answer (1) with "an email" or "the analyst's notes", or 
 ## 3. "Quorum vs ChatGPT for IC memos" page
 
 Route: `/compare/chatgpt` ([frontend/app/compare/chatgpt/page.tsx](../frontend/app/compare/chatgpt/page.tsx)).
+Current capture: AAPL, 2026-12-10, Quorum against the OpenAI API (`gpt-5.5-2026-04-23`); raw files in
+[docs/compare-captures/aapl-2026-12-10/](compare-captures/aapl-2026-12-10/).
 The page **returns 404 until a real capture is filled in** at
 [frontend/content/compare-chatgpt.ts](../frontend/content/compare-chatgpt.ts). Never put invented
 output in it: the product's rule is to never fake conviction, and a mocked comparison is the
@@ -95,6 +97,11 @@ first thing a skeptical CIO will test.
    > recommendation with conviction.
 
    Paste the full answer unedited and record the model name shown and the date.
+
+   Alternative: send the same prompt through the OpenAI API (one user message, no system prompt,
+   default settings) with a model id confirmed against `GET /v1/models`. Then set
+   `chatgpt.product` to `"OpenAI API"`, not `"ChatGPT"`: an API answer is not the ChatGPT app, and
+   the page must not say it is. Keep the raw response in `docs/compare-captures/`.
 4. Fill in `compare-chatgpt.ts` and set `mode: "live"`. Keep the source links real and working.
 5. Before publishing: a second person checks every quoted span against its source.
 
