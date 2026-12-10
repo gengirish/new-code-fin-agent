@@ -1,8 +1,49 @@
 # D9: Autopilot runs never complete. Decision memo
 
-**Decision (10/12/2026): option (a), N = 24 h.** Not implemented in the QA demo branch; it is the agreed follow-up, with the "do this whatever you choose" items. Questions 2–4 below are still open.
+**Decision (10/12/2026): option (a), N = 24 h.**
 
-**Status:** memo only; nothing is implemented. Code references are to `origin/main` at `a966c38`.
+**Status (10/12/2026): implemented on `feat/d9-autopilot-auto-approve`** (stacked on `fix/qa-demo-2026-12-10`), commits `b8f3bb3` (backend) and `10dfd14` (UI). Not merged, not deployed. The "what happens today" section below describes the code before that branch.
+
+## What was built
+
+- **Hourly sweep** (`autopilot_auto_approve_task`, Arq cron at minute 15). It finds runs with `source = 'watchlist_autopilot'` that have sat in `awaiting_review` for longer than `AUTOPILOT_AUTO_APPROVE_HOURS` (default 24), lets the real PM node decide, and stamps the decision `finalization_source = "autopilot_auto_approved"`. It approves at most `AUTOPILOT_AUTO_APPROVE_MAX_PER_SWEEP` (default 20) runs per org per hour. Setting the hours to `0` turns it off.
+- **A person can still review during the window.** Whoever claims the run first wins, through a conditional `UPDATE … WHERE status = 'awaiting_review'`, so a human review and the sweep can never both finalise a run. If the PM step fails after the claim, the run is marked `failed`, not left `running`.
+- **Audit:** a `HITL_REVIEW_SUBMITTED` row with no actor, `auto_approved: true`, `approval: "autopilot_auto_approved"`, `hours_waited` and the window, plus the usual `DECISION_FINALIZED` row.
+- **Labels:**
+  - the run page shows "Auto-approved after N h";
+  - an autopilot run that is still waiting shows the IST time it will be auto-approved;
+  - the Journal list and decision page show an "Auto-approved" badge;
+  - the report and PDF banner say "AUTO-APPROVED … no human reviewed this decision";
+  - the research record lists the reviewer as "auto-approved after N h (no human review)".
+- **"Do this whatever you choose" items, both done:**
+  - `analysis_runs.source` is now a column (migration 019).
+  - The thesis-change alert runs after every finalisation, whether a person approved the run or the sweep did. The webhook fires only after the transaction commits. The old check straight after the pause, which could never fire, is gone.
+
+### How the open questions were settled
+
+I applied the memo's own recommendations. Each is a small change if you want it the other way.
+
+| # | Question | What the branch does | To change it |
+|---|---|---|---|
+| 2 | Do auto-approved decisions count in calibration? | **Kept separate.** They are left out of the hit rate, rolling 30 d and per-horizon rates, and reported as an `auto_approved` cohort in `/journal/calibration` and MCP `get_calibration`. The Journal hit-rate hint says how many were kept out. Track-record decisions (`track_record_auto`) still count in that org's calibration. | `MACHINE_APPROVED_SOURCES` in `quorum/domain/approval.py` |
+| 3 | The `awaiting_review` backlog (about 20 MSFT runs since 19/11) | **Untouched.** Migration 019 does no backfill, and the sweep only selects runs with a `source` and a `review_requested_at`, which pre-019 runs don't have. No production data changes. The demo run `ed3483aa…` is one of these runs, so it is never auto-approved. | A separate, reviewed backfill script, if you decide to expire or finalise them |
+| 4 | Stub auto-resume label | **Fixed.** Stub runs are stamped `stub_auto_approved`, with dissent "Auto-approved in stub mode; no human review." instead of "Human-in-the-loop override." | n/a |
+
+### Release steps (when you deploy this branch)
+
+1. `alembic upgrade head` on Neon **before** the new API and worker start: `019_run_source_review_requested` adds two nullable columns and a partial index. The new code reads `analysis_runs.source`.
+2. Deploy **both** the API and the worker. The sweep runs in the worker; the run fields and labels come from the API.
+3. Optional: set `AUTOPILOT_AUTO_APPROVE_HOURS` (default 24) and `AUTOPILOT_AUTO_APPROVE_MAX_PER_SWEEP` (default 20) on the worker and the API. The API uses the hours only to show the "will auto-approve at" time.
+4. Cost: each auto-approval is one premium-tier PM call. The first one lands about 24 h after the first nightly autopilot run following the deploy.
+
+### Verification (local stub stack only; no prod access)
+
+- `ruff`: clean.
+- `pytest`: 818 passed, 15 of them new (`tests/test_autopilot_approval_unit.py`, `tests/test_autopilot_approval_db.py`).
+- `tsc`: clean.
+- Frontend unit tests: 35/35, 3 new.
+- Playwright: 67/67, including 4 new mocked specs in `e2e/specs/autopilot-auto-approve.spec.ts`.
+- Migration 019 downgrades and re-applies cleanly.
 
 ## What happens today
 

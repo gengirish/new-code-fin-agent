@@ -5,6 +5,7 @@ import { ArrowLeft, ExternalLink, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
+import { ApprovalBadge } from "@/components/approval-badge";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
@@ -147,14 +148,17 @@ export default function DecisionDetailPage() {
         title={decision.ticker}
         description={`${decision.action} · ${Math.round(decision.conviction * 100)}% conviction · decided ${formatDateIST(decision.decided_at)}`}
         action={
-          <ButtonLink
-            href={`/war-room/${decision.analysis_run_id}`}
-            variant="secondary"
-            data-testid="view-war-room-run"
-          >
-            <ExternalLink className="h-4 w-4" />
-            View War Room run
-          </ButtonLink>
+          <div className="flex items-center gap-3">
+            <ApprovalBadge source={decision.finalization_source} />
+            <ButtonLink
+              href={`/war-room/${decision.analysis_run_id}`}
+              variant="secondary"
+              data-testid="view-war-room-run"
+            >
+              <ExternalLink className="h-4 w-4" />
+              View War Room run
+            </ButtonLink>
+          </div>
         }
       />
 

@@ -1,3 +1,4 @@
+import type { RunApproval } from "./approval";
 // Journal API shapes are defined (and validated) by the Zod schemas.
 import type {
   Calibration,
@@ -26,6 +27,13 @@ export interface AnalysisRun {
   contradictions?: Contradiction[];
   credibility_scores?: Record<string, number>;
   data_quality?: RunDataQuality;
+  /** "api" | "watchlist_autopilot" | "track_record"; null for older runs. */
+  source?: string | null;
+  review_requested_at?: string | null;
+  /** Autopilot runs awaiting review: when they will be auto-approved (QA D9). */
+  auto_approve_at?: string | null;
+  /** Set when no human approved the decision. */
+  approval?: RunApproval | null;
 }
 
 /** Where stub evidence entered a run (backend: quorum.domain.data_quality). */
@@ -158,6 +166,8 @@ export interface Decision {
   dissent_summary: string;
   shipped_to?: "ic" | "client" | "internal" | null;
   shipped_at?: string | null;
+  /** Null when a human approved; see lib/approval.ts (QA D9). */
+  finalization_source?: string | null;
   outcomes: DecisionOutcome[];
   lesson: DecisionLesson | null;
   /** The shortest-horizon outcome (outcomes are sorted 1w, 1m, 3m). */

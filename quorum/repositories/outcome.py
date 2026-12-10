@@ -1,9 +1,10 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from quorum.domain.approval import MACHINE_APPROVED_SOURCES
 from quorum.domain.models import Decision, Outcome
 from quorum.domain.outcome_scoring import horizon_sort_key
 
@@ -65,13 +66,15 @@ class OutcomeRepository:
         org_id: UUID,
         *,
         limit: int = 500,
+        cohort: str | None = None,
     ) -> list[Outcome]:
-        result = await session.execute(
-            select(Outcome)
-            .where(Outcome.org_id == org_id)
-            .order_by(Outcome.measured_at.desc())
-            .limit(limit)
-        )
+        """Outcomes, newest first; ``cohort`` as in :meth:`calibration_stats`, or all."""
+        query = select(Outcome).where(Outcome.org_id == org_id)
+        if cohort is not None:
+            query = query.join(Decision, Decision.id == Outcome.decision_id).where(
+                _cohort_filter(cohort)
+            )
+        result = await session.execute(query.order_by(Outcome.measured_at.desc()).limit(limit))
         return list(result.scalars().all())
 
     async def list_unlabeled_with_ticker(
@@ -131,12 +134,17 @@ class OutcomeRepository:
         self,
         session: AsyncSession,
         org_id: UUID,
+        *,
+        cohort: str = "reviewed",
     ) -> dict[str, float | int | None | dict[str, float]]:
-        """Hit rates over *scored* outcomes only.
+        """Hit rates over *scored* outcomes only, for one approval cohort.
 
         Stub-sourced outcomes and outcomes with a non-finite return are UNSCORED
         (see quorum.domain.outcome_scoring) and excluded from every numerator and
         denominator. ``hit_rate`` is None when nothing has been scored yet.
+
+        ``cohort="reviewed"`` (the org's calibration) leaves out decisions no human
+        approved; ``cohort="auto_approved"`` is exactly those (QA D9).
         """
         from sqlalchemy import and_, case, func, or_
 
@@ -156,7 +164,9 @@ class OutcomeRepository:
                     total.label("total"),
                     scored_count.label("scored"),
                     correct.label("correct"),
-                ).where(Outcome.org_id == org_id)
+                )
+                .join(Decision, Decision.id == Outcome.decision_id)
+                .where(Outcome.org_id == org_id, _cohort_filter(cohort))
             )
         ).one()
         total_count = int(overall_row.total or 0)
@@ -165,7 +175,8 @@ class OutcomeRepository:
 
         by_horizon_result = await session.execute(
             select(Outcome.horizon, scored_count.label("scored"), correct.label("correct"))
-            .where(Outcome.org_id == org_id)
+            .join(Decision, Decision.id == Outcome.decision_id)
+            .where(Outcome.org_id == org_id, _cohort_filter(cohort))
             .group_by(Outcome.horizon)
         )
         by_horizon: dict[str, float] = {}
@@ -183,3 +194,13 @@ class OutcomeRepository:
             "hit_rate": round(correct_count / scored_total, 4) if scored_total else None,
             "by_horizon": by_horizon,
         }
+
+
+def _cohort_filter(cohort: str):
+    machine = Decision.finalization_source.in_(sorted(MACHINE_APPROVED_SOURCES))
+    if cohort == "auto_approved":
+        return machine
+    if cohort == "reviewed":
+        return or_(Decision.finalization_source.is_(None), ~machine)
+    msg = f"unknown calibration cohort {cohort!r}"
+    raise ValueError(msg)

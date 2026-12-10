@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.models import AnalysisRun
@@ -19,9 +19,11 @@ class AnalysisRunRepository:
         prompt_version: str = "v1",
         mode: str = "live",
         run_id: UUID | None = None,
+        source: str | None = None,
     ) -> AnalysisRun:
         run = AnalysisRun(
             id=run_id,
+            source=source,
             org_id=org_id,
             ticker_symbol=ticker_symbol.upper(),
             status="pending",
@@ -62,8 +64,60 @@ class AnalysisRunRepository:
             run.mode = mode
         if status in ("completed", "failed", "cancelled"):
             run.completed_at = datetime.now(UTC)
+        if status == "awaiting_review":
+            run.review_requested_at = datetime.now(UTC)
         await session.flush()
         return run
+
+    async def claim_status(
+        self,
+        session: AsyncSession,
+        run_id: UUID,
+        *,
+        from_status: str,
+        to_status: str,
+    ) -> bool:
+        """Move a run between statuses only if it is still in ``from_status``.
+
+        A single conditional UPDATE, so two workers racing for the same run cannot both
+        win. Returns whether this caller made the transition.
+        """
+        result = await session.execute(
+            update(AnalysisRun)
+            .where(AnalysisRun.id == run_id, AnalysisRun.status == from_status)
+            .values(status=to_status)
+            .execution_options(synchronize_session="fetch")
+        )
+        await session.flush()
+        return (result.rowcount or 0) == 1
+
+    async def list_autopilot_due_for_approval(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        *,
+        source: str,
+        requested_before: datetime,
+        limit: int,
+    ) -> list[AnalysisRun]:
+        """Autopilot runs that have waited for review since before ``requested_before``.
+
+        Runs with no ``source`` or no ``review_requested_at`` (everything created before
+        migration 019) never match.
+        """
+        result = await session.execute(
+            select(AnalysisRun)
+            .where(
+                AnalysisRun.org_id == org_id,
+                AnalysisRun.status == "awaiting_review",
+                AnalysisRun.source == source,
+                AnalysisRun.review_requested_at.is_not(None),
+                AnalysisRun.review_requested_at <= requested_before,
+            )
+            .order_by(AnalysisRun.review_requested_at)
+            .limit(limit)
+        )
+        return list(result.scalars().all())
 
     async def set_data_quality(
         self,

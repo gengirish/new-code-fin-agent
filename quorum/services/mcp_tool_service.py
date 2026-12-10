@@ -301,6 +301,10 @@ class McpToolService:
             correct_outcomes=int(stats["correct_outcomes"]),
             by_horizon={str(k): float(v) for k, v in stats["by_horizon"].items()},
             rolling_30d_accuracy=_rate(stats["rolling_30d_accuracy"]),
+            auto_approved={
+                **stats["auto_approved"],
+                "hit_rate": _rate(stats["auto_approved"]["hit_rate"]),
+            },
         )
 
     async def get_evidence(

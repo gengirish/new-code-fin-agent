@@ -453,6 +453,8 @@ class MemoryService:
         await set_org_context(session, org_id)
         stats = await self._outcome_repo.calibration_stats(session, org_id)
         rolling = await self._rolling_30d_accuracy(session, org_id)
+        # Decisions no human approved (QA D9) are their own cohort, never in the rates above.
+        auto = await self._outcome_repo.calibration_stats(session, org_id, cohort="auto_approved")
         return {
             "hit_rate": stats["hit_rate"],
             "total_outcomes": stats["total_outcomes"],
@@ -461,6 +463,12 @@ class MemoryService:
             "correct_outcomes": stats["correct_outcomes"],
             "by_horizon": stats["by_horizon"],
             "rolling_30d_accuracy": rolling,
+            "auto_approved": {
+                "hit_rate": auto["hit_rate"],
+                "total_outcomes": auto["total_outcomes"],
+                "scored_outcomes": auto["scored_outcomes"],
+                "correct_outcomes": auto["correct_outcomes"],
+            },
         }
 
     async def _return_for_horizon(
@@ -492,7 +500,9 @@ class MemoryService:
     ) -> float | None:
         """Hit rate over scored outcomes measured in the last 30 days; None if none."""
         cutoff = datetime.now(UTC) - timedelta(days=30)
-        outcomes = await self._outcome_repo.list_for_org(session, org_id, limit=1000)
+        outcomes = await self._outcome_repo.list_for_org(
+            session, org_id, limit=1000, cohort="reviewed"
+        )
         results = [_result_of(o)[0] for o in outcomes if o.measured_at >= cutoff]
         scored = [r for r in results if r is not OutcomeResult.UNSCORED]
         if not scored:

@@ -7,6 +7,7 @@ from typing import Any
 from pydantic import BaseModel, Field, field_validator
 
 from quorum.agents.state import ClaimOutput, DecisionDraft, FinalDecision
+from quorum.domain.approval import STUB_AUTO_APPROVED_DISSENT
 from quorum.domain.claim_identity import claim_key, unique_by_claim_key
 from quorum.domain.thesis_text import compose_debate_thesis, shorten
 
@@ -62,11 +63,14 @@ def build_human_feedback(resume: HumanResumeInput) -> dict[str, Any]:
 def build_human_final_decision(
     resume: HumanResumeInput,
     state: dict[str, Any],
+    *,
+    auto_approved: bool = False,
 ) -> FinalDecision:
-    """Build auditable PM output from analyst override."""
+    """Build auditable PM output from analyst override (or the stub auto-resume)."""
     thesis = resume.thesis_override or _default_thesis_from_state(state)
     notes = (resume.notes or "").strip()
-    dissent = "Human-in-the-loop override."
+    # A machine approval must never be recorded as a human one (D9 memo, question 4).
+    dissent = STUB_AUTO_APPROVED_DISSENT if auto_approved else "Human-in-the-loop override."
     if notes:
         dissent = f"{dissent} Analyst notes: {notes}"
 
