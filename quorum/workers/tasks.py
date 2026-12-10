@@ -275,7 +275,7 @@ async def run_analysis_task(
         await set_org_context(session, org_uuid)
         try:
             run = await service.get_run(session, org_uuid, run_uuid)
-            await ingestion_service.ingest_ticker(
+            ingestion_run = await ingestion_service.ingest_ticker(
                 session,
                 org_uuid,
                 symbol,
@@ -283,7 +283,9 @@ async def run_analysis_task(
                 run_id=uuid4(),
                 as_of=run_lookback_as_of(run) if run is not None else None,
             )
-            await service.execute_run(session, org_uuid, run_uuid)
+            await service.execute_run(
+                session, org_uuid, run_uuid, ingestion_stats=dict(ingestion_run.stats or {})
+            )
             await _maybe_auto_resume_stub(session, service, org_uuid, run_uuid)
         except asyncio.CancelledError:
             # Arq enforces job_timeout by cancelling this coroutine. CancelledError is a
