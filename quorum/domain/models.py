@@ -9,13 +9,14 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     Text,
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import UserDefinedType
@@ -436,6 +437,14 @@ class Decision(Base):
     decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     shipped_to: Mapped[str | None] = mapped_column(String(20), nullable=True)
     shipped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # P(beats benchmark over 3m) from the PM; NULL when none was produced. See
+    # quorum.domain.rating.normalize_p_outperform for the flag vocabulary.
+    p_outperform: Mapped[float | None] = mapped_column(Float, nullable=True)
+    p_outperform_flags: Mapped[list] = mapped_column(
+        JSONB, nullable=False, server_default="[]", default=list
+    )
+    # "track_record_auto" when the PM step ran without human review (track-record org only).
+    finalization_source: Mapped[str | None] = mapped_column(String(40), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -536,4 +545,82 @@ class Evidence(Base):
     # When the content became public (see quorum/domain/evidence_time.py); NULL = undated.
     published_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
+    )
+    # Licensing (docs/COMPETITIVE_STRATEGY_PLAN.md 5.2 rule 2). Shared reports and PDFs
+    # redact the span text of rows that are not redistributable.
+    license: Mapped[str] = mapped_column(String(100), nullable=False, server_default="public")
+    redistributable: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    # Set for rows extracted from a customer upload: page (1-based) and char offsets of the
+    # span within that page's extracted text.
+    document_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("research_documents.id"), nullable=True, index=True
+    )
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    char_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    char_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class ResearchDocument(Base):
+    """A customer-uploaded research file (broker note, expert call, memo) in object storage."""
+
+    __tablename__ = "research_documents"
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    org_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("organizations.id"), nullable=False, index=True
+    )
+    filename: Mapped[str] = mapped_column(String(512), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(128), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    storage_key: Mapped[str] = mapped_column(String(1024), nullable=False)
+    tickers: Mapped[list[str]] = mapped_column(
+        ARRAY(String(32)), nullable=False, server_default="{}"
+    )
+    # When the document itself was written; falls back to created_at for as-of filtering.
+    document_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    uploaded_by: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    # pending -> processing -> ready | failed; soft-deleted rows become "deleted".
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="pending")
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    chunk_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class OrgDataConnection(Base):
+    """A customer's own credentials for a licensed data vendor (one per org + vendor).
+
+    ``encrypted_credential`` is an envelope-encrypted blob (see
+    ``quorum.infra.secrets_crypto``); it is never exposed by any API or log.
+    """
+
+    __tablename__ = "org_data_connections"
+    __table_args__ = (UniqueConstraint("org_id", "vendor", name="uq_org_data_connections_vendor"),)
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
+    org_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("organizations.id"), nullable=False, index=True
+    )
+    vendor: Mapped[str] = mapped_column(String(50), nullable=False)
+    encrypted_credential: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    key_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
+    # Non-secret display hints (masked tail of each secret) and vendor scopes.
+    config: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default="{}")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="connected")
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_by: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
     )

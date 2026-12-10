@@ -23,6 +23,7 @@ import type {
   ResumeRunRequest,
   Decision,
   DecisionDetail,
+  ResearchDocument,
   EvidenceItem,
   GenerateReportOptions,
   Report,
@@ -57,7 +58,7 @@ async function parseError(res: Response): Promise<string> {
   return res.statusText || `HTTP ${res.status}`;
 }
 
-async function apiFetch<T>(
+export async function apiFetch<T>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
@@ -67,7 +68,10 @@ async function apiFetch<T>(
     ...init,
     headers: {
       ...authHeaders,
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      // FormData sets its own multipart boundary header.
+      ...(init?.body && !(init.body instanceof FormData)
+        ? { "Content-Type": "application/json" }
+        : {}),
       ...init?.headers,
     },
     cache: "no-store",
@@ -360,17 +364,41 @@ export async function downloadReport(report: Report, ticker?: string): Promise<v
     throw new ApiRequestError(await parseError(res), res.status);
   }
 
-  const blob = await res.blob();
+  saveBlob(
+    await res.blob(),
+    `quorum-report-${(ticker ?? report.analysis_run_id).toLowerCase()}.${
+      report.format === "pdf" ? "pdf" : "html"
+    }`,
+  );
+}
+
+function saveBlob(blob: Blob, filename: string): void {
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = objectUrl;
-  anchor.download = `quorum-report-${(ticker ?? report.analysis_run_id).toLowerCase()}.${
-    report.format === "pdf" ? "pdf" : "html"
-  }`;
+  anchor.download = filename;
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
   URL.revokeObjectURL(objectUrl);
+}
+
+/**
+ * Download the hashed research record for a completed run as a PDF.
+ * Returns the record's SHA-256 (matches the JSON export), or null if the header is missing.
+ */
+export async function downloadResearchRecordPdf(
+  runId: string,
+  ticker?: string,
+): Promise<string | null> {
+  const url = `${getApiUrl()}/api/v1/compliance/runs/${runId}/research-record.pdf`;
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(url, { headers: authHeaders, cache: "no-store" });
+  if (!res.ok) {
+    throw new ApiRequestError(await parseError(res), res.status);
+  }
+  saveBlob(await res.blob(), `quorum-research-record-${(ticker ?? runId).toLowerCase()}.pdf`);
+  return res.headers.get("X-Content-SHA256");
 }
 
 export function getAnalysisStreamUrl(runId: string): string {
@@ -443,4 +471,23 @@ export async function acknowledgeAlert(alertId: string): Promise<Alert | null> {
     }
     throw err;
   }
+}
+
+export async function listDocuments(): Promise<ResearchDocument[]> {
+  return apiFetch("/api/v1/documents");
+}
+
+export async function uploadDocument(
+  file: File,
+  options: { tickers?: string; documentDate?: string } = {},
+): Promise<ResearchDocument> {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("tickers", options.tickers ?? "");
+  if (options.documentDate) form.append("document_date", options.documentDate);
+  return apiFetch("/api/v1/documents", { method: "POST", body: form });
+}
+
+export async function deleteDocument(documentId: string): Promise<void> {
+  await apiFetch(`/api/v1/documents/${documentId}`, { method: "DELETE" });
 }

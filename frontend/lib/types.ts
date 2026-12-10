@@ -285,3 +285,21 @@ export interface AuditLogEntry {
   metadata: Record<string, unknown>;
   created_at: string;
 }
+
+export type ResearchDocumentStatus = "pending" | "processing" | "ready" | "failed";
+
+export interface ResearchDocument {
+  id: string;
+  filename: string;
+  content_type: string;
+  size_bytes: number;
+  sha256: string;
+  tickers: string[];
+  document_date: string | null;
+  status: ResearchDocumentStatus;
+  error_message: string | null;
+  page_count: number | null;
+  chunk_count: number | null;
+  created_at: string;
+  duplicate: boolean;
+}

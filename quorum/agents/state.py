@@ -71,12 +71,21 @@ class FinalDecision(BaseModel):
     dissent_summary: str = ""
     price_target: float | None = None
     time_horizon: str | None = None
+    # P(beats benchmark over 3m), validated by ``normalize_p_outperform``; None when the
+    # PM did not produce one (human overrides, malformed output). Flags record why.
+    p_outperform: float | None = None
+    p_outperform_flags: list[str] = Field(default_factory=list)
     stub: bool = False
 
 
 def add_claims(existing: list[ClaimOutput], new: list[ClaimOutput]) -> list[ClaimOutput]:
     """Reducer: append claims from successive nodes."""
     return list(existing) + list(new)
+
+
+def merge_routes(existing: dict[str, str], new: dict[str, str]) -> dict[str, str]:
+    """Reducer: keep the latest model route each node actually used."""
+    return {**(existing or {}), **(new or {})}
 
 
 def add_debate_rounds(
@@ -119,6 +128,8 @@ class AgentState(TypedDict, total=False):
     lessons_context: list[str]
 
     llm_cost_usd: float
+    # node name -> "provider/model" that answered (after any retired-model fallback).
+    llm_routes: Annotated[dict[str, str], merge_routes]
     stub_mode: bool
     messages: Annotated[list[BaseMessage], operator.add]
     current_agent: str
@@ -277,6 +288,12 @@ def evidence_fallback_flags(
         kept = list(getattr(clean, "evidence_ids", None) or [])
         flags.append(bool(kept) and kept != cited and not any(eid in valid for eid in cited))
     return flags
+
+
+def record_route(gateway: Any, node: str) -> dict[str, Any]:
+    """Return partial state update recording the provider/model that served ``node``."""
+    route = "stub" if gateway.is_stub else f"{gateway.provider}/{gateway.model}"
+    return {"llm_routes": {node: route}}
 
 
 def merge_cost(state: AgentState, delta_usd: float) -> dict[str, Any]:

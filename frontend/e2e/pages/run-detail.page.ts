@@ -17,6 +17,8 @@ export class RunDetailPage {
   readonly sendReportButton: Locator;
   readonly reportEmailStatus: Locator;
   readonly provenanceDrawer: Locator;
+  readonly downloadResearchRecordButton: Locator;
+  readonly researchRecordSha: Locator;
 
   constructor(readonly page: Page) {
     this.status = page.getByTestId("run-status");
@@ -35,6 +37,8 @@ export class RunDetailPage {
     this.sendReportButton = page.getByTestId("send-report-button");
     this.reportEmailStatus = page.getByTestId("report-email-status");
     this.provenanceDrawer = page.getByTestId("provenance-drawer");
+    this.downloadResearchRecordButton = page.getByTestId("download-research-record-button");
+    this.researchRecordSha = page.getByTestId("research-record-sha");
   }
 
   async waitForCompleted(timeoutMs = 90_000) {

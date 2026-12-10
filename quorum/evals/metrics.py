@@ -75,6 +75,29 @@ def conviction_in_range(run: dict[str, Any]) -> bool:
     return 0.0 <= value <= 1.0
 
 
+def p_outperform_in_range(run: dict[str, Any]) -> bool:
+    """Final decision must carry a finite ``p_outperform`` within [0, 1].
+
+    A stub run must also label it: its flags must include ``stub`` so the value can be
+    excluded from every published metric.
+    """
+    decision = run.get("final_decision")
+    if not isinstance(decision, dict):
+        return False
+    raw = decision.get("p_outperform")
+    if raw is None or isinstance(raw, bool):
+        return False
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return False
+    if not 0.0 <= value <= 1.0:
+        return False
+    if run.get("stub_mode") is True:
+        return "stub" in (decision.get("p_outperform_flags") or [])
+    return True
+
+
 def decision_has_dissent(run: dict[str, Any]) -> bool:
     """Portfolio manager output must record dissent summary."""
     decision = run.get("final_decision")
@@ -109,6 +132,7 @@ METRIC_REGISTRY: dict[str, MetricFn] = {
     "claim_evidence_exists": claim_evidence_exists,
     "stance_present": stance_present,
     "conviction_in_range": conviction_in_range,
+    "p_outperform_in_range": p_outperform_in_range,
     "decision_has_dissent": decision_has_dissent,
     "node_order_matches": node_order_matches,
     "stub_labeled": stub_labeled,

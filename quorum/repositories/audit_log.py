@@ -28,3 +28,17 @@ class AuditLogRepository:
             query.order_by(AuditLog.created_at.desc()).limit(limit).offset(offset)
         )
         return list(result.scalars().all())
+
+    async def list_for_resource(
+        self,
+        session: AsyncSession,
+        resource_id: UUID,
+        *,
+        action: str | None = None,
+    ) -> list[AuditLog]:
+        """Entries about one resource, oldest first."""
+        query = select(AuditLog).where(AuditLog.resource_id == resource_id)
+        if action:
+            query = query.where(AuditLog.action == action)
+        result = await session.execute(query.order_by(AuditLog.created_at, AuditLog.id))
+        return list(result.scalars().all())

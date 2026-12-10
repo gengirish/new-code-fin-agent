@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict
 
-from quorum.api.deps import DbSession, require_role
+from quorum.api.deps import DbSession, require_role, require_scope
 from quorum.domain.auth import OrgContext
 from quorum.domain.enums import Role
 from quorum.domain.outcome_scoring import (
@@ -16,13 +16,20 @@ from quorum.domain.outcome_scoring import (
     finite_or_none,
     stored_result,
 )
+from quorum.domain.scopes import JOURNAL_READ
 from quorum.services.memory_service import MemoryService
 
 router = APIRouter(prefix="/journal", tags=["journal"])
 
+# Reachable by Clerk users of any role and by API keys holding ``journal:read``.
 ViewerOrAbove = Annotated[
     OrgContext,
-    Depends(require_role(Role.VIEWER, Role.ANALYST, Role.MANAGER, Role.ADMIN)),
+    Depends(
+        require_scope(
+            JOURNAL_READ,
+            roles=(Role.VIEWER, Role.ANALYST, Role.MANAGER, Role.ADMIN),
+        )
+    ),
 ]
 
 AnalystOrAbove = Annotated[
@@ -95,6 +102,12 @@ class DecisionSummaryResponse(BaseModel):
     decided_at: datetime
     shipped_to: str | None = None
     shipped_at: datetime | None = None
+    # P(beats benchmark over 3m); null when the PM produced none (e.g. human override).
+    # Flags explain anomalies ("stub", "clamped", "inconsistent_with_rating", ...).
+    p_outperform: float | None = None
+    p_outperform_flags: list[str] = []
+    # "track_record_auto" for the internal track-record org; null when a human finalized.
+    finalization_source: str | None = None
     created_at: datetime
 
 

@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Building2,
   CreditCard,
+  Database,
   Download,
   Key,
   Loader2,
@@ -494,6 +495,30 @@ function SettingsContent() {
             </div>
           </Panel>
         )}
+
+        <Panel>
+          <div className="flex items-start gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 ring-1 ring-accent/20">
+              <Database className="h-5 w-5 text-accent" />
+            </div>
+            <div className="flex flex-1 flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 className="font-display text-base font-medium text-foreground">Data sources</h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  Bring your own data subscriptions. Credentials are encrypted and private to your
+                  organization.
+                </p>
+              </div>
+              <ButtonLink
+                href="/settings/data-sources"
+                variant="secondary"
+                data-testid="settings-data-sources-link"
+              >
+                Manage data sources
+              </ButtonLink>
+            </div>
+          </div>
+        </Panel>
 
         <Panel>
           <div className="flex items-start gap-4">

@@ -43,6 +43,20 @@ class ApiKeyRepository:
         )
         return result.scalar_one_or_none()
 
+    async def list_by_prefix(self, session: AsyncSession, key_prefix: str) -> list[ApiKey]:
+        """Keys sharing ``key_prefix`` that the session may see (see ``set_api_key_lookup``)."""
+        result = await session.execute(select(ApiKey).where(ApiKey.key_prefix == key_prefix))
+        return list(result.scalars().all())
+
+    async def touch_last_used(
+        self,
+        session: AsyncSession,
+        *,
+        key_id: UUID,
+        at: datetime,
+    ) -> None:
+        await session.execute(update(ApiKey).where(ApiKey.id == key_id).values(last_used_at=at))
+
     async def list_by_org(self, session: AsyncSession, org_id: UUID) -> list[ApiKey]:
         result = await session.execute(
             select(ApiKey).where(ApiKey.org_id == org_id).order_by(ApiKey.created_at.desc())

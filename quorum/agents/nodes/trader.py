@@ -6,7 +6,7 @@ from typing import Any
 
 from quorum.agents.llm_gateway import build_messages, gateway_for_node
 from quorum.agents.schemas import TraderNodeOutput
-from quorum.agents.state import AgentState, DecisionDraft, merge_cost
+from quorum.agents.state import AgentState, DecisionDraft, merge_cost, record_route
 
 
 def trader_node(state: AgentState) -> dict[str, Any]:
@@ -43,4 +43,5 @@ def trader_node(state: AgentState) -> dict[str, Any]:
         "current_agent": "trader",
         "stub_mode": gateway.is_stub,
         **merge_cost(state, gateway.usage.cost_usd),
+        **record_route(gateway, "trader"),
     }

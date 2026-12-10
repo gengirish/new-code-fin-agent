@@ -26,9 +26,33 @@ class NotFoundError(QuorumError):
     """The requested resource does not exist in the caller's organization."""
 
 
+class ConflictError(QuorumError):
+    """The resource exists but is not in a state that allows this action."""
+
+
 class ConfigurationError(QuorumError):
     """Required server-side configuration is missing or invalid."""
 
 
 class ServiceUnavailableError(QuorumError):
     """A required integration is not enabled on this deployment."""
+
+
+class InvalidInputError(QuorumError):
+    """The request is well-formed but its content is not acceptable (e.g. empty file)."""
+
+
+class PayloadTooLargeError(QuorumError):
+    """An upload exceeds the configured size limit."""
+
+
+class UnsupportedMediaTypeError(QuorumError):
+    """An upload's file type is not on the allowlist."""
+
+
+class BadRequestError(QuorumError):
+    """The request is well-formed but cannot be accepted (e.g. a vendor rejected credentials)."""
+
+
+class ValidationFailedError(QuorumError):
+    """The request was well-formed but its values are not acceptable."""

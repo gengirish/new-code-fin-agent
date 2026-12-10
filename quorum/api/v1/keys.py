@@ -3,11 +3,12 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from quorum.api.deps import DbSession, require_role
 from quorum.domain.auth import OrgContext
 from quorum.domain.enums import Role
+from quorum.domain.scopes import ISSUABLE_SCOPES
 from quorum.services.api_key_service import ApiKeyService
 
 router = APIRouter(prefix="/keys", tags=["api-keys"])
@@ -18,6 +19,15 @@ AdminOrManager = Annotated[OrgContext, Depends(require_role(Role.ADMIN, Role.MAN
 class CreateApiKeyRequest(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     scopes: list[str] = Field(default_factory=lambda: ["read"])
+
+    @field_validator("scopes")
+    @classmethod
+    def _known_scopes(cls, scopes: list[str]) -> list[str]:
+        unknown = sorted(set(scopes) - ISSUABLE_SCOPES)
+        if unknown:
+            msg = f"Unknown scopes: {', '.join(unknown)}"
+            raise ValueError(msg)
+        return scopes
 
 
 class ApiKeyResponse(BaseModel):

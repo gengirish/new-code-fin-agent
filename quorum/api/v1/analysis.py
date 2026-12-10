@@ -2,15 +2,15 @@ from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from arq import create_pool
-from arq.connections import RedisSettings
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from quorum.api.deps import CurrentOrg, DbSession, SettingsDep, require_role
+from quorum.api.deps import CurrentOrg, DbSession, SettingsDep, require_role, require_scope
 from quorum.domain.auth import OrgContext
 from quorum.domain.enums import Role
+from quorum.domain.scopes import RUNS_READ, RUNS_WRITE
+from quorum.infra.queue import enqueue_analysis_job
 from quorum.infra.redis_client import get_redis
 from quorum.infra.run_stream import run_stream as sse_run_stream
 from quorum.services.analysis_helpers import trust_from_run_config
@@ -18,9 +18,14 @@ from quorum.services.analysis_service import AnalysisService
 
 router = APIRouter(prefix="/analysis", tags=["analysis"])
 
-ViewerOrAbove = Annotated[
+_ALL_ROLES = (Role.VIEWER, Role.ANALYST, Role.MANAGER, Role.ADMIN)
+
+# Reachable by Clerk users (by role) and by API keys holding the scope.
+RunsReader = Annotated[OrgContext, Depends(require_scope(RUNS_READ))]
+RunsReaderViewer = Annotated[OrgContext, Depends(require_scope(RUNS_READ, roles=_ALL_ROLES))]
+RunsWriter = Annotated[
     OrgContext,
-    Depends(require_role(Role.VIEWER, Role.ANALYST, Role.MANAGER, Role.ADMIN)),
+    Depends(require_scope(RUNS_WRITE, roles=(Role.ANALYST, Role.MANAGER, Role.ADMIN))),
 ]
 
 AnalystOrAbove = Annotated[
@@ -137,25 +142,6 @@ def _get_analysis_service() -> AnalysisService:
     return AnalysisService()
 
 
-async def enqueue_analysis_job(
-    settings: SettingsDep,
-    *,
-    run_id: UUID,
-    org_id: UUID,
-    ticker: str,
-) -> None:
-    pool = await create_pool(RedisSettings.from_dsn(settings.redis_url))
-    try:
-        await pool.enqueue_job(
-            "run_analysis_task",
-            str(run_id),
-            str(org_id),
-            ticker.upper().strip(),
-        )
-    finally:
-        await pool.aclose()
-
-
 @router.post(
     "/runs",
     response_model=CreateAnalysisRunResponse,
@@ -163,7 +149,7 @@ async def enqueue_analysis_job(
 )
 async def create_analysis_run(
     body: CreateAnalysisRunRequest,
-    org: AnalystOrAbove,
+    org: RunsWriter,
     db: DbSession,
     settings: SettingsDep,
     service: Annotated[AnalysisService, Depends(_get_analysis_service)],
@@ -193,7 +179,7 @@ async def create_analysis_run(
 
 @router.get("/runs", response_model=AnalysisRunListResponse)
 async def list_analysis_runs(
-    org: ViewerOrAbove,
+    org: RunsReaderViewer,
     db: DbSession,
     service: Annotated[AnalysisService, Depends(_get_analysis_service)],
     limit: int = Query(default=50, ge=1, le=200),
@@ -215,7 +201,7 @@ async def list_analysis_runs(
 @router.get("/runs/{run_id}", response_model=AnalysisRunResponse)
 async def get_analysis_run(
     run_id: UUID,
-    org: CurrentOrg,
+    org: RunsReader,
     db: DbSession,
     service: Annotated[AnalysisService, Depends(_get_analysis_service)],
 ) -> AnalysisRunResponse:
@@ -241,7 +227,7 @@ def _cache_if_terminal(response: Response, run_status: str | None) -> None:
 @router.get("/runs/{run_id}/claims", response_model=list[ClaimResponse])
 async def list_analysis_run_claims(
     run_id: UUID,
-    org: CurrentOrg,
+    org: RunsReader,
     db: DbSession,
     response: Response,
     service: Annotated[AnalysisService, Depends(_get_analysis_service)],
@@ -270,7 +256,7 @@ async def list_analysis_run_claims(
 @router.get("/runs/{run_id}/timeline", response_model=list[RunTimelineEventResponse])
 async def get_analysis_run_timeline(
     run_id: UUID,
-    org: ViewerOrAbove,
+    org: RunsReaderViewer,
     db: DbSession,
     response: Response,
     service: Annotated[AnalysisService, Depends(_get_analysis_service)],
@@ -288,7 +274,7 @@ async def get_analysis_run_timeline(
 @router.get("/runs/{run_id}/stream")
 async def stream_analysis_run(
     run_id: UUID,
-    org: CurrentOrg,
+    org: RunsReader,
     db: DbSession,
     settings: SettingsDep,
     service: Annotated[AnalysisService, Depends(_get_analysis_service)],
@@ -394,6 +380,7 @@ async def resume_analysis_run(
             conviction=body.conviction,
             thesis_override=body.thesis_override,
             notes=body.notes,
+            actor_user_id=org.user_id,
         )
     except ValidationError as exc:
         raise HTTPException(

@@ -8,8 +8,8 @@ Additive and backward compatible: existing rows get ``false``. For runs written 
 this revision the flag is unknown, not "cited". No backfill and no RLS change (the
 column lives on an existing table whose policies already apply).
 
-Revision ID: 012_claim_evidence_fallback
-Revises: 011_evidence_published_at
+Revision ID: 018_claim_evidence_fallback
+Revises: 017_api_key_last_used (originally 012 on this branch; re-chained after merging main)
 Create Date: 2026-12-09
 
 """
@@ -19,8 +19,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "012_claim_evidence_fallback"
-down_revision: str | Sequence[str] | None = "011_evidence_published_at"
+revision: str = "018_claim_evidence_fallback"
+down_revision: str | Sequence[str] | None = "017_api_key_last_used"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
