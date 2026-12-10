@@ -59,7 +59,7 @@ D11 and D12 have no screenshot: they are covered by unit and pytest tests.
 ## Scripts, helpers and tests added (kept)
 
 - **Backend tests:** `tests/test_step_timestamps.py`, `tests/test_runs_list_filter.py`, `tests/test_org_display_name.py`. Fallback-flag cases were added to `tests/test_evidence_prompting.py` and `tests/test_claims_integrity.py`.
-- **Backend code:** `quorum/domain/timestamps.py` and `alembic/versions/012_claim_evidence_fallback.py`.
+- **Backend code:** `quorum/domain/timestamps.py` and `alembic/versions/018_claim_evidence_fallback.py` (written as `012`; renumbered to `018` when `main` was merged in).
 - **Frontend helpers:** `lib/step-time.ts`, `lib/run-errors.ts`, `lib/loading.ts`, `lib/env.ts`, `lib/conviction.ts`, `lib/ticker.ts` and `components/ui/skeleton.tsx`.
 - **Frontend unit tests:** `tests/unit/run-errors.test.ts`, `loading.test.ts`, `env.test.ts`, `conviction.test.ts` and `ticker.test.ts`. `d6-step-timestamps.test.ts` and `claims.test.ts` were extended.
 - **Playwright:** `e2e/specs/war-room-qa.spec.ts`, `e2e/specs/loading-states.spec.ts` and `e2e/fixtures/war-room-qa.ts`. All are in `test:e2e:smoke`.

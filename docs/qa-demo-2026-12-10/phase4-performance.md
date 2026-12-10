@@ -198,4 +198,4 @@ The smoke suite mixes mocked specs and specs that need a live API. Run it with t
 
 - Cut the fixed per-request overhead: about 5 round trips for auth, org, membership and RLS context. Options: one CTE for user, org and membership, or a short-TTL cache of the auth lookup keyed by token subject.
 - Add an ANN index on `evidence.embedding` and `lessons.embedding` (CLAUDE.md lists this as outstanding). It does not affect the pages measured here.
-- **Before the PR, the branch needs a rebase.** It was cut from `c165cdc` and is 19 commits behind `main`. `main` has added migrations `014`–`017` on top of `011`, so this branch's `012_claim_evidence_fallback` would create a second Alembic head. It must be re-chained after `017`, as `018`. I will do that as part of the final handover, not now.
+- ~~Rebase before the PR.~~ Done at handover: `origin/main` was merged into the branch (merge, not rebase, so the hashes cited above stay valid), and the migration was re-chained after `017` as `018_claim_evidence_fallback`.

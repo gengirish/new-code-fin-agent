@@ -1,6 +1,6 @@
 # D10: NSE data plausibility. Findings and fix scope
 
-**Status:** memo only; nothing is implemented. Code references are to `origin/main` at `a966c38`. Nothing was fetched from production. The root cause was reproduced offline from the code.
+**Status:** memo only; nothing is implemented. Code references are to `origin/main` at `a966c38`. Where this branch already differs (the benchmark row), the memo says so. Nothing was fetched from production. The root cause was reproduced offline from the code.
 
 ## Root cause: the TATASTEEL debate ran on made-up numbers
 
@@ -63,7 +63,7 @@ Today Yahoo's live quote already returns `currency` (INR for `.NS` and `.BO`) an
 | Agents | Analyst prompts: "quote prices in the evidence currency; never assume USD". Add a check that flags `$` in claims when the run currency is not USD. |
 | API | `currency` and `exchange` on `RunResponse` and the journal decision payloads (Pydantic). |
 | UI | An "NSE · INR" chip on the run header and decision detail (Zod schema). Number formatting uses `Intl.NumberFormat('en-IN', {currency})`, which gives lakh/crore grouping, wherever the UI renders amounts. |
-| Outcomes | Benchmarks: add `.NS`/`.BO` → `^NSEI` (Nifty 50) to `domain/benchmarks.py:12`. Remove the hard-coded `SPY` in `memory_service.py:36` and `ingestion_service.py:38`, so an Indian ticker's excess return is no longer measured against a USD index. |
+| Outcomes | **Already fixed on this branch** (Phase 1, `66d57d2`): `.NS` → `^NSEI` (Nifty 50) and `.BO` → `^BSESN` (Sensex) in `domain/benchmarks.py`, and `ingestion_service` stores the matching benchmark series, so an Indian ticker's excess return is no longer measured against SPY. `origin/main` does not have this yet. What's left: delete the now-unused `BENCHMARK_SYMBOL = "SPY"` in `memory_service.py`. |
 
 ## Scope and effort
 
@@ -72,10 +72,10 @@ Today Yahoo's live quote already returns `currency` (INR for `.NS` and `.BO`) an
 | 1. In live mode, decline instead of fabricating (rows 1–6), with tests per source and the analysts handling empty sources | 2 d |
 | 2. NSE/BSE handling: pass-through, "did you mean .NS / .BO" error, tests | 1 d |
 | 3. Currency and exchange end to end (migration, API, Zod, chip, `Intl` formatting) | 2 d |
-| 4. `.NS`/`.BO` benchmarks; remove the hard-coded `SPY` in two services | 0.5 d |
+| 4. ~~`.NS`/`.BO` benchmarks~~ done in `66d57d2`; delete the unused `SPY` constant | 0 d |
 | 5. Prompt rule and the `$` claim check | 0.5 d |
 | 6. Live verification against Yahoo for `TATASTEEL.NS`, `RELIANCE.NS` and `M&M.NS` on a local stack (costs LLM credits, so needs your OK) | 0.5 d |
-| **Total** | **about 6.5 days** |
+| **Total** | **about 6 days** |
 
 **Smallest useful slice (1.5 days):** items 1 and 2 only. They stop invented numbers reaching a debate, and tell the user to type `.NS`.
 
@@ -85,4 +85,4 @@ Today Yahoo's live quote already returns `currency` (INR for `.NS` and `.BO`) an
 
 1. Decline vs. fabricate (row 1–6 proposal): OK to remove the live-mode fallbacks? It changes what users see for thin-coverage tickers: fewer claims, and more "no data" in place of fake data.
 2. Bare-symbol handling: error with a suggestion (recommended), an exchange picker, or auto-try `.NS`?
-3. Is Nifty 50 (`^NSEI`) the benchmark for both NSE and BSE, or Sensex (`^BSESN`) for `.BO`?
+3. ~~Nifty 50 or Sensex for `.BO`?~~ Already settled in Phase 1 (`66d57d2`): Sensex for `.BO`, Nifty 50 for `.NS`. Say if you want Nifty 50 for both.

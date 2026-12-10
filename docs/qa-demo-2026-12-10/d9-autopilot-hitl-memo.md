@@ -1,6 +1,8 @@
 # D9: Autopilot runs never complete. Decision memo
 
-**Decision needed from:** product owner. **Status:** memo only; nothing is implemented. Code references are to `origin/main` at `a966c38`.
+**Decision (10/12/2026): option (a), N = 24 h.** Not implemented in the QA demo branch; it is the agreed follow-up, with the "do this whatever you choose" items. Questions 2–4 below are still open.
+
+**Status:** memo only; nothing is implemented. Code references are to `origin/main` at `a966c38`.
 
 ## What happens today
 
