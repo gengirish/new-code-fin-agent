@@ -76,7 +76,7 @@ model's memory. Only predictions made before the outcome exists are clean.
 To have something to show before the forward record matures:
 
 - **Dates:** only trade dates **after the training cutoff of every model on the route table**
-  (`llm_tiers.py`: NIM `gpt-oss-20b`, `claude-haiku-4-5`, `claude-sonnet-5`). Look up each
+  (`llm_tiers.py`: `claude-haiku-4-5`, `claude-sonnet-5`). Look up each
   cutoff from the provider's model docs. Do not guess. That probably limits the window to a few
   months of 2026, which is still better than a contaminated year.
 - **Panel:** 100 tickers × monthly dates in that window. At 200s/run, run with worker

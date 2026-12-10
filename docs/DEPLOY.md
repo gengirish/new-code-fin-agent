@@ -189,7 +189,7 @@ retired model — which is exactly the outage of 2026-09-08. Check inside the de
 fly ssh console -a quorum-worker -C "python -c \"from quorum.agents.llm_tiers import resolve_tier; [print(t, resolve_tier(t).provider, resolve_tier(t).model) for t in ('fast','standard','premium')]\""
 ```
 
-Expected (2026-09-08): `fast nim openai/gpt-oss-20b`, `standard anthropic claude-haiku-4-5`,
+Expected (2026-12-10): `fast anthropic claude-haiku-4-5`, `standard anthropic claude-haiku-4-5`,
 `premium anthropic claude-sonnet-5`. A `stub` provider means no key resolved.
 
 To prove a key actually works, make one real call (~$0.01):
