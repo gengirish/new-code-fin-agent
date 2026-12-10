@@ -106,7 +106,8 @@ class DecisionSummaryResponse(BaseModel):
     # Flags explain anomalies ("stub", "clamped", "inconsistent_with_rating", ...).
     p_outperform: float | None = None
     p_outperform_flags: list[str] = []
-    # "track_record_auto" for the internal track-record org; null when a human finalized.
+    # Null when a human finalized. "track_record_auto" for the internal track-record org;
+    # "autopilot_auto_approved" / "stub_auto_approved" when no human approved it (QA D9).
     finalization_source: str | None = None
     created_at: datetime
 
@@ -131,6 +132,13 @@ class DecisionListResponse(BaseModel):
     offset: int
 
 
+class CalibrationCohortResponse(BaseModel):
+    hit_rate: float | None
+    total_outcomes: int
+    scored_outcomes: int
+    correct_outcomes: int
+
+
 class CalibrationResponse(BaseModel):
     # Rates are over scored outcomes only; null until at least one is scored.
     hit_rate: float | None
@@ -140,6 +148,8 @@ class CalibrationResponse(BaseModel):
     correct_outcomes: int
     by_horizon: dict[str, float]
     rolling_30d_accuracy: float | None
+    # Decisions no human approved (QA D9): reported here, excluded from every rate above.
+    auto_approved: CalibrationCohortResponse | None = None
 
 
 def _get_memory_service() -> MemoryService:
@@ -224,4 +234,5 @@ async def get_calibration(
         correct_outcomes=int(stats["correct_outcomes"]),
         by_horizon={str(k): float(v) for k, v in stats["by_horizon"].items()},
         rolling_30d_accuracy=stats["rolling_30d_accuracy"],
+        auto_approved=CalibrationCohortResponse.model_validate(stats["auto_approved"]),
     )

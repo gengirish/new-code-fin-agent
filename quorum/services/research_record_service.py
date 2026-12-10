@@ -226,6 +226,9 @@ def _review_entry(entry: AuditLog) -> dict[str, Any]:
         "reviewed_at": entry.created_at,
         "reviewer_user_id": entry.actor_user_id,
         "auto_approved": bool(metadata.get("auto_approved")),
+        # "autopilot_auto_approved" when the D9 sweep approved it; absent before that.
+        "approval": metadata.get("approval"),
+        "hours_waited": metadata.get("hours_waited"),
         "action": metadata.get("action"),
         "conviction": metadata.get("conviction"),
         "thesis_override": metadata.get("thesis_override"),

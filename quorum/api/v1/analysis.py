@@ -7,6 +7,8 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from quorum.api.deps import CurrentOrg, DbSession, SettingsDep, require_role, require_scope
+from quorum.config import get_settings
+from quorum.domain.approval import AUTOPILOT_SOURCE, auto_approve_due_at
 from quorum.domain.auth import OrgContext
 from quorum.domain.enums import Role
 from quorum.domain.scopes import RUNS_READ, RUNS_WRITE
@@ -49,6 +51,15 @@ class ContradictionResponse(BaseModel):
     severity: str
 
 
+class RunApprovalResponse(BaseModel):
+    """How the PM decision was approved when no human did (QA D9)."""
+
+    kind: str
+    hours_waited: float | None = None
+    window_hours: float | None = None
+    approved_at: datetime | None = None
+
+
 class AnalysisRunResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -67,6 +78,28 @@ class AnalysisRunResponse(BaseModel):
     credibility_scores: dict[str, float] = Field(default_factory=dict)
     # Where stub evidence entered the run (see quorum.domain.data_quality).
     data_quality: dict[str, Any] = Field(default_factory=dict)
+    # "api" | "watchlist_autopilot" | "track_record"; null for runs before migration 019.
+    source: str | None = None
+    review_requested_at: datetime | None = None
+    # Autopilot runs still awaiting review: when the sweep will auto-approve it.
+    auto_approve_at: datetime | None = None
+    # Set when no human approved the decision; null for human-approved runs.
+    approval: RunApprovalResponse | None = None
+
+
+def _approval_fields(run) -> dict[str, Any]:
+    source = getattr(run, "source", None)
+    requested = getattr(run, "review_requested_at", None)
+    raw = (run.config or {}).get("approval")
+    due = None
+    if source == AUTOPILOT_SOURCE and run.status == "awaiting_review":
+        due = auto_approve_due_at(requested, get_settings().autopilot_auto_approve_hours)
+    return {
+        "source": source,
+        "review_requested_at": requested,
+        "auto_approve_at": due,
+        "approval": RunApprovalResponse.model_validate(raw) if isinstance(raw, dict) else None,
+    }
 
 
 def _run_response(run) -> AnalysisRunResponse:
@@ -96,6 +129,7 @@ def _run_response(run) -> AnalysisRunResponse:
             if isinstance(value, (int, float))
         },
         data_quality=dict(run.data_quality or {}),
+        **_approval_fields(run),
     )
 
 

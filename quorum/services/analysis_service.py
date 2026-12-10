@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -14,9 +15,17 @@ from quorum.agents.llm_gateway import stub_mode_enabled
 from quorum.agents.state import AgentState
 from quorum.agents.stream import publish_run_event
 from quorum.config import Settings, get_settings
+from quorum.domain.approval import (
+    AUTOPILOT_AUTO_APPROVED,
+    STUB_AUTO_APPROVED,
+    autopilot_approval,
+    check_auto_finalize_allowed,
+    hours_waited,
+    stub_approval,
+)
 from quorum.domain.data_quality import derive_run_mode, summarize_evidence_quality
 from quorum.domain.enums import AuditAction, AuditResourceType
-from quorum.domain.errors import PermissionDeniedError
+from quorum.domain.errors import ConflictError
 from quorum.domain.models import AnalysisRun, Claim
 from quorum.domain.timestamps import iso_utc
 from quorum.domain.track_record import FINALIZATION_SOURCE
@@ -32,6 +41,7 @@ from quorum.repositories.debate import DebateRepository
 from quorum.repositories.decision import DecisionRepository
 from quorum.repositories.evidence import EvidenceRepository
 from quorum.services import interrupt_cache
+from quorum.services.alert_service import AlertService
 from quorum.services.analysis_helpers import (
     apply_fast_demo_rounds,
     build_initial_state,
@@ -70,6 +80,7 @@ class AnalysisService:
         memory_service: MemoryService | None = None,
         billing_service: BillingService | None = None,
         audit_service: AuditService | None = None,
+        alert_service: AlertService | None = None,
         redis_client: redis.Redis | None = None,
         settings: Settings | None = None,
     ) -> None:
@@ -82,6 +93,7 @@ class AnalysisService:
         self._decision_repo = DecisionRepository()
         self._billing_service = billing_service or BillingService()
         self._audit_service = audit_service or AuditService()
+        self._alert_service = alert_service or AlertService()
         self._settings = settings or get_settings()
         self._redis = redis_client
         self._persistence = AnalysisPersistence(
@@ -123,6 +135,7 @@ class AnalysisService:
             prompt_version=prompt_version,
             mode=mode,
             run_id=run_id or uuid4(),
+            source=source,
         )
         await self._audit_service.record(
             session,
@@ -562,7 +575,14 @@ class AnalysisService:
 
         state_values = dict(snapshot.values or {})
         human_feedback = build_human_feedback(resume_input)
-        final_decision = build_human_final_decision(resume_input, state_values)
+        final_decision = build_human_final_decision(
+            resume_input, state_values, auto_approved=auto_approved
+        )
+        if auto_approved:
+            # Stub/dev auto-resume: no human looked at it, so say so (D9 memo, question 4).
+            await self._run_repo.merge_config(
+                session, run_id, {"approval": stub_approval(datetime.now(UTC))}
+            )
 
         await graph.aupdate_state(
             graph_config,
@@ -588,6 +608,7 @@ class AnalysisService:
                 run_id=run_id,
                 final_values=final_values,
                 redis_client=redis_client,
+                finalization_source=STUB_AUTO_APPROVED if auto_approved else None,
             )
 
     async def _stream_graph(
@@ -716,6 +737,10 @@ class AnalysisService:
                     "finalization_source": finalization_source,
                 },
             )
+        if updated is not None:
+            # Every finalisation, human or machine, gets the thesis-change check (D9). It
+            # used to run only straight after the graph paused, when no run is complete.
+            await self._alert_service.check_after_finalize(session, org_id, updated)
         log_run_cost(run_id, cost_usd, tokens)
         record_run_output(
             run_id,
@@ -769,30 +794,82 @@ class AnalysisService:
         session: AsyncSession,
         org_id: UUID,
         run_id: UUID,
+        *,
+        finalization_source: str = FINALIZATION_SOURCE,
+        now: datetime | None = None,
     ) -> AnalysisRun:
-        """Run the PM node without human review. Track-record organisation only.
+        """Run the PM node without human review, then finalise.
 
         Resumes the paused graph with no injected human decision, so the real PM node runs
-        and emits its own rating, conviction and ``p_outperform``. The decision is stamped
-        ``finalization_source = "track_record_auto"`` and the audit log records it.
+        and emits its own rating, conviction and ``p_outperform``. Two callers:
+
+        * ``track_record_auto``: the track-record organisation only.
+        * ``autopilot_auto_approved``: an autopilot run nobody reviewed within the window
+          (QA D9, option a). Writes a ``HITL_REVIEW_SUBMITTED`` audit row with no actor and
+          ``auto_approved: true``, and an ``approval`` block on the run for the UI.
         """
-        configured = self._settings.track_record_org_id
-        if not configured or str(org_id) != configured.strip():
-            msg = "Auto-finalize is only permitted in the track-record organization"
-            raise PermissionDeniedError(msg)
+        now = now or datetime.now(UTC)
         await set_org_context(session, org_id)
         run = await self._run_repo.get_by_id(session, run_id)
-        if run is None or run.org_id != org_id:
-            msg = f"Analysis run {run_id} not found for org {org_id}"
-            raise ValueError(msg)
+        check_auto_finalize_allowed(
+            finalization_source,
+            org_id=org_id,
+            run_id=run_id,
+            run_org_id=run.org_id if run is not None else None,
+            run_source=run.source if run is not None else None,
+            track_record_org_id=self._settings.track_record_org_id,
+        )
+        assert run is not None
         if run.status != "awaiting_review":
             msg = f"Run {run_id} is not awaiting review (status={run.status})"
-            raise ValueError(msg)
+            raise ConflictError(msg)
 
         redis_client = self._get_redis()
-        await self._run_repo.update_status(session, run_id, status="running")
+        if not await self._run_repo.claim_status(
+            session, run_id, from_status="awaiting_review", to_status="running"
+        ):
+            msg = f"Run {run_id} was claimed by another reviewer or sweep"
+            raise ConflictError(msg)
+        interrupt_cache.invalidate(str(run_id))
+        waited = hours_waited(run.review_requested_at, now)
+        if finalization_source == AUTOPILOT_AUTO_APPROVED:
+            await self._run_repo.merge_config(
+                session,
+                run_id,
+                {
+                    "approval": autopilot_approval(
+                        hours=waited,
+                        window_hours=self._settings.autopilot_auto_approve_hours,
+                        now=now,
+                    )
+                },
+            )
         await session.commit()
 
+        try:
+            return await self._run_pm_unreviewed(
+                session, org_id, run, finalization_source, waited, redis_client
+            )
+        except Exception as exc:
+            # The run is ours and already "running"; never leave it stuck there.
+            await session.rollback()
+            await set_org_context(session, org_id)
+            await self.fail_run_if_active(
+                session, org_id, run_id, f"Auto-finalization failed: {exc}"
+            )
+            await session.commit()
+            raise
+
+    async def _run_pm_unreviewed(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        run: AnalysisRun,
+        finalization_source: str,
+        waited: float | None,
+        redis_client: redis.Redis | None,
+    ) -> AnalysisRun:
+        run_id = run.id
         graph = await get_or_init_compiled_graph()
         graph_config = {"configurable": {"thread_id": str(run_id)}}
         snapshot = await graph.aget_state(graph_config)
@@ -806,12 +883,14 @@ class AnalysisService:
             org_id=org_id,
             ticker=run.ticker_symbol,
             mode=run.mode,
-            name="quorum_analysis_track_record_finalize",
+            name=f"quorum_analysis_{finalization_source}",
         ) as callbacks:
             result = await graph.ainvoke(None, {**graph_config, "callbacks": callbacks})
             snapshot = await graph.aget_state(graph_config)
             final_values = dict(snapshot.values or result or {})
             final_values.setdefault("stub_mode", state_values.get("stub_mode"))
+            if finalization_source == AUTOPILOT_AUTO_APPROVED:
+                await self._audit_auto_approval(session, org_id, run_id, final_values, waited)
             return await self._finalize_run(
                 session,
                 org_id=org_id,
@@ -819,8 +898,38 @@ class AnalysisService:
                 run_id=run_id,
                 final_values=final_values,
                 redis_client=redis_client,
-                finalization_source=FINALIZATION_SOURCE,
+                finalization_source=finalization_source,
             )
+
+    async def _audit_auto_approval(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        run_id: UUID,
+        final_values: dict[str, Any],
+        waited: float | None,
+    ) -> None:
+        """The review row for a decision no human approved: no actor, ``auto_approved``."""
+        final_decision = final_values.get("final_decision")
+        conviction, _ = extract_run_metrics(final_values)
+        await self._audit_service.record(
+            session,
+            org_id,
+            AuditAction.HITL_REVIEW_SUBMITTED,
+            AuditResourceType.ANALYSIS_RUN,
+            actor_user_id=None,
+            resource_id=run_id,
+            metadata={
+                "action": _decision_rating(final_decision) if final_decision else None,
+                "conviction": conviction,
+                "thesis_override": None,
+                "notes": None,
+                "auto_approved": True,
+                "approval": AUTOPILOT_AUTO_APPROVED,
+                "hours_waited": waited,
+                "window_hours": self._settings.autopilot_auto_approve_hours,
+            },
+        )
 
 
 def _decision_rating(final_decision: object) -> str:

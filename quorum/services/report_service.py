@@ -10,6 +10,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from quorum.domain.approval import approval_label
 from quorum.domain.data_quality import stubbed_sources
 from quorum.domain.enums import AuditAction, AuditResourceType
 from quorum.domain.models import AnalysisRun, Claim, Evidence, Report
@@ -307,6 +308,7 @@ def _render_html(
         )
 
     quality_banner = _data_quality_banner(run)
+    approval_banner = _approval_banner(run)
 
     sections = [
         _section("Executive Summary", _executive_summary(run, pm_claims)),
@@ -356,12 +358,21 @@ def _render_html(
 </head>
 <body>
   {quality_banner}
+  {approval_banner}
   {draft_banner}
   <h1>Investment Thesis — {html.escape(run.ticker_symbol)}</h1>
   {body}
   <footer>Run {html.escape(str(run.id))} · Prompt {html.escape(run.prompt_version)}</footer>
 </body>
 </html>"""
+
+
+def _approval_banner(run: AnalysisRun) -> str:
+    """Say so when no human approved the decision (QA D9); empty for human approvals."""
+    label = approval_label((run.config or {}).get("approval"))
+    if label is None:
+        return ""
+    return f'<div class="draft-banner"><strong>AUTO-APPROVED</strong> — {html.escape(label)}.</div>'
 
 
 def _data_quality_banner(run: AnalysisRun) -> str:
