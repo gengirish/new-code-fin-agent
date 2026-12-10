@@ -7,6 +7,12 @@ from typing import Any
 from pydantic import BaseModel, Field, field_validator
 
 from quorum.agents.state import ClaimOutput, DecisionDraft, FinalDecision
+from quorum.domain.approval import STUB_AUTO_APPROVED_DISSENT
+from quorum.domain.claim_identity import claim_key, unique_by_claim_key
+from quorum.domain.thesis_text import compose_debate_thesis, shorten
+
+# Headline only; the full text stays in investment_thesis (QA D4).
+EXECUTIVE_SUMMARY_CHARS = 500
 
 VALID_RATINGS = frozenset({"buy", "overweight", "hold", "underweight", "sell"})
 
@@ -57,18 +63,21 @@ def build_human_feedback(resume: HumanResumeInput) -> dict[str, Any]:
 def build_human_final_decision(
     resume: HumanResumeInput,
     state: dict[str, Any],
+    *,
+    auto_approved: bool = False,
 ) -> FinalDecision:
-    """Build auditable PM output from analyst override."""
+    """Build auditable PM output from analyst override (or the stub auto-resume)."""
     thesis = resume.thesis_override or _default_thesis_from_state(state)
     notes = (resume.notes or "").strip()
-    dissent = "Human-in-the-loop override."
+    # A machine approval must never be recorded as a human one (D9 memo, question 4).
+    dissent = STUB_AUTO_APPROVED_DISSENT if auto_approved else "Human-in-the-loop override."
     if notes:
         dissent = f"{dissent} Analyst notes: {notes}"
 
     stub = bool(state.get("stub_mode"))
     return FinalDecision(
         rating=resume.action,  # type: ignore[arg-type]
-        executive_summary=thesis[:500],
+        executive_summary=shorten(thesis, EXECUTIVE_SUMMARY_CHARS),
         investment_thesis=thesis,
         conviction=resume.conviction,
         dissent_summary=dissent,
@@ -90,7 +99,11 @@ def summarize_interrupt_state(
     elif isinstance(draft, dict):
         draft_dict = draft
 
-    claims = _normalize_claims(state_values.get("claims"))
+    # Same identity as persisted /claims rows, so the review header count matches (D3).
+    claims = unique_by_claim_key(
+        _normalize_claims(state_values.get("claims")),
+        lambda c: claim_key(c.agent, c.text, c.stance),
+    )
     preview = [_claim_preview(c) for c in claims[:15]]
 
     return InterruptStateSummary(
@@ -112,7 +125,7 @@ def _default_thesis_from_state(state: dict[str, Any]) -> str:
     bull = (state.get("bull_thesis") or "").strip()
     bear = (state.get("bear_thesis") or "").strip()
     if bull and bear:
-        return f"Bull case: {bull[:400]}\n\nBear case: {bear[:400]}"
+        return compose_debate_thesis(bull, bear)
     draft = state.get("draft_decision")
     if isinstance(draft, DecisionDraft):
         return draft.reasoning

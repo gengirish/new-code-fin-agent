@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, FileCheck, GitBranch, Shield, Zap } from "lucide-react";
 
 import { Panel } from "@/components/ui/panel";
-import { getHealth } from "@/lib/api";
+import { getApiUrl, getHealth } from "@/lib/api";
 
 const pillars = [
   {
@@ -23,7 +23,7 @@ const pillars = [
 ];
 
 export default async function HomePage() {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+  const apiUrl = getApiUrl();
   let health: { status: string; db: string; redis: string } | null = null;
 
   try {

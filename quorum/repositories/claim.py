@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from quorum.domain.claim_identity import ClaimKey, claim_key, unique_by_claim_key
 from quorum.domain.models import Claim, ClaimEvidence
 
 
@@ -15,10 +16,20 @@ class ClaimRepository:
         return rows
 
     async def list_by_run(self, session: AsyncSession, run_id: UUID) -> list[Claim]:
+        """Unique claims for a run; duplicate rows from before the D3 fix collapse to one."""
         result = await session.execute(
-            select(Claim).where(Claim.analysis_run_id == run_id).order_by(Claim.agent, Claim.text)
+            select(Claim)
+            .where(Claim.analysis_run_id == run_id)
+            .order_by(Claim.agent, Claim.text, Claim.id)
         )
-        return list(result.scalars().all())
+        return unique_by_claim_key(result.scalars().all(), _key_of)
+
+    async def existing_keys(self, session: AsyncSession, run_id: UUID) -> set[ClaimKey]:
+        """Claim keys already stored for a run, so a replayed node update is a no-op."""
+        result = await session.execute(
+            select(Claim.agent, Claim.text, Claim.stance).where(Claim.analysis_run_id == run_id)
+        )
+        return {claim_key(agent, text, stance) for agent, text, stance in result.all()}
 
     async def evidence_ids_by_claim(
         self,
@@ -51,3 +62,7 @@ class ClaimRepository:
             for evidence_id in evidence_ids
         )
         await session.flush()
+
+
+def _key_of(claim: Claim) -> ClaimKey:
+    return claim_key(claim.agent, claim.text, claim.stance)

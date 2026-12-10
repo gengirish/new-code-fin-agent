@@ -68,6 +68,11 @@ class Settings(BaseSettings):
     # scripts/track_record_setup.py; the only org where the PM step may auto-finalize.
     track_record_org_id: str | None = None
     alert_webhook_url: str | None = None
+    # QA D9 (a): an autopilot run nobody reviews is auto-approved after this many hours.
+    # 0 or less turns the hourly sweep off. Each auto-approval is one premium-tier PM call,
+    # so a sweep approves at most AUTOPILOT_AUTO_APPROVE_MAX_PER_SWEEP runs per org.
+    autopilot_auto_approve_hours: float = 24.0
+    autopilot_auto_approve_max_per_sweep: int = 20
 
     # AgentMail — report email (same pattern as social-media-agency / CampaignForge)
     agentmail_api_key: str | None = None

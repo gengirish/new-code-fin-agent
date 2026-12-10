@@ -129,14 +129,14 @@ class AuthService:
         if not org_claims.clerk_org_id:
             raise PermissionDeniedError("Select an active Clerk organization before syncing")
 
-        name = org_name or org_claims.name or f"Organization {org_claims.clerk_org_id[-8:]}"
-        slug = org_slug or org_claims.slug or self._slugify(name, org_claims.clerk_org_id)
-
+        # Clerk is the source of truth for the org's display name (QA D12): pass only a
+        # real name, so an existing org can be renamed but never to the placeholder.
+        real_name = (org_name or org_claims.name or "").strip() or None
         org = await self._get_or_create_clerk_org(
             session,
             org_claims,
-            name=name,
-            slug=slug,
+            name=real_name,
+            slug=org_slug,
         )
 
         role = self._map_clerk_role(org_claims.role) or Role.ADMIN
@@ -245,6 +245,12 @@ class AuthService:
     ) -> Organization:
         org = await self._org_repo.get_by_clerk_org_id(session, org_claims.clerk_org_id)
         if org is not None:
+            # Whichever call provisioned the org first may have stored the placeholder
+            # "Organization <id>"; follow the Clerk name once one is known (QA D12).
+            real_name = (name or org_claims.name or "").strip()
+            if real_name and real_name != org.name:
+                await set_org_context(session, org.id)
+                await self._org_repo.rename(session, org, real_name)
             return org
 
         resolved_name = name or org_claims.name or f"Organization {org_claims.clerk_org_id[-8:]}"

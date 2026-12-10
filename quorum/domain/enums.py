@@ -26,6 +26,7 @@ class AuditAction(StrEnum):
     DATA_EXPORT = "data_export"
     DATA_DELETION_REQUESTED = "data_deletion_requested"
     MEMBER_ROLE_CHANGED = "member_role_changed"
+    OUTCOMES_RECOMPUTED = "outcomes_recomputed"
     DOCUMENT_UPLOADED = "document_uploaded"
     DOCUMENT_DELETED = "document_deleted"
     DATA_CONNECTION_CONNECTED = "data_connection_connected"

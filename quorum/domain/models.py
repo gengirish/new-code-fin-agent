@@ -264,8 +264,14 @@ class AnalysisRun(Base):
     conviction: Mapped[float | None] = mapped_column(Float, nullable=True)
     config: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default="{}")
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Who started the run: "api", "watchlist_autopilot", "track_record". NULL before 019.
+    source: Mapped[str | None] = mapped_column(String(40), nullable=True)
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    # When the graph paused for human review (start of the auto-approval window).
+    review_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -318,6 +324,11 @@ class Claim(Base):
     text: Mapped[str] = mapped_column(Text, nullable=False)
     stance: Mapped[str] = mapped_column(String(20), nullable=False)
     confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    # True when the claim's only ref was attached by the sanitizer's fallback, not cited
+    # by the model. Rows written before migration 012 default to False (unknown).
+    evidence_fallback: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
 
 class ClaimEvidence(Base):
@@ -438,7 +449,8 @@ class Decision(Base):
     p_outperform_flags: Mapped[list] = mapped_column(
         JSONB, nullable=False, server_default="[]", default=list
     )
-    # "track_record_auto" when the PM step ran without human review (track-record org only).
+    # Null when a human approved. "track_record_auto" (track-record org), and for decisions
+    # no human approved, "autopilot_auto_approved" / "stub_auto_approved" (QA D9).
     finalization_source: Mapped[str | None] = mapped_column(String(40), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

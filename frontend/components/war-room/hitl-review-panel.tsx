@@ -33,7 +33,12 @@ export function HitlReviewPanel({ runId }: HitlReviewPanelProps) {
   const interruptQuery = useQuery({
     queryKey: ["analysis-run-interrupt", runId],
     queryFn: () => getAnalysisRunInterrupt(runId),
-    refetchInterval: 5000,
+    // The interrupt is frozen until someone resumes the run, so fetch it once (QA D8).
+    // It used to poll every 5 s, and each call deserialised the full checkpoint.
+    // The run query (which does poll) unmounts this panel once the status moves on.
+    staleTime: Number.POSITIVE_INFINITY,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   const interrupt = interruptQuery.data;

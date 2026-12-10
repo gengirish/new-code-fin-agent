@@ -14,12 +14,11 @@ import {
   Shield,
   Trash2,
 } from "lucide-react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
 import { ThemePreferenceControl } from "@/components/theme-toggle";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { StatCard } from "@/components/ui/stat-card";
@@ -74,14 +73,18 @@ function SettingsContent() {
   const billingQuery = useQuery({
     queryKey: ["billing", "usage"],
     queryFn: getBillingUsage,
-    enabled: isAdmin,
+    // Start alongside /auth/me rather than after it (QA D8). Both are admin-only:
+    // a viewer gets a 403 that is never rendered (those panels need isAdmin).
+    enabled: me ? isAdmin : true,
     retry: false,
   });
 
   const auditLogQuery = useQuery({
     queryKey: ["admin", "audit-log"],
     queryFn: () => getAuditLog({ limit: 25 }),
-    enabled: isAdmin,
+    // Start alongside /auth/me rather than after it (QA D8). Both are admin-only:
+    // a viewer gets a 403 that is never rendered (those panels need isAdmin).
+    enabled: me ? isAdmin : true,
     retry: false,
   });
 
@@ -222,11 +225,9 @@ function SettingsContent() {
                     Usage summary and plan upgrades — admin only.
                   </p>
                 </div>
-                <Link href="/pricing">
-                  <Button variant="ghost" className="text-accent">
-                    View pricing
-                  </Button>
-                </Link>
+                <ButtonLink href="/pricing" variant="ghost" className="text-accent">
+                  View pricing
+                </ButtonLink>
               </div>
 
               {!isAdmin ? (
@@ -247,10 +248,12 @@ function SettingsContent() {
               ) : (
                 <>
                   <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    {/* Usage is metered when a run completes, so this counts completed
+                        runs only; War Room counts every run row (QA D12). */}
                     <StatCard
-                      label="Analysis runs"
+                      label="Completed runs (billed)"
                       value={String(usage?.total_analysis_runs ?? 0)}
-                      hint="All time"
+                      hint="All time · failed and in-review runs are not billed"
                     />
                     <StatCard
                       label="Plan"
@@ -506,9 +509,13 @@ function SettingsContent() {
                   organization.
                 </p>
               </div>
-              <Link href="/settings/data-sources" data-testid="settings-data-sources-link">
-                <Button variant="secondary">Manage data sources</Button>
-              </Link>
+              <ButtonLink
+                href="/settings/data-sources"
+                variant="secondary"
+                data-testid="settings-data-sources-link"
+              >
+                Manage data sources
+              </ButtonLink>
             </div>
           </div>
         </Panel>

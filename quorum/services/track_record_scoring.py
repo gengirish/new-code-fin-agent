@@ -27,10 +27,10 @@ from quorum.domain.calibration import (
     reliability_bins,
     threshold_accuracy,
 )
+from quorum.domain.outcome_scoring import HOLD_ALPHA_THRESHOLD
 from quorum.domain.track_record_models import TrackRecordSnapshot
 from quorum.infra.db import set_org_context
 from quorum.repositories.track_record import ScoringRow, TrackRecordRepository
-from quorum.services.memory_service import HOLD_ALPHA_THRESHOLD
 
 DEFINITIONS = "docs/TRACK_RECORD.md"
 HORIZONS = ("1m", "3m")

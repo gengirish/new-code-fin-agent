@@ -10,18 +10,14 @@ import {
 } from "lucide-react";
 
 import type { RunEvent } from "@/lib/types";
-import { cn, formatEventTime, parseStreamTimestamp } from "@/lib/utils";
+import { sortStepsByOrder, stepTimeLabel } from "@/lib/step-time";
+import { cn } from "@/lib/utils";
 
 import { Panel } from "@/components/ui/panel";
 
 interface AgentStepFeedProps {
   events: RunEvent[];
   className?: string;
-}
-
-function eventTimestamp(step: RunEvent): Date | null {
-  if (step.receivedAt) return new Date(step.receivedAt);
-  return parseStreamTimestamp(step.id);
 }
 
 function stepKey(step: RunEvent, index: number): string {
@@ -43,7 +39,8 @@ function StatusIcon({ status }: { status?: string }) {
 }
 
 export function AgentStepFeed({ events, className }: AgentStepFeedProps) {
-  const steps = events.filter((e) => e.type === "agent_step");
+  // Execution order, each step at its own completed_at (QA D6).
+  const steps = sortStepsByOrder(events.filter((e) => e.type === "agent_step"));
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
   function toggleStep(key: string) {
@@ -66,7 +63,7 @@ export function AgentStepFeed({ events, className }: AgentStepFeedProps) {
         ) : (
           steps.map((step, i) => {
             const key = stepKey(step, i);
-            const ts = eventTimestamp(step);
+            const time = stepTimeLabel(step);
             const isExpanded = expandedKey === key;
             const hasTranscript = Boolean(step.transcript?.trim());
 
@@ -93,10 +90,11 @@ export function AgentStepFeed({ events, className }: AgentStepFeedProps) {
                       </p>
                       <div className="flex shrink-0 items-center gap-2">
                         <time
-                          dateTime={ts?.toISOString()}
+                          data-testid="agent-step-time"
+                          dateTime={step.completed_at ?? undefined}
                           className="font-mono text-[10px] tabular-nums text-muted"
                         >
-                          {formatEventTime(ts)}
+                          {time}
                         </time>
                         <ChevronDown
                           className={cn(

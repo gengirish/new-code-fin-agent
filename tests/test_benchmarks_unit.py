@@ -14,6 +14,8 @@ from quorum.domain.benchmarks import DEFAULT_BENCHMARK, benchmark_for
         ("VOD.L", "^FTSE"),
         ("0700.HK", "^HSI"),
         ("SAP.DE", "^GDAXI"),
+        ("TATASTEEL.NS", "^NSEI"),
+        ("500470.BO", "^BSESN"),
     ],
 )
 def test_benchmark_for_routing(ticker: str, expected: str) -> None:
