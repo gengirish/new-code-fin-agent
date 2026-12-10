@@ -17,22 +17,17 @@ _PROVIDER_KEYS: dict[str, tuple[str, ...]] = {
     "anthropic": ("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY_BACKUP"),
 }
 
-# NVIDIA NIM retires model endpoints on a published EOL date (410 Gone afterwards).
-# Keep this pointing at a currently-served model; NIM is last in every tier route
-# because its catalog churns faster than the other providers'.
-NIM_DEFAULT_MODEL = "openai/gpt-oss-20b"
-
 # USD per 1M tokens (input, output) — used for run cost metering.
 MODEL_COSTS: dict[str, tuple[float, float]] = {
-    # NVIDIA's build endpoint is credit-metered, not billed per token. Recorded as
-    # zero rather than a fabricated rate — report NIM-served runs as "cost not
-    # metered", never as free.
-    "openai/gpt-oss-20b": (0.0, 0.0),
     # Anthropic first-party API rates.
     "claude-haiku-4-5": (1.00, 5.00),
     "claude-sonnet-5": (2.00, 10.00),
     "claude-opus-5": (5.00, 25.00),
     # Retired models, kept so historical runs still price correctly.
+    # NVIDIA's build endpoint is credit-metered, not billed per token: recorded as
+    # zero rather than a fabricated rate. Report NIM-served runs as "cost not
+    # metered", never as free.
+    "openai/gpt-oss-20b": (0.0, 0.0),
     "meta/llama-3.3-70b-instruct": (0.20, 0.20),
     "llama-3.1-8b-instant": (0.05, 0.08),
     "llama-3.3-70b-versatile": (0.59, 0.79),
@@ -73,14 +68,20 @@ TIER_NODE_DEFAULTS: dict[str, LLMTier] = {
 # were removed rather than guessed at — re-add them with a model id confirmed
 # against `GET /v1/models` for that provider, never from memory. Their MODEL_COSTS
 # entries are retained above so historical runs still price correctly.
+#
+# 2026-12-10: NIM `openai/gpt-oss-20b` reached end of life on 2026-11-18 (410 Gone),
+# so every fast-tier call paid a failed round trip before falling back to Haiku. No
+# NIM replacement could be verified: the NIM key lists models but every chat request
+# returns 403. NIM is out of the routes until a model id passes a real chat request.
+# The second route in fast/standard only serves if Haiku itself is retired.
 TIER_ROUTES: dict[LLMTier, list[tuple[str, str]]] = {
     "fast": [
-        ("nim", NIM_DEFAULT_MODEL),
         ("anthropic", "claude-haiku-4-5"),
+        ("anthropic", "claude-sonnet-5"),
     ],
     "standard": [
         ("anthropic", "claude-haiku-4-5"),
-        ("nim", NIM_DEFAULT_MODEL),
+        ("anthropic", "claude-sonnet-5"),
     ],
     "premium": [
         ("anthropic", "claude-sonnet-5"),
@@ -138,12 +139,13 @@ def resolve_tier(tier: LLMTier) -> ResolvedModel:
             "groq": "llama-3.3-70b-versatile",
             "google": "gemini-2.0-flash",
             "gemini": "gemini-2.0-flash",
-            "nim": NIM_DEFAULT_MODEL,
             "openai": "gpt-4o-mini",
             "anthropic": "claude-3-5-haiku-latest",
         }
+        # NIM has no default: its catalog churns, so it needs LLM_DEFAULT_MODEL.
         model = legacy_model or default_models.get(legacy_provider, "gpt-4o-mini")
-        return ResolvedModel(legacy_provider, model, tier)
+        if legacy_provider != "nim" or legacy_model:
+            return ResolvedModel(legacy_provider, model, tier)
 
     return ResolvedModel("stub", "quorum-stub", tier)
 
