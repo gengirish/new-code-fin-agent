@@ -62,6 +62,8 @@ export const DecisionSummarySchema = z.object({
   decided_at: z.string(),
   shipped_to: z.enum(["ic", "client", "internal"]).nullish(),
   shipped_at: z.string().nullish(),
+  // Null when a human approved; "autopilot_auto_approved" etc. otherwise (QA D9).
+  finalization_source: z.string().nullish(),
   created_at: z.string(),
 });
 
@@ -89,6 +91,15 @@ export const CalibrationSchema = z
     correct_outcomes: z.number().int(),
     by_horizon: z.record(z.string(), z.number()),
     rolling_30d_accuracy: finiteOrNull.optional(),
+    // Decisions no human approved: their own cohort, excluded from every rate (QA D9).
+    auto_approved: z
+      .object({
+        hit_rate: finiteOrNull,
+        total_outcomes: z.number().int(),
+        scored_outcomes: z.number().int(),
+        correct_outcomes: z.number().int(),
+      })
+      .nullish(),
   })
   .transform((c) => ({
     hit_rate: c.hit_rate,
@@ -98,6 +109,7 @@ export const CalibrationSchema = z
     correct_outcomes: c.correct_outcomes,
     by_horizon: sortByHorizon(Object.entries(c.by_horizon).map(([horizon, rate]) => ({ horizon, rate }))),
     rolling_30d: c.rolling_30d_accuracy ?? null,
+    auto_approved: c.auto_approved ?? null,
   }));
 
 /**

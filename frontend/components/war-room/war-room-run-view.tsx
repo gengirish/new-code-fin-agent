@@ -8,6 +8,7 @@ import { useMemo, useRef, useState, useEffect } from "react";
 
 import { ConfidenceMeter } from "@/components/confidence-meter";
 import { StubModeBanner } from "@/components/stub-mode-banner";
+import { RunApprovalBanner } from "@/components/war-room/run-approval-banner";
 import { TrustPanel } from "@/components/trust-panel";
 import { AgentStepFeed } from "@/components/war-room/agent-step-feed";
 import { DebateFeed } from "@/components/war-room/debate-feed";
@@ -256,6 +257,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
       </div>
 
       {dataMode && <StubModeBanner mode={dataMode} dataQuality={run?.data_quality} />}
+      <RunApprovalBanner run={run} />
 
       {runQuery.isError && (
         <Panel className="border-destructive/30 bg-destructive/5 text-sm text-destructive">

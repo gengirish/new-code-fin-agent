@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { trackJournalViewed } from "@/lib/analytics";
 
+import { ApprovalBadge } from "@/components/approval-badge";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -92,6 +93,7 @@ function DecisionRow({ decision }: { decision: Decision }) {
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             )}
             <span className="font-mono font-medium text-foreground">{decision.ticker}</span>
+            <ApprovalBadge source={decision.finalization_source} />
             <Link
               href={`/journal/${decision.id}`}
               data-testid="journal-detail-link"
@@ -191,7 +193,11 @@ export default function JournalPage() {
         <StatCard
           label="Hit rate"
           value={formatRate(calibration?.hit_rate)}
-          hint={calibrationHint("Scored outcomes only")}
+          hint={calibrationHint(
+            calibration?.auto_approved && calibration.auto_approved.total_outcomes > 0
+              ? `Scored outcomes only · ${calibration.auto_approved.total_outcomes} from auto-approved decisions kept out`
+              : "Scored outcomes only",
+          )}
           loading={calibrationLoading}
         />
         <StatCard

@@ -102,6 +102,7 @@ function flattenDecision(detail: DecisionDetail): Decision {
     dissent_summary: decision.dissent_summary,
     shipped_to: decision.shipped_to ?? null,
     shipped_at: decision.shipped_at ?? null,
+    finalization_source: decision.finalization_source ?? null,
     outcomes,
     lesson,
     outcome: primary
