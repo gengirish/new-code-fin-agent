@@ -1,5 +1,6 @@
 import logging
 import math
+from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -8,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.config import get_settings
 from quorum.domain.benchmarks import benchmark_for
+from quorum.domain.data_quality import PRIMARY_MARKET_SOURCE as _PRIMARY_MARKET_SOURCE
 from quorum.domain.evidence_time import evidence_published_at
 from quorum.domain.models import Evidence, IngestionRun
 from quorum.infra.db import set_org_context
@@ -21,7 +23,7 @@ from quorum.ingestion.orchestrator import (
 from quorum.ingestion.registry import credentialed_sources
 from quorum.ingestion.sec import SECEdgarSource
 from quorum.ingestion.social import SocialSource
-from quorum.ingestion.yahoo import YahooFinanceSource
+from quorum.ingestion.yahoo import YahooFinanceSource, suggest_listings
 from quorum.repositories.evidence import EvidenceRepository
 from quorum.repositories.ingestion_run import IngestionRunRepository
 from quorum.repositories.market_data import MarketDataRepository
@@ -40,6 +42,8 @@ _OPTIONAL_SOURCES = frozenset({"transcripts"})
 _NOT_CONFIGURED = "vendor_not_configured"
 _OHLCV_LOOKBACK_DAYS = 400
 
+ListingSearch = Callable[[str], Awaitable[list[dict[str, str]]]]
+
 
 class IngestionService:
     def __init__(
@@ -51,6 +55,7 @@ class IngestionService:
         market_repo: MarketDataRepository | None = None,
         evidence_repo: EvidenceRepository | None = None,
         data_connections: DataConnectionService | None = None,
+        listing_search: ListingSearch | None = None,
     ) -> None:
         self._orchestrator = orchestrator or _default_orchestrator()
         self._run_repo = run_repo or IngestionRunRepository()
@@ -58,6 +63,7 @@ class IngestionService:
         self._market_repo = market_repo or MarketDataRepository()
         self._evidence_repo = evidence_repo or EvidenceRepository()
         self._connections = data_connections or DataConnectionService()
+        self._listing_search = listing_search or suggest_listings
 
     async def ingest_ticker(
         self,
@@ -101,6 +107,7 @@ class IngestionService:
             # The vendor fan-out is the slowest phase (retries + backoff).
             await session.commit()
             result = await self._orchestrator.fetch_ticker(symbol, sources, **fetch_kwargs)
+            suggestions = await self._listing_suggestions(symbol, result)
             stats = await self._persist_result(
                 session,
                 org_id=org_id,
@@ -109,6 +116,7 @@ class IngestionService:
                 ticker_symbol=symbol,
                 result=result,
             )
+            _attach_suggestions(stats, suggestions)
             await self._record_licensed_outcomes(session, org_id, result)
             stats.setdefault("inserted", {})
             stats["inserted"]["price_series"] = stats["inserted"].get(
@@ -189,6 +197,7 @@ class IngestionService:
             # No transaction may stay open across the vendor fan-out; see ingest_ticker.
             await session.commit()
             result = await self._orchestrator.fetch_ticker(symbol, sources, **fetch_kwargs)
+            suggestions = await self._listing_suggestions(symbol, result)
             stats = await self._persist_result(
                 session,
                 org_id=org_id,
@@ -197,6 +206,7 @@ class IngestionService:
                 ticker_symbol=symbol,
                 result=result,
             )
+            _attach_suggestions(stats, suggestions)
             await self._record_licensed_outcomes(session, org_id, result)
             status = self._resolve_status(result, stats)
             await self._run_repo.update_status(session, run_id, status=status, stats=stats)
@@ -211,6 +221,23 @@ class IngestionService:
             )
             await session.commit()
             raise
+
+    async def _listing_suggestions(
+        self, symbol: str, result: IngestionOrchestratorResult
+    ) -> list[dict[str, str]]:
+        """Other listings of ``symbol`` when the market source has no data for it.
+
+        ``TATASTEEL`` -> ``TATASTEEL.NS`` / ``TATASTEEL.BO``. Only probed when the
+        primary market source answered "no data"; best effort, never raises.
+        """
+        outcome = result.by_source.get(_PRIMARY_MARKET_SOURCE)
+        if outcome is None or not outcome.no_data or ingestion_stub_enabled():
+            return []
+        try:
+            return await self._listing_search(symbol)
+        except Exception as exc:  # a hint must never fail the ingest
+            logger.info("Listing suggestions unavailable for %s: %s", symbol, exc)
+            return []
 
     async def _persist_price_history(
         self,
@@ -299,6 +326,7 @@ class IngestionService:
                 "from_cache": outcome.from_cache,
                 "attempts": outcome.attempts,
                 "vendor_cost_usd": round(getattr(outcome, "vendor_cost_usd", 0.0) or 0.0, 6),
+                "no_data": bool(getattr(outcome, "no_data", False)),
             }
             if source_type in _OPTIONAL_SOURCES and outcome.error == _NOT_CONFIGURED:
                 source_stats[source_type]["not_configured"] = True
@@ -602,3 +630,12 @@ def _fetch_kwargs(as_of: date | datetime | None, company_name: str | None) -> di
     if company_name:
         extra["company_name"] = company_name
     return extra
+
+
+def _attach_suggestions(stats: dict, suggestions: list[dict[str, str]]) -> None:
+    """Record "did you mean" listings on the market source's stats entry."""
+    if not suggestions:
+        return
+    entry = stats.get("sources", {}).get(_PRIMARY_MARKET_SOURCE)
+    if entry is not None:
+        entry["suggestions"] = suggestions

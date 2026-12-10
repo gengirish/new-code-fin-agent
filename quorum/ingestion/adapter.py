@@ -10,10 +10,13 @@ from quorum.config import Settings, get_settings
 from quorum.infra.redis_client import get_redis
 from quorum.ingestion.base import (
     NoMarketDataError,
+    Source,
+    SourceResult,
     VendorNotConfiguredError,
     VendorRateLimitError,
     ingestion_stub_enabled,
     normalize_ticker,
+    utc_now,
 )
 from quorum.ingestion.cache import RedisCache
 from quorum.ingestion.indicators import (
@@ -44,6 +47,19 @@ logger = logging.getLogger(__name__)
 _DEFAULT_CACHE_TTL = 3600
 _ADAPTER_PREFIX = "adapter"
 _CACHE_UNSET = object()
+
+
+async def _fetch_or_empty(source: Source, symbol: str) -> SourceResult:
+    """``source.fetch`` that turns a live-mode decline into an empty result.
+
+    Live sources raise rather than fabricate; the analyst payloads below treat
+    "no rows" as "no evidence", so an empty result is the honest translation.
+    """
+    try:
+        return await source.fetch(symbol)
+    except Exception as exc:
+        logger.warning("%s returned no data for %s: %s", source.source_type, symbol, exc)
+        return SourceResult(items=[], fetched_at=utc_now(), source_type=source.source_type)
 
 
 def _cache_date(value: str | None = None) -> str:
@@ -108,8 +124,8 @@ class MarketDataAdapter:
 
         async def _build(symbol: str, _date: str) -> dict[str, Any]:
             yahoo, sec = await asyncio.gather(
-                self._yahoo.fetch(symbol),
-                self._sec.fetch(symbol),
+                _fetch_or_empty(self._yahoo, symbol),
+                _fetch_or_empty(self._sec, symbol),
             )
             result = fundamentals_from_sources(symbol, yahoo, sec, as_of=_date)
             result["date"] = _date
@@ -166,7 +182,7 @@ class MarketDataAdapter:
         cache_date = _cache_date(date)
 
         async def _build(symbol: str, _date: str) -> dict[str, Any]:
-            news = await self._news.fetch(symbol)
+            news = await _fetch_or_empty(self._news, symbol)
             articles = articles_from_news(news, as_of=lookback_as_of(_date))
             return {
                 "ticker": symbol,
@@ -184,8 +200,8 @@ class MarketDataAdapter:
 
         async def _build(symbol: str, _date: str) -> dict[str, Any]:
             news, social = await asyncio.gather(
-                self._news.fetch(symbol),
-                self._social.fetch(symbol),
+                _fetch_or_empty(self._news, symbol),
+                _fetch_or_empty(self._social, symbol),
             )
             as_of = lookback_as_of(_date)
             articles = articles_from_news(news, as_of=as_of)

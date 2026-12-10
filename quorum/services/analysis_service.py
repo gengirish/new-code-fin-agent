@@ -23,9 +23,15 @@ from quorum.domain.approval import (
     hours_waited,
     stub_approval,
 )
-from quorum.domain.data_quality import derive_run_mode, summarize_evidence_quality
+from quorum.domain.data_quality import (
+    derive_run_mode,
+    market_data_missing,
+    no_market_data_message,
+    summarize_evidence_quality,
+    summarize_source_declines,
+)
 from quorum.domain.enums import AuditAction, AuditResourceType
-from quorum.domain.errors import ConflictError
+from quorum.domain.errors import ConflictError, InvalidInputError
 from quorum.domain.models import AnalysisRun, Claim
 from quorum.domain.timestamps import iso_utc
 from quorum.domain.track_record import FINALIZATION_SOURCE
@@ -153,7 +159,16 @@ class AnalysisService:
         session: AsyncSession,
         org_id: UUID,
         run_id: UUID,
+        *,
+        ingestion_stats: dict[str, Any] | None = None,
     ) -> AnalysisRun:
+        """Run the graph for ``run_id``.
+
+        ``ingestion_stats`` is the stats of the ingestion that just ran for this run
+        (``IngestionRun.stats``). With it, sources that declined are recorded in the
+        run's data quality, and a symbol the market source has no data for fails the
+        run with a "did you mean" message instead of debating an empty evidence set.
+        """
         await set_org_context(session, org_id)
         run = await self._run_repo.get_by_id(session, run_id)
         if run is None or run.org_id != org_id:
@@ -169,11 +184,15 @@ class AnalysisService:
         step_order = 0
 
         try:
+            if market_data_missing(ingestion_stats):
+                raise InvalidInputError(no_market_data_message(run.ticker_symbol, ingestion_stats))
             # A past-dated run sees only evidence published by its trade date.
             evidence_rows = await self._evidence_repo.list_for_ticker(
                 session, org_id, run.ticker_symbol, as_of=run_evidence_as_of(run)
             )
-            mode = await self._record_data_quality(session, run, evidence_rows, redis_client)
+            mode = await self._record_data_quality(
+                session, run, evidence_rows, redis_client, ingestion_stats=ingestion_stats
+            )
             with trace_analysis_run(
                 run_id, org_id=org_id, ticker=run.ticker_symbol, mode=mode
             ) as callbacks:
@@ -283,6 +302,8 @@ class AnalysisService:
         run: AnalysisRun,
         evidence_rows: list[Any],
         redis_client: redis.Redis | None,
+        *,
+        ingestion_stats: dict[str, Any] | None = None,
     ) -> str:
         """Record where stub evidence entered the run and set its mode before the graph runs."""
         llm_stub = stub_mode_enabled()
@@ -291,6 +312,7 @@ class AnalysisService:
             for row in evidence_rows
         )
         data_quality["llm"] = "stub" if llm_stub else "live"
+        data_quality["declined_sources"] = summarize_source_declines(ingestion_stats)
         mode = derive_run_mode(
             llm_stub=llm_stub,
             ingestion_stub=ingestion_stub_enabled(),
@@ -304,6 +326,13 @@ class AnalysisService:
                 for name, entry in data_quality["sources"].items()
                 if entry["stub"]
             }
+            degraded.update(
+                {
+                    name: [entry["reason"]]
+                    for name, entry in data_quality["declined_sources"].items()
+                    if entry["reason"] == "unavailable"
+                }
+            )
             logger.warning(
                 "run_degraded run_id=%s ticker=%s stub_evidence=%d sources=%s",
                 run.id,

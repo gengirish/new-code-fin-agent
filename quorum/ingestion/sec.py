@@ -92,7 +92,8 @@ class SECEdgarSource(Source):
                 since=since,
             )
             if not items:
-                return self._stub_result(symbol, reason="no_filings_in_window")
+                # Live mode declines; it never substitutes stub filing text.
+                raise NoMarketDataError(ticker, symbol, "no SEC filings in the window")
             return SourceResult(
                 items=items,
                 fetched_at=utc_now(),
@@ -100,8 +101,9 @@ class SECEdgarSource(Source):
                 stub=False,
             )
         except (httpx.HTTPError, httpx.TimeoutException) as exc:
-            logger.warning("SEC fetch failed for %s, using stub: %s", symbol, exc)
-            return self._stub_result(symbol, reason="network_unavailable")
+            # Propagate: the orchestrator retries transport faults, then records them.
+            logger.warning("SEC fetch failed for %s: %s", symbol, exc)
+            raise
         finally:
             if self._owns_client and self._client is None:
                 await client.aclose()

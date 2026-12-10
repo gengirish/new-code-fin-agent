@@ -11,7 +11,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.domain.approval import approval_label
-from quorum.domain.data_quality import stubbed_sources
+from quorum.domain.data_quality import stubbed_sources, unavailable_sources
 from quorum.domain.enums import AuditAction, AuditResourceType
 from quorum.domain.models import AnalysisRun, Claim, Evidence, Report
 from quorum.infra.db import set_org_context
@@ -383,11 +383,22 @@ def _data_quality_banner(run: AnalysisRun) -> str:
             "placeholder output, not live analysis. Do not share with clients or IC.</div>"
         )
     if run.mode == "degraded":
-        sources = ", ".join(stubbed_sources(run.data_quality)) or "one or more sources"
+        stubbed = stubbed_sources(run.data_quality)
+        unreachable = unavailable_sources(run.data_quality)
+        parts = []
+        if unreachable:
+            parts.append(
+                "These sources were unreachable, so the analysis ran without them: "
+                f"{html.escape(', '.join(unreachable))}."
+            )
+        if stubbed or not unreachable:
+            sources = ", ".join(stubbed) or "one or more sources"
+            parts.append(
+                f"Synthetic evidence was substituted for: {html.escape(sources)}. "
+                "Claims citing it are not backed by real data."
+            )
         return (
-            '<div class="quality-banner"><strong>DEGRADED DATA</strong> — Synthetic '
-            f"evidence was substituted for: {html.escape(sources)}. "
-            "Claims citing it are not backed by real data.</div>"
+            f'<div class="quality-banner"><strong>DEGRADED DATA</strong> — {" ".join(parts)}</div>'
         )
     return ""
 

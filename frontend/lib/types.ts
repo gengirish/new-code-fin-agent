@@ -45,6 +45,14 @@ export interface RunDataQuality {
     string,
     { items: number; stub_items: number; stub: boolean; reasons: string[] }
   >;
+  /**
+   * Sources that returned nothing. "no_data": the vendor has nothing for the symbol
+   * (an honest gap). "unavailable": unreachable, so the run is degraded.
+   */
+  declined_sources?: Record<
+    string,
+    { reason: "no_data" | "unavailable"; detail: string }
+  >;
 }
 
 export interface Contradiction {

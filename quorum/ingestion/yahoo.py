@@ -18,7 +18,6 @@ from quorum.ingestion.base import (
     ingestion_stub_enabled,
     normalize_ticker,
     raise_for_throttle,
-    stub_reason_for,
     utc_now,
 )
 
@@ -26,10 +25,22 @@ logger = logging.getLogger(__name__)
 
 _YAHOO_QUOTE_URL = "https://query1.finance.yahoo.com/v7/finance/quote"
 _YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart"
+_YAHOO_SEARCH_URL = "https://query2.finance.yahoo.com/v1/finance/search"
 _USER_AGENT = "Mozilla/5.0 (compatible; Quorum/0.1; research ingestion)"
 _TIMEOUT_SECONDS = 15.0
 # Daily bars older than this are treated as no data rather than as a live quote.
 _MAX_BAR_AGE_DAYS = 10
+
+
+def _raise_for_unknown_symbol(response: Any, requested: str, symbol: str) -> None:
+    """Yahoo's chart API answers 404 "No data found" for a symbol it does not list.
+
+    That is the vendor saying "nothing here" (bare ``TATASTEEL``), not a transport
+    fault, so it must be ``NoMarketDataError`` -- otherwise the orchestrator retries
+    it and records the market source as unreachable instead of the symbol as wrong.
+    """
+    if getattr(response, "status_code", None) == 404:
+        raise NoMarketDataError(requested, symbol, "Yahoo has no listing for this symbol (404)")
 
 
 class YahooFinanceSource(Source):
@@ -77,11 +88,12 @@ class YahooFinanceSource(Source):
                 source_type=self.source_type,
                 stub=False,
             )
-        # Every typed vendor error below descends from SourceError, so this
-        # clause is unchanged in reach; only the recorded reason gets sharper.
+        # Live mode never fabricates a quote: the typed error propagates so the
+        # orchestrator records "no data" (no retry) or retries a transport fault.
+        # Synthetic quotes exist only when QUORUM_INGESTION_STUB is set on purpose.
         except (httpx.HTTPError, httpx.TimeoutException, SourceError) as exc:
-            logger.warning("Yahoo fetch failed for %s, using stub: %s", symbol, exc)
-            return self._stub_result(symbol, reason=stub_reason_for(exc))
+            logger.warning("Yahoo fetch failed for %s: %s", symbol, exc)
+            raise
         finally:
             if self._owns_client and self._client is None:
                 await client.aclose()
@@ -119,6 +131,7 @@ class YahooFinanceSource(Source):
             params={"interval": "1d", "range": "1d"},
         )
         raise_for_throttle(response, vendor="Yahoo chart", symbol=ticker)
+        _raise_for_unknown_symbol(response, requested or ticker, ticker)
         response.raise_for_status()
         results = response.json().get("chart", {}).get("result") or []
         if not results:
@@ -152,14 +165,17 @@ class YahooFinanceSource(Source):
         fifty_two_week_high = quote.get("fiftyTwoWeekHigh")
         fifty_two_week_low = quote.get("fiftyTwoWeekLow")
         volume = quote.get("regularMarketVolume")
-        currency = quote.get("currency") or "USD"
+        # Unknown currency stays unknown: defaulting to USD is how NSE quotes got
+        # written up in dollars.
+        currency = quote.get("currency") or None
         exchange = quote.get("fullExchangeName") or quote.get("exchange")
+        unit = f" {currency}" if currency else " (currency not reported)"
 
-        summary_parts = [f"{ticker} last price {price} {currency}"]
+        summary_parts = [f"{ticker} last price {price}{unit}"]
         if pe is not None:
             summary_parts.append(f"trailing P/E {pe:.2f}" if isinstance(pe, float) else f"P/E {pe}")
         if market_cap is not None:
-            summary_parts.append(f"market cap {market_cap:,}")
+            summary_parts.append(f"market cap {market_cap:,}{unit}")
         content = "; ".join(summary_parts) + "."
 
         metadata: dict[str, Any] = {
@@ -187,7 +203,7 @@ class YahooFinanceSource(Source):
         return [
             SourceItem(
                 source_ref=f"yahoo:quote:{ticker}",
-                span=f"Yahoo Finance quote · {exchange or 'market'} · {currency}",
+                span=f"Yahoo Finance quote · {exchange or 'market'} · {currency or 'currency n/a'}",
                 content=content,
                 metadata=metadata,
             )
@@ -206,6 +222,7 @@ class YahooFinanceSource(Source):
             params={"interval": "1d", "range": range_},
         )
         raise_for_throttle(response, vendor="Yahoo chart", symbol=ticker)
+        _raise_for_unknown_symbol(response, requested or ticker, ticker)
         response.raise_for_status()
         results = response.json().get("chart", {}).get("result") or []
         if not results:
@@ -343,3 +360,55 @@ class YahooFinanceSource(Source):
             source_type=self.source_type,
             stub=True,
         )
+
+
+async def suggest_listings(
+    symbol: str,
+    *,
+    client: httpx.AsyncClient | None = None,
+    limit: int = 4,
+) -> list[dict[str, str]]:
+    """Equity listings Yahoo's search knows for ``symbol``, for a "did you mean" hint.
+
+    ``TATASTEEL`` has no bare Yahoo quote; search returns ``TATASTEEL.NS`` (NSE)
+    and ``TATASTEEL.BO`` (BSE). One request, best effort: any failure returns
+    ``[]`` so the caller falls back to a generic message. Never guesses a suffix
+    itself -- ``INFY`` is both an NSE stock and a US ADR.
+    """
+    owns = client is None
+    http = client or httpx.AsyncClient(
+        timeout=_TIMEOUT_SECONDS, headers={"User-Agent": _USER_AGENT}
+    )
+    try:
+        response = await http.get(
+            _YAHOO_SEARCH_URL,
+            params={"q": symbol, "quotesCount": 8, "newsCount": 0},
+        )
+        response.raise_for_status()
+        quotes = response.json().get("quotes") or []
+    except (httpx.HTTPError, httpx.TimeoutException, ValueError) as exc:
+        logger.info("Yahoo listing search failed for %s: %s", symbol, exc)
+        return []
+    finally:
+        if owns:
+            await http.aclose()
+
+    wanted = symbol.upper()
+    suggestions: list[dict[str, str]] = []
+    for quote in quotes:
+        candidate = str(quote.get("symbol") or "").upper()
+        if quote.get("quoteType") != "EQUITY" or candidate == wanted:
+            continue
+        # Only listings of the same symbol on another exchange, not fuzzy matches.
+        if candidate.split(".")[0] != wanted.split(".")[0]:
+            continue
+        suggestions.append(
+            {
+                "symbol": candidate,
+                "exchange": str(quote.get("exchDisp") or quote.get("exchange") or ""),
+                "name": str(quote.get("shortname") or quote.get("longname") or ""),
+            }
+        )
+        if len(suggestions) >= limit:
+            break
+    return suggestions

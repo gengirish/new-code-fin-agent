@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
+from quorum.ingestion.base import NoMarketDataError
 from quorum.ingestion.news import NewsSource
 from quorum.ingestion.news_providers import (
     fetch_newsapi_articles,
@@ -330,7 +331,7 @@ async def test_news_source_stub_env(ingestion_stub_env: None) -> None:
 
 
 @pytest.mark.asyncio
-async def test_news_source_all_providers_fail_returns_stub(
+async def test_news_source_all_providers_fail_declines_without_stub_headlines(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.delenv("QUORUM_INGESTION_STUB", raising=False)
@@ -340,6 +341,6 @@ async def test_news_source_all_providers_fail_returns_stub(
     client = AsyncMock(spec=httpx.AsyncClient)
     client.get = AsyncMock(side_effect=httpx.ConnectError("network down"))
 
-    result = await NewsSource(client=client).fetch("AAPL")
-    assert result.stub is True
-    assert result.items[0].metadata.get("stub_reason") == "no_headlines"
+    # D10: live mode never invents generic headlines.
+    with pytest.raises(NoMarketDataError):
+        await NewsSource(client=client).fetch("AAPL")
