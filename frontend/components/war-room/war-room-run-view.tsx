@@ -8,6 +8,7 @@ import { useMemo, useRef, useState, useEffect } from "react";
 
 import { ConfidenceMeter } from "@/components/confidence-meter";
 import { StubModeBanner } from "@/components/stub-mode-banner";
+import { RunApprovalBanner } from "@/components/war-room/run-approval-banner";
 import { TrustPanel } from "@/components/trust-panel";
 import { AgentStepFeed } from "@/components/war-room/agent-step-feed";
 import { DebateFeed } from "@/components/war-room/debate-feed";
@@ -106,17 +107,21 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
     queryKey: ["analysis-run-claims", runId],
     queryFn: () => getAnalysisRunClaims(runId),
     refetchInterval: runQuery.data?.status === "completed" ? false : 5000,
-    enabled: !!runQuery.data,
+    // Fetch in parallel with the run instead of waiting for it (QA D8); a finished
+    // run's claims never change.
+    staleTime: runQuery.data?.status === "completed" ? Number.POSITIVE_INFINITY : 0,
   });
 
   const timelineQuery = useQuery({
     queryKey: ["analysis-run-timeline", runId],
     queryFn: () => getAnalysisRunTimeline(runId),
-    enabled:
-      !!runQuery.data &&
-      (runQuery.data.status === "completed" ||
-        runQuery.data.status === "failed" ||
-        runQuery.data.status === "awaiting_review"),
+    // Start alongside the run fetch (QA D8). Skip only once the run is known to be
+    // live, where the SSE stream is the source; a finished timeline never changes.
+    enabled: !runQuery.data || !["pending", "running"].includes(runQuery.data.status),
+    staleTime:
+      runQuery.data?.status === "completed" || runQuery.data?.status === "failed"
+        ? Number.POSITIVE_INFINITY
+        : 0,
   });
 
   const journalQuery = useQuery({
@@ -252,6 +257,7 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
       </div>
 
       {dataMode && <StubModeBanner mode={dataMode} dataQuality={run?.data_quality} />}
+      <RunApprovalBanner run={run} />
 
       {runQuery.isError && (
         <Panel className="border-destructive/30 bg-destructive/5 text-sm text-destructive">
@@ -440,7 +446,8 @@ export function WarRoomRunView({ runId }: WarRoomRunViewProps) {
           selectedId={drawerClaim?.id ?? null}
           onClaimSelect={handleClaimSelect}
           credibilityScores={run?.credibility_scores}
-          confidenceBand={confidenceBand}
+          // No evidence-quality band until the decision exists (QA D14).
+          confidenceBand={conviction != null ? confidenceBand : null}
           contradictions={run?.contradictions}
         />
       </div>

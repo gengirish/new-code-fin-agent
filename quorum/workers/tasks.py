@@ -10,6 +10,7 @@ from arq.connections import RedisSettings
 from quorum.agents.llm_gateway import stub_mode_enabled
 from quorum.agents.stream import publish_run_event
 from quorum.config import get_settings
+from quorum.domain.approval import AUTOPILOT_SOURCE
 from quorum.infra.db import get_session_factory, set_org_context
 from quorum.infra.email_client import get_email_client
 from quorum.infra.redis_client import get_redis
@@ -20,7 +21,6 @@ from quorum.ingestion.registry import credentialed_sources
 from quorum.ingestion.sec import SECEdgarSource
 from quorum.ingestion.social import SocialSource
 from quorum.ingestion.yahoo import YahooFinanceSource
-from quorum.services.alert_service import AlertService
 from quorum.services.analysis_helpers import run_lookback_as_of
 from quorum.services.analysis_service import AnalysisService
 from quorum.services.auth_service import is_placeholder_email
@@ -116,7 +116,6 @@ async def watchlist_item_reanalyze_task(
 
     ingestion_service = IngestionService(orchestrator=_build_orchestrator())
     analysis_service = AnalysisService(settings=settings)
-    alert_service = AlertService()
 
     async with factory() as session:
         await set_org_context(session, org_uuid)
@@ -132,27 +131,16 @@ async def watchlist_item_reanalyze_task(
             org_uuid,
             symbol,
             run_id=analysis_run_id,
-            source="watchlist_autopilot",
+            source=AUTOPILOT_SOURCE,
+            # Read back by AlertService.check_after_finalize when the run is finalised,
+            # whether a person approves it or the auto-approval sweep does (QA D9).
+            config={"watchlist_item_id": str(item_uuid)},
         )
         await session.commit()
 
+    # Pauses at awaiting_review (live) or auto-resumes (stub). The thesis-change alert is
+    # raised from the finalise step, not here: right after the pause nothing is complete.
     await run_analysis_task(ctx, str(analysis_run_id), org_id, symbol)
-
-    async with factory() as session:
-        await set_org_context(session, org_uuid)
-        alert = await alert_service.check_thesis_changed(
-            session,
-            org_uuid,
-            watchlist_item_id=item_uuid,
-            new_run_id=analysis_run_id,
-        )
-        await session.commit()
-        if alert is not None:
-            logger.info(
-                "thesis_changed alert created",
-                extra={"org_id": org_id, "item_id": item_id, "alert_id": str(alert.id)},
-            )
-            await alert_service.notify_thesis_changed(alert)
 
     return {
         "status": "ok",

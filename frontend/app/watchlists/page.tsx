@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   addWatchlistTicker,
   createWatchlist,
@@ -16,6 +17,7 @@ import {
   removeWatchlistTicker,
 } from "@/lib/api";
 import type { Watchlist, WatchlistItem } from "@/lib/types";
+import { countLabel } from "@/lib/loading";
 import { cn } from "@/lib/utils";
 
 function WatchlistDetail({
@@ -54,14 +56,21 @@ function WatchlistDetail({
   });
 
   const items = itemsQuery.data ?? [];
+  const tickerCount = countLabel(itemsQuery, items.length, "ticker", "tickers");
 
   return (
     <Panel padding={false} className="overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/60 px-5 py-4">
         <div>
           <h2 className="font-display text-lg font-medium">{watchlist.name}</h2>
-          <p className="text-sm text-muted-foreground">
-            {items.length} ticker{items.length === 1 ? "" : "s"} · autopilot re-runs
+          <p className="text-sm text-muted-foreground" data-testid="watchlist-ticker-count">
+            {tickerCount ? (
+              `${tickerCount} · autopilot re-runs`
+            ) : itemsQuery.isError ? (
+              <span className="text-destructive">Could not load tickers</span>
+            ) : (
+              <Skeleton className="h-4 w-36 align-middle" />
+            )}
           </p>
         </div>
         <Button
@@ -113,7 +122,22 @@ function WatchlistDetail({
 
       <ul className="divide-y divide-border/40">
         {itemsQuery.isLoading ? (
-          <li className="px-5 py-10 text-center text-sm text-muted-foreground">Loading tickers…</li>
+          [0, 1, 2].map((i) => (
+            <li key={i} className="px-5 py-3">
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="mt-2 block h-3 w-28" />
+            </li>
+          ))
+        ) : itemsQuery.isError ? (
+          <li
+            data-testid="watchlist-items-error"
+            className="px-5 py-10 text-center text-sm text-destructive"
+          >
+            Could not load tickers.{" "}
+            <button type="button" className="underline" onClick={() => void itemsQuery.refetch()}>
+              Retry
+            </button>
+          </li>
         ) : items.length === 0 ? (
           <li className="px-5 py-10 text-center text-sm text-muted-foreground">
             No tickers yet — add symbols to monitor.
@@ -224,7 +248,25 @@ export default function WatchlistsPage() {
 
           <ul className="divide-y divide-border/40">
             {watchlistsQuery.isLoading ? (
-              <li className="px-4 py-8 text-center text-sm text-muted-foreground">Loading…</li>
+              [0, 1].map((i) => (
+                <li key={i} className="px-4 py-3">
+                  <Skeleton className="h-4 w-32" />
+                </li>
+              ))
+            ) : watchlistsQuery.isError ? (
+              <li
+                data-testid="watchlists-error"
+                className="px-4 py-8 text-center text-sm text-destructive"
+              >
+                Could not load watchlists.{" "}
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => void watchlistsQuery.refetch()}
+                >
+                  Retry
+                </button>
+              </li>
             ) : watchlists.length === 0 ? (
               <li className="px-4 py-8 text-center text-sm text-muted-foreground">
                 No watchlists — create one to start tracking.
@@ -249,7 +291,12 @@ export default function WatchlistsPage() {
           </ul>
         </Panel>
 
-        {selected ? (
+        {watchlistsQuery.isLoading ? (
+          <Panel className="min-h-[280px]" data-testid="watchlist-detail-loading">
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="mt-3 block h-4 w-36" />
+          </Panel>
+        ) : selected ? (
           <WatchlistDetail
             key={selected.id}
             watchlist={selected}

@@ -1,3 +1,16 @@
+import type { RunApproval } from "./approval";
+// Journal API shapes are defined (and validated) by the Zod schemas.
+import type {
+  Calibration,
+  DecisionDetail,
+  DecisionLesson,
+  DecisionListResponse,
+  DecisionOutcome,
+  DecisionSummary,
+  OutcomeResult,
+  UnscoredReason,
+} from "./schemas";
+
 export interface AnalysisRun {
   id: string;
   ticker_symbol: string;
@@ -14,6 +27,13 @@ export interface AnalysisRun {
   contradictions?: Contradiction[];
   credibility_scores?: Record<string, number>;
   data_quality?: RunDataQuality;
+  /** "api" | "watchlist_autopilot" | "track_record"; null for older runs. */
+  source?: string | null;
+  review_requested_at?: string | null;
+  /** Autopilot runs awaiting review: when they will be auto-approved (QA D9). */
+  auto_approve_at?: string | null;
+  /** Set when no human approved the decision. */
+  approval?: RunApproval | null;
 }
 
 /** Where stub evidence entered a run (backend: quorum.domain.data_quality). */
@@ -44,7 +64,10 @@ export interface Contradiction {
 
 export interface AnalysisRunListResponse {
   items: AnalysisRun[];
+  /** Rows the page is drawn from (failed excluded when include_failed=false). */
   total: number;
+  /** Every run row in the org by status (absent on older APIs). */
+  status_counts?: Record<string, number>;
   limit: number;
   offset: number;
 }
@@ -56,6 +79,8 @@ export interface Claim {
   stance: string;
   confidence: number;
   evidence_ids: string[];
+  /** The ref is a sanitizer placeholder, not a citation (absent on older APIs). */
+  evidence_fallback?: boolean;
 }
 
 export interface EvidenceItem {
@@ -75,6 +100,8 @@ export interface RunEvent {
   agent?: string;
   step_order?: number;
   status?: string;
+  /** When the step finished, ISO 8601 UTC (QA D6). */
+  completed_at?: string | null;
   conviction?: number;
   confidence_band?: string;
   error?: string;
@@ -123,49 +150,17 @@ export const RUN_STATUS_PILL_STYLES: Record<string, string> = {
   awaiting_review: "bg-amber-500/15 text-amber-400 ring-amber-500/30",
 };
 
-export interface DecisionOutcome {
-  id: string;
-  horizon: string;
-  realized_return: number;
-  benchmark_return: number;
-  was_correct: boolean;
-  returns_source?: "price_series" | "stub" | null;
-  measured_at: string;
-}
 
-export interface DecisionLesson {
-  id: string;
-  text: string;
-  embedding_source?: "google" | "stub" | null;
-  created_at: string;
-}
-
-export interface DecisionSummary {
-  id: string;
-  analysis_run_id: string;
-  ticker: string;
-  action: string;
-  conviction: number;
-  thesis_summary: string;
-  dissent_summary: string;
-  decided_at: string;
-  shipped_to?: "ic" | "client" | "internal" | null;
-  shipped_at?: string | null;
-  created_at: string;
-}
-
-export interface DecisionDetail {
-  decision: DecisionSummary;
-  outcomes: DecisionOutcome[];
-  lesson: DecisionLesson | null;
-}
-
-export interface DecisionListResponse {
-  items: DecisionDetail[];
-  total: number;
-  limit: number;
-  offset: number;
-}
+export type {
+  Calibration,
+  DecisionDetail,
+  DecisionLesson,
+  DecisionListResponse,
+  DecisionOutcome,
+  DecisionSummary,
+  OutcomeResult,
+  UnscoredReason,
+};
 
 /** Flattened row for journal table display */
 export interface Decision {
@@ -179,22 +174,17 @@ export interface Decision {
   dissent_summary: string;
   shipped_to?: "ic" | "client" | "internal" | null;
   shipped_at?: string | null;
+  /** Null when a human approved; see lib/approval.ts (QA D9). */
+  finalization_source?: string | null;
   outcomes: DecisionOutcome[];
   lesson: DecisionLesson | null;
+  /** The shortest-horizon outcome (outcomes are sorted 1w, 1m, 3m). */
   outcome?: {
-    was_correct: boolean;
-    realized_return?: number;
-    horizon?: string;
+    result: OutcomeResult;
+    unscored_reason?: UnscoredReason | null;
+    realized_return: number | null;
+    horizon: string;
   };
-}
-
-export interface Calibration {
-  hit_rate: number;
-  total_outcomes?: number;
-  correct_outcomes?: number;
-  by_horizon: Record<string, number>;
-  rolling_30d: number;
-  rolling_30d_accuracy?: number;
 }
 
 export interface Watchlist {

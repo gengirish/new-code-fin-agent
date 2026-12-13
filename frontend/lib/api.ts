@@ -1,4 +1,11 @@
 import { getAuthHeaders } from "./auth";
+import { uniqueClaims } from "./claims";
+import {
+  CalibrationSchema,
+  DecisionDetailSchema,
+  DecisionListResponseSchema,
+  RunTimelineSchema,
+} from "./schemas";
 import type {
   Alert,
   AlertsListResult,
@@ -16,7 +23,6 @@ import type {
   ResumeRunRequest,
   Decision,
   DecisionDetail,
-  DecisionListResponse,
   ResearchDocument,
   EvidenceItem,
   GenerateReportOptions,
@@ -26,6 +32,7 @@ import type {
   Watchlist,
   WatchlistItem,
 } from "./types";
+import { envUrl } from "./env";
 
 export class ApiRequestError extends Error {
   constructor(
@@ -38,7 +45,7 @@ export class ApiRequestError extends Error {
 }
 
 export function getApiUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+  return envUrl(process.env.NEXT_PUBLIC_API_URL, "http://localhost:8000");
 }
 
 async function parseError(res: Response): Promise<string> {
@@ -95,11 +102,13 @@ function flattenDecision(detail: DecisionDetail): Decision {
     dissent_summary: decision.dissent_summary,
     shipped_to: decision.shipped_to ?? null,
     shipped_at: decision.shipped_at ?? null,
+    finalization_source: decision.finalization_source ?? null,
     outcomes,
     lesson,
     outcome: primary
       ? {
-          was_correct: primary.was_correct,
+          result: primary.result,
+          unscored_reason: primary.unscored_reason,
           realized_return: primary.realized_return,
           horizon: primary.horizon,
         }
@@ -119,20 +128,33 @@ export async function getAuthMe(): Promise<AuthMe> {
   return apiFetch<AuthMe>("/api/v1/auth/me");
 }
 
-export async function syncAuthOrg(body?: {
-  org_name?: string;
-  org_slug?: string;
-}): Promise<{
+type SyncAuthOrgResult = {
   user_id: string;
   org_id: string;
   org_name: string;
   role: string;
   clerk_org_id: string;
-}> {
-  return apiFetch("/api/v1/auth/sync", {
+};
+
+const syncInFlight = new Map<string, Promise<SyncAuthOrgResult>>();
+
+/**
+ * POST /auth/sync. Identical calls made while one is in flight share it (QA D8):
+ * the provider bootstrap and Settings' 403 recovery used to sync in parallel.
+ */
+export async function syncAuthOrg(body?: {
+  org_name?: string;
+  org_slug?: string;
+}): Promise<SyncAuthOrgResult> {
+  const payload = JSON.stringify(body ?? {});
+  const pending = syncInFlight.get(payload);
+  if (pending) return pending;
+  const request = apiFetch<SyncAuthOrgResult>("/api/v1/auth/sync", {
     method: "POST",
-    body: JSON.stringify(body ?? {}),
-  });
+    body: payload,
+  }).finally(() => syncInFlight.delete(payload));
+  syncInFlight.set(payload, request);
+  return request;
 }
 
 export async function createAnalysisRun(ticker: string): Promise<{ run_id: string }> {
@@ -149,20 +171,24 @@ export async function getAnalysisRun(runId: string): Promise<AnalysisRun> {
 export async function listAnalysisRuns(params?: {
   limit?: number;
   offset?: number;
+  includeFailed?: boolean;
 }): Promise<AnalysisRunListResponse> {
   const search = new URLSearchParams();
   if (params?.limit != null) search.set("limit", String(params.limit));
   if (params?.offset != null) search.set("offset", String(params.offset));
+  if (params?.includeFailed === false) search.set("include_failed", "false");
   const qs = search.toString();
   return apiFetch(`/api/v1/analysis/runs${qs ? `?${qs}` : ""}`);
 }
 
 export async function getAnalysisRunTimeline(runId: string): Promise<RunEvent[]> {
-  return apiFetch(`/api/v1/analysis/runs/${runId}/timeline`);
+  const raw = await apiFetch<unknown>(`/api/v1/analysis/runs/${runId}/timeline`);
+  return RunTimelineSchema.parse(raw) as RunEvent[];
 }
 
 export async function getAnalysisRunClaims(runId: string): Promise<Claim[]> {
-  return apiFetch(`/api/v1/analysis/runs/${runId}/claims`);
+  const claims = await apiFetch<Claim[]>(`/api/v1/analysis/runs/${runId}/claims`);
+  return uniqueClaims(claims);
 }
 
 export async function getAnalysisRunInterrupt(runId: string): Promise<InterruptState> {
@@ -202,9 +228,8 @@ export async function getEvidenceForTicker(ticker: string): Promise<EvidenceItem
 
 export async function getJournalDecisions(): Promise<Decision[]> {
   try {
-    const data = await apiFetch<DecisionListResponse | Decision[]>("/api/v1/journal/decisions");
-    if (Array.isArray(data)) return data;
-    return (data.items ?? []).map(flattenDecision);
+    const raw = await apiFetch<unknown>("/api/v1/journal/decisions");
+    return DecisionListResponseSchema.parse(raw).items.map(flattenDecision);
   } catch (err) {
     if (err instanceof ApiRequestError && err.status === 404) {
       return [];
@@ -214,17 +239,18 @@ export async function getJournalDecisions(): Promise<Decision[]> {
 }
 
 export async function getDecisionDetail(decisionId: string): Promise<DecisionDetail> {
-  return apiFetch<DecisionDetail>(`/api/v1/journal/decisions/${decisionId}`);
+  return DecisionDetailSchema.parse(await apiFetch<unknown>(`/api/v1/journal/decisions/${decisionId}`));
 }
 
 export async function shipDecisionToIc(
   decisionId: string,
   destination: "ic" | "client" | "internal",
 ): Promise<DecisionDetail> {
-  return apiFetch<DecisionDetail>(`/api/v1/journal/decisions/${decisionId}/ship`, {
+  const raw = await apiFetch<unknown>(`/api/v1/journal/decisions/${decisionId}/ship`, {
     method: "POST",
     body: JSON.stringify({ destination }),
   });
+  return DecisionDetailSchema.parse(raw);
 }
 
 export async function getJournalDecision(decisionId: string): Promise<Decision> {
@@ -234,13 +260,7 @@ export async function getJournalDecision(decisionId: string): Promise<Decision> 
 
 export async function getJournalCalibration(): Promise<Calibration | null> {
   try {
-    const data = await apiFetch<Calibration & { rolling_30d_accuracy?: number }>(
-      "/api/v1/journal/calibration",
-    );
-    return {
-      ...data,
-      rolling_30d: data.rolling_30d ?? data.rolling_30d_accuracy ?? 0,
-    };
+    return CalibrationSchema.parse(await apiFetch<unknown>("/api/v1/journal/calibration"));
   } catch (err) {
     if (err instanceof ApiRequestError && err.status === 404) {
       return null;

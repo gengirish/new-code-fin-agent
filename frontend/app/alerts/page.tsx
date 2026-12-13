@@ -3,9 +3,8 @@
 import { useAuthReady } from "@/lib/auth-ready-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, Check, ExternalLink, Loader2 } from "lucide-react";
-import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { acknowledgeAlert, listAlerts } from "@/lib/api";
@@ -56,12 +55,14 @@ function AlertRow({
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <Link href={`/war-room/${alert.analysis_run_id}`}>
-          <Button variant="ghost" className="px-3 py-2">
-            <ExternalLink className="h-4 w-4" />
-            Run
-          </Button>
-        </Link>
+        <ButtonLink
+          href={`/war-room/${alert.analysis_run_id}`}
+          variant="ghost"
+          className="px-3 py-2"
+        >
+          <ExternalLink className="h-4 w-4" />
+          Run
+        </ButtonLink>
         {canAcknowledge && !acknowledged && (
           <Button
             variant="secondary"
@@ -142,9 +143,9 @@ export default function AlertsPage() {
                 ? "Add tickers to a watchlist — autopilot re-runs will surface thesis shifts here."
                 : "Alerts API is not deployed yet. Watchlist autopilot will populate this feed when the endpoint ships."}
             </p>
-            <Link href="/watchlists" className="mt-4">
-              <Button variant="secondary">Manage watchlists</Button>
-            </Link>
+            <ButtonLink href="/watchlists" variant="secondary" className="mt-4">
+              Manage watchlists
+            </ButtonLink>
           </div>
         ) : (
           <ul className="divide-y divide-border/40">
