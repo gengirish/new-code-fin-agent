@@ -13,7 +13,8 @@ interface HitlReviewPanelProps {
   runId: string;
 }
 
-const ACTION_OPTIONS = ["buy", "hold", "sell"] as const;
+// Every rating the API accepts, so a draft of "overweight" is shown as itself.
+const ACTION_OPTIONS = ["buy", "overweight", "hold", "underweight", "sell"] as const;
 
 function stanceTone(stance: string): string {
   if (stance === "bullish") return "text-bull";
@@ -84,6 +85,14 @@ export function HitlReviewPanel({ runId }: HitlReviewPanelProps) {
   }
 
   const convictionPct = Math.round(conviction * 100);
+  const draft = interrupt?.draft_decision;
+  const draftAction =
+    draft && typeof draft.action === "string" ? draft.action.toLowerCase() : null;
+  const draftConvictionPct =
+    draft && typeof draft.confidence === "number" ? Math.round(draft.confidence * 100) : null;
+  const changedAction = draftAction !== null && action !== draftAction;
+  const changedConviction = draftConvictionPct !== null && convictionPct !== draftConvictionPct;
+  const isOverride = changedAction || changedConviction;
 
   return (
     <Panel data-testid="hitl-review-panel" className="border-warning/30 bg-warning/5">
@@ -261,6 +270,21 @@ export function HitlReviewPanel({ runId }: HitlReviewPanelProps) {
               />
             </div>
 
+            {isOverride && draftAction && (
+              <p
+                data-testid="hitl-override-warning"
+                className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                <span>
+                  The agents proposed <strong>{draftAction.toUpperCase()}</strong>
+                  {draftConvictionPct !== null && ` at ${draftConvictionPct}%`}. You are submitting{" "}
+                  <strong>{action.toUpperCase()}</strong> at {convictionPct}%. This is recorded as
+                  an override, not an approval.
+                </span>
+              </p>
+            )}
+
             {error && <p className="text-sm text-destructive">{error}</p>}
 
             <Button
@@ -274,7 +298,7 @@ export function HitlReviewPanel({ runId }: HitlReviewPanelProps) {
               ) : (
                 <UserCheck className="h-4 w-4" />
               )}
-              Approve &amp; resume
+              {isOverride ? "Override & resume" : "Approve & resume"}
             </Button>
           </form>
         </div>

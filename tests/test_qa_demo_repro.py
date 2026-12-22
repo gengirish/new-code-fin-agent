@@ -129,8 +129,9 @@ def test_d4_hitl_approval_keeps_full_bull_and_bear() -> None:
         HumanResumeInput(action="buy", conviction=0.68),
         {"bull_thesis": bull, "bear_thesis": bear},
     )
+    # The thesis argues for BUY; the bear case is kept whole as the dissent.
     assert bull in decision.investment_thesis
-    assert bear in decision.investment_thesis
+    assert bear in decision.dissent_summary
     _assert_clean_shortening(decision.investment_thesis, decision.executive_summary)
 
 

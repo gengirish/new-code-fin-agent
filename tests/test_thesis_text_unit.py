@@ -58,7 +58,7 @@ def test_split_ignores_plain_theses() -> None:
 
 def test_hitl_approval_keeps_full_debate_and_a_clean_summary() -> None:
     decision = build_human_final_decision(
-        HumanResumeInput(action="buy", conviction=0.68),
+        HumanResumeInput(action="hold", conviction=0.68),
         {"bull_thesis": _BULL, "bear_thesis": _BEAR},
     )
     assert split_debate_thesis(decision.investment_thesis) == (_BULL, _BEAR)
