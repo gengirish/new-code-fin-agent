@@ -99,12 +99,18 @@ async def test_resume_run_records_the_approver_before_resuming() -> None:
     run_repo = MagicMock()
     run_repo.get_by_id = AsyncMock(return_value=run)
     run_repo.update_status = AsyncMock()
+    run_repo.merge_config = AsyncMock()
     audit = MagicMock()
     audit.record = AsyncMock()
     service = AnalysisService(run_repo=run_repo, audit_service=audit, redis_client=MagicMock())
 
     graph = MagicMock()
-    graph.aget_state = AsyncMock(return_value=SimpleNamespace(next=(), values={}))
+    paused = {"draft_decision": {"action": "hold", "confidence": 0.62, "reasoning": "Balanced."}}
+    graph.aget_state = AsyncMock(
+        return_value=SimpleNamespace(next=("portfolio_manager",), values=paused)
+    )
+    # Stop at the graph resume: everything before it must already be on record.
+    graph.aupdate_state = AsyncMock(side_effect=RuntimeError("stop before resume"))
     session = AsyncMock()
     with (
         patch("quorum.services.analysis_service.set_org_context", AsyncMock()),
@@ -112,7 +118,7 @@ async def test_resume_run_records_the_approver_before_resuming() -> None:
             "quorum.services.analysis_service.get_or_init_compiled_graph",
             AsyncMock(return_value=graph),
         ),
-        pytest.raises(ValueError, match="no pending graph interrupt"),
+        pytest.raises(RuntimeError, match="stop before resume"),
     ):
         await service.resume_run(
             session,
@@ -129,8 +135,40 @@ async def test_resume_run_records_the_approver_before_resuming() -> None:
     assert args[2] == AuditAction.HITL_REVIEW_SUBMITTED
     assert kwargs["actor_user_id"] == user_id
     assert kwargs["resource_id"] == run_id
-    assert kwargs["metadata"]["action"] == "buy"
-    assert kwargs["metadata"]["auto_approved"] is False
+    meta = kwargs["metadata"]
+    assert meta["action"] == "buy"
+    assert meta["auto_approved"] is False
+    # The agents' draft sits next to the submission, so an override reads as one.
+    assert meta["draft_action"] == "hold"
+    assert meta["draft_conviction"] == 0.62
+    assert meta["changed_action"] is True
+    run_repo.merge_config.assert_awaited_once()
+    assert run_repo.merge_config.await_args.args[2]["review"]["changed_action"] is True
+
+
+async def test_resume_without_pending_interrupt_records_nothing() -> None:
+    org_id, run_id = uuid4(), uuid4()
+    run = SimpleNamespace(org_id=org_id, status="awaiting_review", ticker_symbol="AAPL")
+    run_repo = MagicMock()
+    run_repo.get_by_id = AsyncMock(return_value=run)
+    run_repo.update_status = AsyncMock()
+    audit = MagicMock()
+    audit.record = AsyncMock()
+    service = AnalysisService(run_repo=run_repo, audit_service=audit, redis_client=MagicMock())
+    graph = MagicMock()
+    graph.aget_state = AsyncMock(return_value=SimpleNamespace(next=(), values={}))
+    with (
+        patch("quorum.services.analysis_service.set_org_context", AsyncMock()),
+        patch(
+            "quorum.services.analysis_service.get_or_init_compiled_graph",
+            AsyncMock(return_value=graph),
+        ),
+        pytest.raises(ValueError, match="no pending graph interrupt"),
+    ):
+        await service.resume_run(AsyncMock(), org_id, run_id, action="buy", conviction=0.7)
+
+    audit.record.assert_not_awaited()
+    run_repo.update_status.assert_not_awaited()
 
 
 # --- integration -----------------------------------------------------------------------
