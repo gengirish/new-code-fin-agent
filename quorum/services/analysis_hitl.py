@@ -161,9 +161,10 @@ def build_review_dissent(
     """
     parts = _unadopted_case(resume.action, state) or ["No debate dissent was recorded."]
     if auto_approved:
+        # The machine label leads, so no reader takes the decision for a reviewed one.
         notes = (resume.notes or "").strip()
         line = STUB_AUTO_APPROVED_DISSENT
-        parts.append(f"{line} Analyst notes: {notes}" if notes else line)
+        parts.insert(0, f"{line} Analyst notes: {notes}" if notes else line)
     else:
         parts.append(_review_line(resume, state))
     return "\n\n".join(parts)
