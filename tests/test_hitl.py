@@ -14,6 +14,7 @@ from quorum.services.analysis_hitl import (
     HumanResumeInput,
     build_human_feedback,
     build_human_final_decision,
+    review_provenance,
     summarize_interrupt_state,
 )
 from quorum.services.analysis_service import AnalysisService
@@ -43,54 +44,61 @@ def test_build_human_final_decision_uses_override() -> None:
     assert decision.rating == "hold"
     assert decision.conviction == 0.6
     assert decision.investment_thesis == "Custom thesis"
-    assert "Bull case (not adopted): bull" in decision.dissent_summary
-    assert "Bear case (not adopted): bear" in decision.dissent_summary
-    assert "Reviewer set the decision: hold (0.60)." in decision.dissent_summary
-    assert "Reviewer notes: Approved after risk review" in decision.dissent_summary
+    assert "Reviewer submitted HOLD (60%)" in decision.dissent_summary
+    assert "Analyst notes: Approved after risk review" in decision.dissent_summary
     assert decision.stub is True
 
 
-_DEBATE_STATE = {
-    "bull_thesis": "Foldables open a new category.",
-    "bear_thesis": "App Store growth slowed to 6%.",
-    "risk_assessment": "Tariff policy is the swing factor.",
+_REVIEW_STATE = {
+    "bull_thesis": "Bull: analysts upgrading.",
+    "bear_thesis": "Bear: EU fine overhang.",
+    "risk_assessment": "Risk: macro and tariff sensitivity.",
     "draft_decision": {"action": "hold", "confidence": 0.62, "reasoning": "Balanced."},
 }
 
 
-def test_unchanged_approval_keeps_debate_dissent() -> None:
-    decision = build_human_final_decision(
-        HumanResumeInput(action="hold", conviction=0.62, notes="Looks right."), _DEBATE_STATE
-    )
-    dissent = decision.dissent_summary
-    assert "Human-in-the-loop override" not in dissent
-    assert "Bull case (not adopted): Foldables open a new category." in dissent
-    assert "Bear case (not adopted): App Store growth slowed to 6%." in dissent
-    assert "Risk committee: Tariff policy is the swing factor." in dissent
-    assert dissent.endswith(
-        "Reviewer approved the draft decision unchanged. Reviewer notes: Looks right."
-    )
+def test_override_of_draft_is_recorded_as_a_change_not_an_approval() -> None:
+    # Run 43d70a4d (2026-12-10): agents drafted HOLD 0.62, reviewer submitted SELL 0.62.
+    resume = HumanResumeInput(action="sell", conviction=0.62, notes="I am approving")
+    provenance = review_provenance(resume, _REVIEW_STATE)
+    assert provenance == {
+        "draft_action": "hold",
+        "draft_conviction": 0.62,
+        "changed_action": True,
+        "changed_conviction": False,
+    }
+    decision = build_human_final_decision(resume, _REVIEW_STATE)
+    assert decision.dissent_summary.startswith("Reviewer changed the agents' HOLD (62%) to SELL")
+    assert "Analyst notes: I am approving" in decision.dissent_summary
 
 
-def test_buy_override_records_bear_case_and_the_change() -> None:
-    decision = build_human_final_decision(
-        HumanResumeInput(action="buy", conviction=0.7), _DEBATE_STATE
-    )
-    dissent = decision.dissent_summary
-    assert "Bear case (not adopted): App Store growth slowed to 6%." in dissent
-    assert "Bull case" not in dissent
-    assert "Reviewer changed the draft from hold (0.62) to buy (0.70)." in dissent
-
-
-def test_sell_records_bull_case_and_no_debate_falls_back() -> None:
+def test_thesis_argues_for_the_submitted_action_and_dissent_keeps_the_other_side() -> None:
     sell = build_human_final_decision(
-        HumanResumeInput(action="sell", conviction=0.6), _DEBATE_STATE
+        HumanResumeInput(action="sell", conviction=0.6), _REVIEW_STATE
     )
-    assert "Bull case (not adopted): Foldables open a new category." in sell.dissent_summary
-    assert "Bear case" not in sell.dissent_summary
+    assert sell.investment_thesis == "Bear: EU fine overhang."
+    assert "Opposing case: Bull: analysts upgrading." in sell.dissent_summary
 
-    bare = build_human_final_decision(HumanResumeInput(action="buy", conviction=0.5), {})
-    assert bare.dissent_summary.startswith("No debate dissent was recorded.")
+    buy = build_human_final_decision(HumanResumeInput(action="buy", conviction=0.6), _REVIEW_STATE)
+    assert buy.investment_thesis == "Bull: analysts upgrading."
+    assert "Opposing case: Bear: EU fine overhang." in buy.dissent_summary
+
+    hold = build_human_final_decision(
+        HumanResumeInput(action="hold", conviction=0.62), _REVIEW_STATE
+    )
+    assert "Bull: analysts upgrading." in hold.investment_thesis
+    assert "Bear: EU fine overhang." in hold.investment_thesis
+    assert hold.dissent_summary.startswith("Reviewer approved the agents' HOLD (62%).")
+    assert "Opposing case: Risk: macro and tariff sensitivity." in hold.dissent_summary
+
+
+def test_conviction_change_alone_counts_as_an_override() -> None:
+    resume = HumanResumeInput(action="hold", conviction=0.8)
+    provenance = review_provenance(resume, _REVIEW_STATE)
+    assert provenance["changed_action"] is False
+    assert provenance["changed_conviction"] is True
+    decision = build_human_final_decision(resume, _REVIEW_STATE)
+    assert "changed the agents' HOLD (62%) to HOLD (80%)" in decision.dissent_summary
 
 
 def test_summarize_interrupt_state_includes_claim_preview() -> None:
