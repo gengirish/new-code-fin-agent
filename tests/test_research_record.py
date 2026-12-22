@@ -112,6 +112,11 @@ async def test_resume_run_records_the_approver_before_resuming() -> None:
     # Stop at the graph resume: everything before it must already be on record.
     graph.aupdate_state = AsyncMock(side_effect=RuntimeError("stop before resume"))
     session = AsyncMock()
+    # One parent records the call order across the audit, session and graph mocks.
+    parent = MagicMock()
+    parent.attach_mock(audit.record, "audit.record")
+    parent.attach_mock(session.commit, "session.commit")
+    parent.attach_mock(graph.aupdate_state, "graph.aupdate_state")
     with (
         patch("quorum.services.analysis_service.set_org_context", AsyncMock()),
         patch(
@@ -144,6 +149,10 @@ async def test_resume_run_records_the_approver_before_resuming() -> None:
     assert meta["changed_action"] is True
     run_repo.merge_config.assert_awaited_once()
     assert run_repo.merge_config.await_args.args[2]["review"]["changed_action"] is True
+    # On record means committed: the audit row is written and committed before the resume.
+    order = [name for name, *_ in parent.mock_calls]
+    assert order.index("audit.record") < order.index("session.commit")
+    assert order.index("session.commit") < order.index("graph.aupdate_state")
 
 
 async def test_resume_without_pending_interrupt_records_nothing() -> None:
@@ -156,7 +165,9 @@ async def test_resume_without_pending_interrupt_records_nothing() -> None:
     audit.record = AsyncMock()
     service = AnalysisService(run_repo=run_repo, audit_service=audit, redis_client=MagicMock())
     graph = MagicMock()
+    run_repo.merge_config = AsyncMock()
     graph.aget_state = AsyncMock(return_value=SimpleNamespace(next=(), values={}))
+    session = AsyncMock()
     with (
         patch("quorum.services.analysis_service.set_org_context", AsyncMock()),
         patch(
@@ -165,10 +176,12 @@ async def test_resume_without_pending_interrupt_records_nothing() -> None:
         ),
         pytest.raises(ValueError, match="no pending graph interrupt"),
     ):
-        await service.resume_run(AsyncMock(), org_id, run_id, action="buy", conviction=0.7)
+        await service.resume_run(session, org_id, run_id, action="buy", conviction=0.7)
 
     audit.record.assert_not_awaited()
     run_repo.update_status.assert_not_awaited()
+    run_repo.merge_config.assert_not_awaited()
+    session.commit.assert_not_awaited()
 
 
 # --- integration -----------------------------------------------------------------------
