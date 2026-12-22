@@ -64,6 +64,7 @@ from quorum.services.analysis_hitl import (
     InterruptStateSummary,
     build_human_feedback,
     build_human_final_decision,
+    review_provenance,
     summarize_interrupt_state,
 )
 from quorum.services.analysis_persistence import AnalysisPersistence
@@ -567,6 +568,22 @@ class AnalysisService:
             msg = f"Run {run_id} is not awaiting review (status={run.status})"
             raise ValueError(msg)
 
+        resume_input = HumanResumeInput(
+            action=action,
+            conviction=conviction,
+            thesis_override=thesis_override,
+            notes=notes,
+        )
+        graph = await get_or_init_compiled_graph()
+        graph_config = {"configurable": {"thread_id": str(run_id)}}
+        snapshot = await graph.aget_state(graph_config)
+        if not snapshot.next:
+            msg = f"Run {run_id} has no pending graph interrupt"
+            raise ValueError(msg)
+        state_values = dict(snapshot.values or {})
+        # The agents' draft next to the submission, so an override is never read as approval.
+        provenance = review_provenance(resume_input, state_values)
+
         redis_client = self._get_redis()
         interrupt_cache.invalidate(str(run_id))
         await self._run_repo.update_status(session, run_id, status="running")
@@ -584,25 +601,14 @@ class AnalysisService:
                 "thesis_override": thesis_override,
                 "notes": notes,
                 "auto_approved": auto_approved,
+                **provenance,
             },
         )
+        if not auto_approved:
+            await self._run_repo.merge_config(session, run_id, {"review": provenance})
         # The PM node below is the longest LLM call in the graph; see execute_run.
         await session.commit()
 
-        resume_input = HumanResumeInput(
-            action=action,
-            conviction=conviction,
-            thesis_override=thesis_override,
-            notes=notes,
-        )
-        graph = await get_or_init_compiled_graph()
-        graph_config = {"configurable": {"thread_id": str(run_id)}}
-        snapshot = await graph.aget_state(graph_config)
-        if not snapshot.next:
-            msg = f"Run {run_id} has no pending graph interrupt"
-            raise ValueError(msg)
-
-        state_values = dict(snapshot.values or {})
         human_feedback = build_human_feedback(resume_input)
         final_decision = build_human_final_decision(
             resume_input, state_values, auto_approved=auto_approved

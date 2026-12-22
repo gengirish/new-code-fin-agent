@@ -57,7 +57,7 @@ def test_stub_auto_resume_dissent_is_not_a_human_override() -> None:
     assert "Human-in-the-loop" not in decision.dissent_summary
     assert "no human review" in decision.dissent_summary
     human = build_human_final_decision(resume, {"stub_mode": True})
-    assert "Human-in-the-loop" in human.dissent_summary
+    assert human.dissent_summary.startswith("Reviewer submitted HOLD")
 
 
 def _check(source: str, *, run_org=None, run_source=AUTOPILOT_SOURCE, tr_org=None, org=None):
