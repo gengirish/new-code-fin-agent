@@ -91,20 +91,36 @@ def test_record_route_uses_pinned_route_or_stub() -> None:
     assert merged == {"trader": "a/x", "portfolio_manager": "b/y"}
 
 
+def _resume_service(run_repo: MagicMock, audit: MagicMock) -> AnalysisService:
+    run_repo.get_by_id = AsyncMock(
+        return_value=SimpleNamespace(status="awaiting_review", ticker_symbol="AAPL")
+    )
+    run_repo.update_status = AsyncMock()
+    run_repo.merge_config = AsyncMock()
+    audit.record = AsyncMock()
+    return AnalysisService(run_repo=run_repo, audit_service=audit, redis_client=MagicMock())
+
+
+class _StopAfterRecordError(Exception):
+    """Raised by the fake graph so resume_run stops once the review is committed."""
+
+
 @pytest.mark.unit
 @pytest.mark.asyncio
 async def test_resume_run_records_the_approver_before_resuming() -> None:
     org_id, run_id, user_id = uuid4(), uuid4(), uuid4()
-    run = SimpleNamespace(org_id=org_id, status="awaiting_review", ticker_symbol="AAPL")
-    run_repo = MagicMock()
-    run_repo.get_by_id = AsyncMock(return_value=run)
-    run_repo.update_status = AsyncMock()
-    audit = MagicMock()
-    audit.record = AsyncMock()
-    service = AnalysisService(run_repo=run_repo, audit_service=audit, redis_client=MagicMock())
+    run_repo, audit = MagicMock(), MagicMock()
+    service = _resume_service(run_repo, audit)
+    run_repo.get_by_id.return_value.org_id = org_id
 
     graph = MagicMock()
-    graph.aget_state = AsyncMock(return_value=SimpleNamespace(next=(), values={}))
+    graph.aget_state = AsyncMock(
+        return_value=SimpleNamespace(
+            next=("portfolio_manager",),
+            values={"draft_decision": {"action": "hold", "confidence": 0.62}},
+        )
+    )
+    graph.aupdate_state = AsyncMock(side_effect=_StopAfterRecordError)
     session = AsyncMock()
     with (
         patch("quorum.services.analysis_service.set_org_context", AsyncMock()),
@@ -112,7 +128,7 @@ async def test_resume_run_records_the_approver_before_resuming() -> None:
             "quorum.services.analysis_service.get_or_init_compiled_graph",
             AsyncMock(return_value=graph),
         ),
-        pytest.raises(ValueError, match="no pending graph interrupt"),
+        pytest.raises(_StopAfterRecordError),
     ):
         await service.resume_run(
             session,
@@ -129,8 +145,40 @@ async def test_resume_run_records_the_approver_before_resuming() -> None:
     assert args[2] == AuditAction.HITL_REVIEW_SUBMITTED
     assert kwargs["actor_user_id"] == user_id
     assert kwargs["resource_id"] == run_id
-    assert kwargs["metadata"]["action"] == "buy"
-    assert kwargs["metadata"]["auto_approved"] is False
+    metadata = kwargs["metadata"]
+    assert metadata["action"] == "buy"
+    assert metadata["auto_approved"] is False
+    assert metadata["draft_action"] == "hold"
+    assert metadata["changed_action"] is True
+    # The approver is committed before the PM resumes, not after it.
+    session.commit.assert_awaited()
+    graph.aupdate_state.assert_awaited_once()
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_resume_run_without_pending_interrupt_records_nothing() -> None:
+    org_id, run_id = uuid4(), uuid4()
+    run_repo, audit = MagicMock(), MagicMock()
+    service = _resume_service(run_repo, audit)
+    run_repo.get_by_id.return_value.org_id = org_id
+
+    graph = MagicMock()
+    graph.aget_state = AsyncMock(return_value=SimpleNamespace(next=(), values={}))
+    with (
+        patch("quorum.services.analysis_service.set_org_context", AsyncMock()),
+        patch(
+            "quorum.services.analysis_service.get_or_init_compiled_graph",
+            AsyncMock(return_value=graph),
+        ),
+        pytest.raises(ValueError, match="no pending graph interrupt"),
+    ):
+        await service.resume_run(
+            AsyncMock(), org_id, run_id, action="buy", conviction=0.7, actor_user_id=uuid4()
+        )
+
+    audit.record.assert_not_awaited()
+    run_repo.update_status.assert_not_awaited()
 
 
 # --- integration -----------------------------------------------------------------------
