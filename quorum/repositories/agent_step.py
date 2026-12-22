@@ -41,3 +41,24 @@ class AgentStepRepository:
             .order_by(AgentStep.step_order)
         )
         return list(result.scalars().all())
+
+    async def latest_outputs(
+        self,
+        session: AsyncSession,
+        run_id: UUID,
+        agent_names: tuple[str, ...],
+    ) -> dict[str, dict]:
+        """Output of the last completed step for each named agent in a run."""
+        result = await session.execute(
+            select(AgentStep.agent_name, AgentStep.output)
+            .where(
+                AgentStep.analysis_run_id == run_id,
+                AgentStep.agent_name.in_(agent_names),
+            )
+            .order_by(AgentStep.step_order)
+        )
+        latest: dict[str, dict] = {}
+        for agent_name, output in result.all():
+            if isinstance(output, dict):
+                latest[agent_name] = output
+        return latest

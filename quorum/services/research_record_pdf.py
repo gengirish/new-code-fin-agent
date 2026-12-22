@@ -11,6 +11,7 @@ import html
 from datetime import UTC, datetime
 from typing import Any
 
+from quorum.domain.approval import AUTOPILOT_AUTO_APPROVED
 from quorum.infra.storage import DISCLAIMER_WATERMARK
 from quorum.services.report_pdf import html_to_pdf
 
@@ -105,6 +106,16 @@ def _decision(decision: dict[str, Any] | None) -> str:
     )
 
 
+def _reviewer_label(review: dict[str, Any]) -> Any:
+    if review.get("approval") == AUTOPILOT_AUTO_APPROVED:
+        hours = review.get("hours_waited")
+        after = f" after {hours:g} h" if isinstance(hours, (int, float)) else ""
+        return f"auto-approved{after} (no human review)"
+    if review.get("auto_approved"):
+        return "auto-approved (stub run)"
+    return review.get("reviewer_user_id")
+
+
 def _reviews(reviews: list[dict[str, Any]]) -> str:
     if not reviews:
         return (
@@ -116,8 +127,7 @@ def _reviews(reviews: list[dict[str, Any]]) -> str:
     )
     rows = []
     for r in reviews:
-        auto = r.get("auto_approved")
-        reviewer = "auto-approved (stub run)" if auto else r.get("reviewer_user_id")
+        reviewer = _reviewer_label(r)
         notes = " / ".join(str(x) for x in (r.get("notes"), r.get("thesis_override")) if x)
         rows.append(
             f"<tr><td>{_e(_when(r.get('reviewed_at')))}</td><td class='id'>{_e(reviewer)}</td>"

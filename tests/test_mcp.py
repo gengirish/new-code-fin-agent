@@ -149,6 +149,10 @@ async def test_run_status_decision_calibration_and_evidence_tools(
 
         calibration = structured(await call_tool(client, "get_calibration"))
         assert calibration["total_outcomes"] == 0
+        # Nothing scored: no hit rate, rather than a fabricated 0% (QA D1).
+        assert calibration["hit_rate"] is None
+        assert calibration["rolling_30d_accuracy"] is None
+        assert calibration["scored_outcomes"] == 0
         assert calibration["disclaimer"] == "Not investment advice."
 
         evidence = structured(

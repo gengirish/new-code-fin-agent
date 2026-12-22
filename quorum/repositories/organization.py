@@ -41,3 +41,8 @@ class OrganizationRepository:
         session.add(org)
         await session.flush()
         return org
+
+    async def rename(self, session: AsyncSession, org: Organization, name: str) -> Organization:
+        org.name = name[:255]
+        await session.flush()
+        return org

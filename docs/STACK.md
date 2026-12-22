@@ -14,7 +14,7 @@ Locked choices from `MASTER_PROMPT.md`. Do not swap without explicit user approv
 | Cache / queue | Upstash Redis |
 | Background jobs | Arq (async) |
 | Agents | LangGraph + `langgraph-checkpoint-postgres` |
-| LLM | Cost-tier gateway with ordered fallback — currently NIM `openai/gpt-oss-20b` (fast), `claude-haiku-4-5` (standard), `claude-sonnet-5` (premium). Verify model ids against each provider's live `/v1/models` before editing `TIER_ROUTES`. |
+| LLM | Cost-tier gateway with ordered fallback — currently `claude-haiku-4-5` (fast and standard, with `claude-sonnet-5` as fallback) and `claude-sonnet-5` (premium). Verify model ids against each provider's live `/v1/models` before editing `TIER_ROUTES`. |
 | Embeddings | Google `gemini-embedding-001` (1536-dim via MRL `output_dimensionality`), deterministic stub fallback. No ANN index on the vector columns yet — retrieval is a sequential scan. |
 | Object storage | Cloudflare R2 |
 | Observability | Langfuse (LLM traces, self-hostable), OpenTelemetry, Sentry |

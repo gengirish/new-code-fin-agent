@@ -165,8 +165,9 @@ async def test_timeout_cancel_marks_the_run_failed_end_to_end(
         def __init__(self, **_k: object) -> None:
             pass
 
-        async def ingest_ticker(self, *_a: object, **_k: object) -> None:
-            return None
+        async def ingest_ticker(self, *_a: object, **_k: object) -> SimpleNamespace:
+            # Like IngestionRun: the worker hands ``stats`` to execute_run.
+            return SimpleNamespace(stats={})
 
     monkeypatch.setattr(tasks, "get_settings", lambda: object())
     monkeypatch.setattr(tasks, "get_session_factory", lambda _s: lambda: _FakeSession(recorder))

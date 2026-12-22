@@ -77,10 +77,15 @@ Every node emits **typed claims** with `evidence_ids` (min 1). Stub mode when no
 
 ## LLM cost-tier routing (`agents/llm_tiers.py`)
 
-| Tier | Nodes | Route as of 2026-09-08 |
+| Tier | Nodes | Route as of 2026-12-10 |
 |------|-------|------------------------|
-| `fast` | 4 analysts | NIM `openai/gpt-oss-20b` → `claude-haiku-4-5` |
-| `standard` | debate, trader, risk | `claude-haiku-4-5` → NIM `openai/gpt-oss-20b` |
+| `fast` | 4 analysts | `claude-haiku-4-5` → `claude-sonnet-5` |
+| `standard` | debate, trader, risk | `claude-haiku-4-5` → `claude-sonnet-5` |
+
+NIM `openai/gpt-oss-20b` was the fast tier's first route until it reached end of life on
+2026-11-18 (410 Gone). It was removed on 2026-12-10 rather than replaced: the NIM key lists
+models but every chat request returns 403, so no replacement id could be verified. Re-add a
+NIM route only with a model id that passes a real chat request.
 | `premium` | portfolio manager | `claude-sonnet-5` → `claude-haiku-4-5` |
 
 A 404/410 mid-run walks to the next route in the tier (`_invoke_on_next_route`) rather

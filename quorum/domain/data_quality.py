@@ -2,8 +2,14 @@
 
 Pure functions. A run is ``live`` only when the LLM is live and every evidence item
 came from a real fetch; ``degraded`` when the LLM is live but at least one ingestion
-source fell back to labelled stub evidence; ``stub`` when stub mode was chosen on purpose
-(``QUORUM_LLM_STUB`` / missing LLM keys, or ``QUORUM_INGESTION_STUB``).
+source was unreachable (or, for evidence ingested before live sources stopped
+fabricating, contributed labelled stub evidence); ``stub`` when stub mode was chosen on
+purpose (``QUORUM_LLM_STUB`` / missing LLM keys, or ``QUORUM_INGESTION_STUB``).
+
+In live mode a source either returns real data or declines. A decline is either
+``no_data`` (the vendor answered and has nothing: no SEC filings for an NSE company,
+no social posts) -- an honest gap, not a degradation -- or ``unavailable`` (throttled,
+network fault): the run went ahead without data it should have had, so it is degraded.
 """
 
 from __future__ import annotations
@@ -67,6 +73,59 @@ def stubbed_sources(data_quality: Mapping[str, Any] | None) -> list[str]:
     return sorted(name for name, entry in sources.items() if (entry or {}).get("stub"))
 
 
+def unavailable_sources(data_quality: Mapping[str, Any] | None) -> list[str]:
+    """Source types that were unreachable for the run (throttled, network), sorted."""
+    declined = (data_quality or {}).get("declined_sources") or {}
+    return sorted(
+        name for name, entry in declined.items() if (entry or {}).get("reason") == "unavailable"
+    )
+
+
+DeclineReason = Literal["no_data", "unavailable"]
+
+# The source whose "no data" means the symbol itself is wrong, not merely quiet.
+PRIMARY_MARKET_SOURCE = "yahoo_finance"
+
+
+def summarize_source_declines(ingestion_stats: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Sources that returned nothing in the run's ingestion, and why.
+
+    ``ingestion_stats`` is ``IngestionRun.stats``. An opt-in source with no key
+    (``not_configured``) was never enabled, so it is not a decline.
+    """
+    declines: dict[str, Any] = {}
+    for name, entry in sorted(((ingestion_stats or {}).get("sources") or {}).items()):
+        entry = entry or {}
+        if entry.get("not_configured") or not entry.get("error") or entry.get("items"):
+            continue
+        reason: DeclineReason = "no_data" if entry.get("no_data") else "unavailable"
+        declines[name] = {"reason": reason, "detail": str(entry["error"])}
+    return declines
+
+
+def market_data_missing(ingestion_stats: Mapping[str, Any] | None) -> bool:
+    """True when the market source answered that it has no data for the symbol."""
+    entry = ((ingestion_stats or {}).get("sources") or {}).get(PRIMARY_MARKET_SOURCE) or {}
+    return bool(entry.get("no_data")) and not entry.get("items")
+
+
+def no_market_data_message(symbol: str, ingestion_stats: Mapping[str, Any] | None) -> str:
+    """User-facing reason a run cannot proceed, with "did you mean" listings if known."""
+    entry = ((ingestion_stats or {}).get("sources") or {}).get(PRIMARY_MARKET_SOURCE) or {}
+    suggestions = [s for s in entry.get("suggestions") or [] if s.get("symbol")]
+    message = f"No market data for {symbol}."
+    if suggestions:
+        options = " or ".join(
+            f"{s['symbol']} ({s['exchange']})" if s.get("exchange") else s["symbol"]
+            for s in suggestions
+        )
+        return f"{message} Did you mean {options}?"
+    return (
+        f"{message} Check the symbol; NSE and BSE listings need the .NS or .BO suffix "
+        "(for example TATASTEEL.NS)."
+    )
+
+
 def derive_run_mode(
     *,
     llm_stub: bool,
@@ -76,6 +135,10 @@ def derive_run_mode(
     """Mode for a run given the stub switches and its evidence summary."""
     if llm_stub or ingestion_stub:
         return "stub"
-    if int((data_quality or {}).get("stub_evidence_count") or 0) > 0:
+    quality = data_quality or {}
+    if int(quality.get("stub_evidence_count") or 0) > 0:
+        return "degraded"
+    declined = quality.get("declined_sources") or {}
+    if any((entry or {}).get("reason") == "unavailable" for entry in declined.values()):
         return "degraded"
     return "live"

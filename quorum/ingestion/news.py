@@ -96,7 +96,12 @@ class NewsSource(Source):
             )
             items = self._normalize_articles(symbol, articles, since=since, as_of=as_of_date)
             if not items:
-                return self._stub_result(symbol, reason="no_headlines", spend=spend)
+                raise NoMarketDataError(
+                    ticker,
+                    symbol,
+                    "no usable headlines",
+                    vendor_cost_usd=round(sum(spend.values()), 6),
+                )
             return SourceResult(
                 items=items,
                 fetched_at=utc_now(),
@@ -104,19 +109,20 @@ class NewsSource(Source):
                 stub=False,
                 vendor_cost_usd=round(sum(spend.values()), 6),
             )
-        # Every provider in the chain came back empty. Same reaction as an empty
-        # normalization pass, so it reuses the "no_headlines" stub reason.
+        # Live mode never fabricates headlines. Every provider empty -> decline with
+        # "no data" (spend still metered); a transport fault propagates for retry.
         except NoMarketDataError as exc:
             logger.warning("News returned no usable headlines for %s: %s", symbol, exc)
-            return self._stub_result(symbol, reason="no_headlines", spend=spend)
+            exc.vendor_cost_usd = round(sum(spend.values()), 6)
+            raise
         except (
             httpx.HTTPError,
             httpx.TimeoutException,
             VendorRateLimitError,
             VendorNotConfiguredError,
         ) as exc:
-            logger.warning("News fetch failed for %s, using stub: %s", symbol, exc)
-            return self._stub_result(symbol, reason="network_unavailable", spend=spend)
+            logger.warning("News fetch failed for %s: %s", symbol, exc)
+            raise
         finally:
             if self._owns_client and self._client is None:
                 await client.aclose()

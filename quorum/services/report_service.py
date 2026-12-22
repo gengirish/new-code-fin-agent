@@ -10,7 +10,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from quorum.domain.data_quality import stubbed_sources
+from quorum.domain.approval import approval_label
+from quorum.domain.data_quality import stubbed_sources, unavailable_sources
 from quorum.domain.enums import AuditAction, AuditResourceType
 from quorum.domain.models import AnalysisRun, Claim, Evidence, Report
 from quorum.infra.db import set_org_context
@@ -307,6 +308,7 @@ def _render_html(
         )
 
     quality_banner = _data_quality_banner(run)
+    approval_banner = _approval_banner(run)
 
     sections = [
         _section("Executive Summary", _executive_summary(run, pm_claims)),
@@ -356,12 +358,21 @@ def _render_html(
 </head>
 <body>
   {quality_banner}
+  {approval_banner}
   {draft_banner}
   <h1>Investment Thesis — {html.escape(run.ticker_symbol)}</h1>
   {body}
   <footer>Run {html.escape(str(run.id))} · Prompt {html.escape(run.prompt_version)}</footer>
 </body>
 </html>"""
+
+
+def _approval_banner(run: AnalysisRun) -> str:
+    """Say so when no human approved the decision (QA D9); empty for human approvals."""
+    label = approval_label((run.config or {}).get("approval"))
+    if label is None:
+        return ""
+    return f'<div class="draft-banner"><strong>AUTO-APPROVED</strong> — {html.escape(label)}.</div>'
 
 
 def _data_quality_banner(run: AnalysisRun) -> str:
@@ -372,11 +383,22 @@ def _data_quality_banner(run: AnalysisRun) -> str:
             "placeholder output, not live analysis. Do not share with clients or IC.</div>"
         )
     if run.mode == "degraded":
-        sources = ", ".join(stubbed_sources(run.data_quality)) or "one or more sources"
+        stubbed = stubbed_sources(run.data_quality)
+        unreachable = unavailable_sources(run.data_quality)
+        parts = []
+        if unreachable:
+            parts.append(
+                "These sources were unreachable, so the analysis ran without them: "
+                f"{html.escape(', '.join(unreachable))}."
+            )
+        if stubbed or not unreachable:
+            sources = ", ".join(stubbed) or "one or more sources"
+            parts.append(
+                f"Synthetic evidence was substituted for: {html.escape(sources)}. "
+                "Claims citing it are not backed by real data."
+            )
         return (
-            '<div class="quality-banner"><strong>DEGRADED DATA</strong> — Synthetic '
-            f"evidence was substituted for: {html.escape(sources)}. "
-            "Claims citing it are not backed by real data.</div>"
+            f'<div class="quality-banner"><strong>DEGRADED DATA</strong> — {" ".join(parts)}</div>'
         )
     return ""
 

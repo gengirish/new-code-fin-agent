@@ -2,11 +2,13 @@ from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from quorum.api.deps import CurrentOrg, DbSession, SettingsDep, require_role, require_scope
+from quorum.config import get_settings
+from quorum.domain.approval import AUTOPILOT_SOURCE, auto_approve_due_at
 from quorum.domain.auth import OrgContext
 from quorum.domain.enums import Role
 from quorum.domain.scopes import RUNS_READ, RUNS_WRITE
@@ -49,6 +51,15 @@ class ContradictionResponse(BaseModel):
     severity: str
 
 
+class RunApprovalResponse(BaseModel):
+    """How the PM decision was approved when no human did (QA D9)."""
+
+    kind: str
+    hours_waited: float | None = None
+    window_hours: float | None = None
+    approved_at: datetime | None = None
+
+
 class AnalysisRunResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -67,6 +78,28 @@ class AnalysisRunResponse(BaseModel):
     credibility_scores: dict[str, float] = Field(default_factory=dict)
     # Where stub evidence entered the run (see quorum.domain.data_quality).
     data_quality: dict[str, Any] = Field(default_factory=dict)
+    # "api" | "watchlist_autopilot" | "track_record"; null for runs before migration 019.
+    source: str | None = None
+    review_requested_at: datetime | None = None
+    # Autopilot runs still awaiting review: when the sweep will auto-approve it.
+    auto_approve_at: datetime | None = None
+    # Set when no human approved the decision; null for human-approved runs.
+    approval: RunApprovalResponse | None = None
+
+
+def _approval_fields(run) -> dict[str, Any]:
+    source = getattr(run, "source", None)
+    requested = getattr(run, "review_requested_at", None)
+    raw = (run.config or {}).get("approval")
+    due = None
+    if source == AUTOPILOT_SOURCE and run.status == "awaiting_review":
+        due = auto_approve_due_at(requested, get_settings().autopilot_auto_approve_hours)
+    return {
+        "source": source,
+        "review_requested_at": requested,
+        "auto_approve_at": due,
+        "approval": RunApprovalResponse.model_validate(raw) if isinstance(raw, dict) else None,
+    }
 
 
 def _run_response(run) -> AnalysisRunResponse:
@@ -96,14 +129,18 @@ def _run_response(run) -> AnalysisRunResponse:
             if isinstance(value, (int, float))
         },
         data_quality=dict(run.data_quality or {}),
+        **_approval_fields(run),
     )
 
 
 class AnalysisRunListResponse(BaseModel):
     items: list[AnalysisRunResponse]
+    # Rows the page is drawn from: failed runs excluded when include_failed=false.
     total: int
     limit: int
     offset: int
+    # Every run row in the org by status, whatever the filter (QA D5, D12).
+    status_counts: dict[str, int] = Field(default_factory=dict)
 
 
 class RunTimelineEventResponse(BaseModel):
@@ -112,6 +149,8 @@ class RunTimelineEventResponse(BaseModel):
     agent: str | None = None
     step_order: int | None = None
     status: str | None = None
+    # When the step finished, ISO 8601 UTC (QA D6). None for non-step events.
+    completed_at: datetime | None = None
     conviction: float | None = None
     error: str | None = None
     transcript: str | None = None
@@ -129,6 +168,8 @@ class ClaimResponse(BaseModel):
     stance: str
     confidence: float
     evidence_ids: list[UUID]
+    # The ref is a sanitizer placeholder, not a citation the model made.
+    evidence_fallback: bool = False
 
 
 def _get_analysis_service() -> AnalysisService:
@@ -177,13 +218,17 @@ async def list_analysis_runs(
     service: Annotated[AnalysisService, Depends(_get_analysis_service)],
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    include_failed: bool = Query(default=True),
 ) -> AnalysisRunListResponse:
-    result = await service.list_runs(db, org.org_id, limit=limit, offset=offset)
+    result = await service.list_runs(
+        db, org.org_id, limit=limit, offset=offset, include_failed=include_failed
+    )
     return AnalysisRunListResponse(
         items=[_run_response(run) for run in result["items"]],
         total=result["total"],
         limit=result["limit"],
         offset=result["offset"],
+        status_counts=result["status_counts"],
     )
 
 
@@ -200,16 +245,31 @@ async def get_analysis_run(
     return _run_response(run)
 
 
+# A completed or failed run's claims and timeline never change again (QA D8). Let the
+# browser reuse them briefly: private (never a shared cache) and varying on the bearer
+# token, so a different user or org never gets another's copy.
+TERMINAL_CACHE_CONTROL = "private, max-age=300"
+TERMINAL_RUN_STATUSES = frozenset({"completed", "failed"})
+
+
+def _cache_if_terminal(response: Response, run_status: str | None) -> None:
+    if run_status in TERMINAL_RUN_STATUSES:
+        response.headers["Cache-Control"] = TERMINAL_CACHE_CONTROL
+        response.headers["Vary"] = "Authorization"
+
+
 @router.get("/runs/{run_id}/claims", response_model=list[ClaimResponse])
 async def list_analysis_run_claims(
     run_id: UUID,
     org: RunsReader,
     db: DbSession,
+    response: Response,
     service: Annotated[AnalysisService, Depends(_get_analysis_service)],
 ) -> list[ClaimResponse]:
     run = await service.get_run(db, org.org_id, run_id)
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis run not found")
+    _cache_if_terminal(response, run.status)
 
     claims = await service.list_claims(db, org.org_id, run_id)
     evidence_map = await service.evidence_ids_by_claim(db, [claim.id for claim in claims])
@@ -221,6 +281,7 @@ async def list_analysis_run_claims(
             stance=claim.stance,
             confidence=claim.confidence,
             evidence_ids=evidence_map.get(claim.id, []),
+            evidence_fallback=claim.evidence_fallback,
         )
         for claim in claims
     ]
@@ -231,11 +292,16 @@ async def get_analysis_run_timeline(
     run_id: UUID,
     org: RunsReaderViewer,
     db: DbSession,
+    response: Response,
     service: Annotated[AnalysisService, Depends(_get_analysis_service)],
 ) -> list[RunTimelineEventResponse]:
     events = await service.get_run_timeline(db, org.org_id, run_id)
     if events is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis run not found")
+    terminal = {"run_complete": "completed", "run_failed": "failed"}
+    _cache_if_terminal(
+        response, next((terminal[e["type"]] for e in events if e["type"] in terminal), None)
+    )
     return [RunTimelineEventResponse.model_validate(event) for event in events]
 
 

@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from quorum.ingestion.base import NoMarketDataError
 from quorum.ingestion.sec import SECEdgarSource
 from quorum.ingestion.sec_filing_text import (
     build_span,
@@ -179,11 +180,12 @@ async def test_sec_fetch_respects_since_filter() -> None:
     source = SECEdgarSource(client=client)
 
     since = datetime(2024, 12, 1, tzinfo=UTC)
-    with patch("quorum.ingestion.sec.acquire", new=AsyncMock(return_value=True)):
-        result = await source.fetch("AAPL", since=since)
-
-    assert result.stub is True
-    assert result.items[0].metadata.get("stub_reason") == "no_filings_in_window"
+    with (
+        patch("quorum.ingestion.sec.acquire", new=AsyncMock(return_value=True)),
+        pytest.raises(NoMarketDataError, match="no SEC filings in the window"),
+    ):
+        # Live mode declines; it never substitutes stub filing text (D10).
+        await source.fetch("AAPL", since=since)
 
 
 @pytest.mark.asyncio

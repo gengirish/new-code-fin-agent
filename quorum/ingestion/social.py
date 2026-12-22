@@ -19,7 +19,6 @@ from quorum.ingestion.base import (
     ingestion_stub_enabled,
     normalize_ticker,
     raise_for_throttle,
-    stub_reason_for,
     utc_now,
 )
 
@@ -222,7 +221,8 @@ class SocialSource(Source):
             items = self._normalize_posts(symbol, reddit_posts, since=since)
             items.extend(self._normalize_messages(symbol, stocktwits_messages, since=since))
             if not items:
-                return self._stub_result(symbol, reason="no_social_posts")
+                # No posts is common (most NSE names): decline, never synthesise posts.
+                raise NoMarketDataError(ticker, symbol, "no social posts")
             return SourceResult(
                 items=items,
                 fetched_at=utc_now(),
@@ -230,8 +230,8 @@ class SocialSource(Source):
                 stub=False,
             )
         except (httpx.HTTPError, httpx.TimeoutException, SourceError) as exc:
-            logger.warning("Social fetch failed for %s, using stub: %s", symbol, exc)
-            return self._stub_result(symbol, reason=stub_reason_for(exc))
+            logger.warning("Social fetch failed for %s: %s", symbol, exc)
+            raise
         finally:
             if self._owns_client and self._client is None:
                 await client.aclose()

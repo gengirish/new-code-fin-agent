@@ -290,13 +290,21 @@ class McpToolService:
     async def get_calibration(self, session: AsyncSession, org: OrgContext) -> dict[str, Any]:
         await self._begin(session, org, "get_calibration", JOURNAL_READ)
         stats = await self._memory.get_calibration_stats(session, org.org_id)
+        # Rates are None when nothing is scored yet (QA D1): unscored outcomes are not
+        # misses, so an empty or all-unscored journal has no hit rate rather than 0%.
         return envelope(
             _environment_mode(),
-            hit_rate=float(stats["hit_rate"]),
+            hit_rate=_rate(stats["hit_rate"]),
             total_outcomes=int(stats["total_outcomes"]),
+            scored_outcomes=int(stats["scored_outcomes"]),
+            unscored_outcomes=int(stats["unscored_outcomes"]),
             correct_outcomes=int(stats["correct_outcomes"]),
             by_horizon={str(k): float(v) for k, v in stats["by_horizon"].items()},
-            rolling_30d_accuracy=float(stats["rolling_30d_accuracy"]),
+            rolling_30d_accuracy=_rate(stats["rolling_30d_accuracy"]),
+            auto_approved={
+                **stats["auto_approved"],
+                "hit_rate": _rate(stats["auto_approved"]["hit_rate"]),
+            },
         )
 
     async def get_evidence(
@@ -327,3 +335,8 @@ class McpToolService:
         if run is None:
             raise NotFoundError("Analysis run not found")
         return run
+
+
+def _rate(value: object) -> float | None:
+    """A hit-rate value as float, or None when there is nothing scored to rate."""
+    return None if value is None else float(value)  # type: ignore[arg-type]

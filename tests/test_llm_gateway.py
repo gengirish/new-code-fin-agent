@@ -77,7 +77,6 @@ def test_gateway_fails_over_to_next_route_on_eol(monkeypatch: pytest.MonkeyPatch
     monkeypatch.delenv("QUORUM_LLM_STUB", raising=False)
     for key in ("GOOGLE_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_API_KEY"):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setenv("NIM_API_KEY", "nvapi-test")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
 
     built: list[tuple[str, str]] = []
@@ -89,7 +88,7 @@ def test_gateway_fails_over_to_next_route_on_eol(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr("quorum.agents.llm_gateway._build_chat_model", fake_build)
 
     gateway = LLMGateway(tier="fast", stub=False)
-    assert gateway.provider == "nim"
+    assert (gateway.provider, gateway.model) == ("anthropic", "claude-haiku-4-5")
 
     calls: list[object] = []
 
@@ -100,16 +99,16 @@ def test_gateway_fails_over_to_next_route_on_eol(monkeypatch: pytest.MonkeyPatch
         return "ok"
 
     assert gateway._invoke_with_failover(invoke) == "ok"
-    assert built[-1] == ("anthropic", "claude-haiku-4-5")
+    assert built[-1] == ("anthropic", "claude-sonnet-5")
     # The working route is pinned so later nodes skip the dead model.
-    assert (gateway.provider, gateway.model) == ("anthropic", "claude-haiku-4-5")
+    assert (gateway.provider, gateway.model) == ("anthropic", "claude-sonnet-5")
 
 
 def test_gateway_reraises_when_all_routes_are_gone(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("QUORUM_LLM_STUB", raising=False)
     for key in ("GOOGLE_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_API_KEY"):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setenv("NIM_API_KEY", "nvapi-test")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
     monkeypatch.setattr(
         "quorum.agents.llm_gateway._build_chat_model",
         lambda *a, **k: object(),
@@ -140,7 +139,6 @@ def test_truncated_json_is_not_a_model_unavailable_error() -> None:
 
 def _fast_tier_gateway(monkeypatch: pytest.MonkeyPatch) -> LLMGateway:
     monkeypatch.delenv("QUORUM_LLM_STUB", raising=False)
-    monkeypatch.setenv("NIM_API_KEY", "nvapi-test")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
     monkeypatch.setattr(
         "quorum.agents.llm_gateway._build_chat_model",
@@ -178,7 +176,7 @@ def test_repeated_truncation_falls_over_to_next_route(monkeypatch: pytest.Monkey
         return "ok"
 
     assert gateway._invoke_with_failover(invoke) == "ok"
-    assert gateway.provider == "anthropic"
+    assert (gateway.provider, gateway.model) == ("anthropic", "claude-sonnet-5")
 
 
 def test_truncation_on_every_route_reraises(monkeypatch: pytest.MonkeyPatch) -> None:
