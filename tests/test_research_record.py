@@ -91,55 +91,42 @@ def test_record_route_uses_pinned_route_or_stub() -> None:
     assert merged == {"trader": "a/x", "portfolio_manager": "b/y"}
 
 
-def _resume_service(snapshot_next: tuple[str, ...]):
-    """AnalysisService over mocks, with a checkpoint whose pending nodes are ``snapshot_next``.
-
-    Every mock hangs off one parent, so ``parent.mock_calls`` gives the cross-mock call order.
-    """
-    org_id, run_id = uuid4(), uuid4()
-    parent = MagicMock()
-    run = SimpleNamespace(
-        org_id=org_id, status="awaiting_review", ticker_symbol="AAPL", mode="stub"
-    )
-    run_repo = parent.run_repo
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_resume_run_records_the_approver_before_resuming() -> None:
+    org_id, run_id, user_id = uuid4(), uuid4(), uuid4()
+    run = SimpleNamespace(org_id=org_id, status="awaiting_review", ticker_symbol="AAPL")
+    run_repo = MagicMock()
     run_repo.get_by_id = AsyncMock(return_value=run)
     run_repo.update_status = AsyncMock()
     run_repo.merge_config = AsyncMock()
-    audit = parent.audit
+    audit = MagicMock()
     audit.record = AsyncMock()
-    graph = parent.graph
-    graph.aget_state = AsyncMock(return_value=SimpleNamespace(next=snapshot_next, values={}))
-    session = parent.session
-    session.commit = AsyncMock()
     service = AnalysisService(run_repo=run_repo, audit_service=audit, redis_client=MagicMock())
-    return service, parent, org_id, run_id
 
-
-def _resume_patches(graph: MagicMock):
-    return (
+    graph = MagicMock()
+    paused = {"draft_decision": {"action": "hold", "confidence": 0.62, "reasoning": "Balanced."}}
+    graph.aget_state = AsyncMock(
+        return_value=SimpleNamespace(next=("portfolio_manager",), values=paused)
+    )
+    # Stop at the graph resume: everything before it must already be on record.
+    graph.aupdate_state = AsyncMock(side_effect=RuntimeError("stop before resume"))
+    session = AsyncMock()
+    # One parent records the call order across the audit, session and graph mocks.
+    parent = MagicMock()
+    parent.attach_mock(audit.record, "audit.record")
+    parent.attach_mock(session.commit, "session.commit")
+    parent.attach_mock(graph.aupdate_state, "graph.aupdate_state")
+    with (
         patch("quorum.services.analysis_service.set_org_context", AsyncMock()),
         patch(
             "quorum.services.analysis_service.get_or_init_compiled_graph",
             AsyncMock(return_value=graph),
         ),
-    )
-
-
-@pytest.mark.unit
-@pytest.mark.asyncio
-async def test_resume_run_records_the_approver_before_resuming() -> None:
-    service, parent, org_id, run_id = _resume_service(("portfolio_manager",))
-    user_id = uuid4()
-
-    class _StopBeforeGraphResumeError(Exception):
-        pass
-
-    # Stop at the first graph write: everything recorded by then happened before resuming.
-    parent.graph.aupdate_state = AsyncMock(side_effect=_StopBeforeGraphResumeError)
-    set_ctx, get_graph = _resume_patches(parent.graph)
-    with set_ctx, get_graph, pytest.raises(_StopBeforeGraphResumeError):
+        pytest.raises(RuntimeError, match="stop before resume"),
+    ):
         await service.resume_run(
-            parent.session,
+            session,
             org_id,
             run_id,
             action="buy",
@@ -148,39 +135,53 @@ async def test_resume_run_records_the_approver_before_resuming() -> None:
             actor_user_id=user_id,
         )
 
-    parent.audit.record.assert_awaited_once()
-    args, kwargs = parent.audit.record.await_args
+    audit.record.assert_awaited_once()
+    args, kwargs = audit.record.await_args
     assert args[2] == AuditAction.HITL_REVIEW_SUBMITTED
     assert kwargs["actor_user_id"] == user_id
     assert kwargs["resource_id"] == run_id
-    assert kwargs["metadata"]["action"] == "buy"
-    assert kwargs["metadata"]["auto_approved"] is False
-
+    meta = kwargs["metadata"]
+    assert meta["action"] == "buy"
+    assert meta["auto_approved"] is False
+    # The agents' draft sits next to the submission, so an override reads as one.
+    assert meta["draft_action"] == "hold"
+    assert meta["draft_conviction"] == 0.62
+    assert meta["changed_action"] is True
+    run_repo.merge_config.assert_awaited_once()
+    assert run_repo.merge_config.await_args.args[2]["review"]["changed_action"] is True
+    # On record means committed: the audit row is written and committed before the resume.
     order = [name for name, *_ in parent.mock_calls]
     assert order.index("audit.record") < order.index("session.commit")
     assert order.index("session.commit") < order.index("graph.aupdate_state")
 
 
-@pytest.mark.unit
-@pytest.mark.asyncio
-async def test_resume_run_without_a_pending_interrupt_records_nothing() -> None:
-    # A run whose checkpoint cannot resume must not gain a review it never got.
-    service, parent, org_id, run_id = _resume_service(())
-    set_ctx, get_graph = _resume_patches(parent.graph)
-    with set_ctx, get_graph, pytest.raises(ValueError, match="no pending graph interrupt"):
-        await service.resume_run(
-            parent.session,
-            org_id,
-            run_id,
-            action="buy",
-            conviction=0.7,
-            actor_user_id=uuid4(),
-        )
+async def test_resume_without_pending_interrupt_records_nothing() -> None:
+    org_id, run_id = uuid4(), uuid4()
+    run = SimpleNamespace(org_id=org_id, status="awaiting_review", ticker_symbol="AAPL")
+    run_repo = MagicMock()
+    run_repo.get_by_id = AsyncMock(return_value=run)
+    run_repo.update_status = AsyncMock()
+    audit = MagicMock()
+    audit.record = AsyncMock()
+    service = AnalysisService(run_repo=run_repo, audit_service=audit, redis_client=MagicMock())
+    graph = MagicMock()
+    run_repo.merge_config = AsyncMock()
+    graph.aget_state = AsyncMock(return_value=SimpleNamespace(next=(), values={}))
+    session = AsyncMock()
+    with (
+        patch("quorum.services.analysis_service.set_org_context", AsyncMock()),
+        patch(
+            "quorum.services.analysis_service.get_or_init_compiled_graph",
+            AsyncMock(return_value=graph),
+        ),
+        pytest.raises(ValueError, match="no pending graph interrupt"),
+    ):
+        await service.resume_run(session, org_id, run_id, action="buy", conviction=0.7)
 
-    parent.audit.record.assert_not_awaited()
-    parent.run_repo.update_status.assert_not_awaited()
-    parent.run_repo.merge_config.assert_not_awaited()
-    parent.session.commit.assert_not_awaited()
+    audit.record.assert_not_awaited()
+    run_repo.update_status.assert_not_awaited()
+    run_repo.merge_config.assert_not_awaited()
+    session.commit.assert_not_awaited()
 
 
 # --- integration -----------------------------------------------------------------------
