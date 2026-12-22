@@ -5,12 +5,16 @@ import { ArrowLeft, ExternalLink, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
+import { ApprovalBadge } from "@/components/approval-badge";
+import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { ApiRequestError, getDecisionDetail } from "@/lib/api";
+import { OutcomeResultBadge } from "@/components/outcome-result-badge";
+import { formatReturn } from "@/lib/outcomes";
+import { thesisSections } from "@/lib/thesis";
 import type { DecisionOutcome } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, formatDateIST } from "@/lib/utils";
 
 function OutcomeCell({ value, positive }: { value: string; positive?: boolean }) {
   return (
@@ -51,37 +55,20 @@ function OutcomesTable({ outcomes }: { outcomes: DecisionOutcome[] }) {
               <td className="py-3 pr-4 capitalize text-foreground">{o.horizon}</td>
               <td className="py-3 pr-4">
                 <OutcomeCell
-                  value={`${(o.realized_return * 100).toFixed(1)}%`}
-                  positive={o.realized_return >= 0}
+                  value={formatReturn(o.realized_return)}
+                  positive={o.realized_return == null ? undefined : o.realized_return >= 0}
                 />
               </td>
-              <td className="py-3 pr-4">
-                <OutcomeCell value={`${(o.benchmark_return * 100).toFixed(1)}%`} />
-              </td>
-              <td className="py-3 pr-4">
-                <span
-                  className={cn(
-                    "inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wide ring-1",
-                    o.was_correct
-                      ? "bg-success/10 text-success ring-success/25"
-                      : "bg-destructive/10 text-destructive ring-destructive/25",
-                  )}
-                >
-                  {o.was_correct ? "Correct" : "Miss"}
-                </span>
-                {o.returns_source === "stub" && (
-                  <span
-                    data-testid="outcome-stub-badge"
-                    title="No price series for this window: returns are synthetic, not measured."
-                    className="ml-2 inline-flex rounded-full bg-warning/10 px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-warning ring-1 ring-warning/25"
-                  >
-                    Stub returns
-                  </span>
+              <td className="py-3 pr-4" data-testid="outcome-benchmark">
+                <OutcomeCell value={formatReturn(o.benchmark_return)} />
+                {o.benchmark_symbol && (
+                  <span className="ml-1.5 text-xs text-muted-foreground">{o.benchmark_symbol}</span>
                 )}
               </td>
-              <td className="py-3 text-muted-foreground">
-                {new Date(o.measured_at).toLocaleDateString()}
+              <td className="py-3 pr-4">
+                <OutcomeResultBadge result={o.result} reason={o.unscored_reason} />
               </td>
+              <td className="py-3 text-muted-foreground">{formatDateIST(o.measured_at)}</td>
             </tr>
           ))}
         </tbody>
@@ -144,6 +131,7 @@ export default function DecisionDetailPage() {
   }
 
   const { decision, outcomes, lesson } = data;
+  const thesis = thesisSections(decision.thesis_summary, data.bull_case, data.bear_case);
 
   return (
     <div data-testid="decision-detail">
@@ -158,14 +146,19 @@ export default function DecisionDetailPage() {
       <PageHeader
         eyebrow="Decision detail"
         title={decision.ticker}
-        description={`${decision.action} · ${Math.round(decision.conviction * 100)}% conviction · decided ${new Date(decision.decided_at).toLocaleDateString()}`}
+        description={`${decision.action} · ${Math.round(decision.conviction * 100)}% conviction · decided ${formatDateIST(decision.decided_at)}`}
         action={
-          <Link href={`/war-room/${decision.analysis_run_id}`}>
-            <Button variant="secondary">
+          <div className="flex items-center gap-3">
+            <ApprovalBadge source={decision.finalization_source} />
+            <ButtonLink
+              href={`/war-room/${decision.analysis_run_id}`}
+              variant="secondary"
+              data-testid="view-war-room-run"
+            >
               <ExternalLink className="h-4 w-4" />
               View War Room run
-            </Button>
-          </Link>
+            </ButtonLink>
+          </div>
         }
       />
 
@@ -175,9 +168,28 @@ export default function DecisionDetailPage() {
             <h2 className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
               Thesis
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-foreground">
-              {decision.thesis_summary || "No thesis recorded."}
-            </p>
+            {thesis.summary && (
+              <p className="mt-3 text-sm leading-relaxed text-foreground">{thesis.summary}</p>
+            )}
+            {thesis.bull && (
+              <div className="mt-3" data-testid="thesis-bull-case">
+                <h3 className="text-xs font-medium text-bull">Bull case</h3>
+                <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-foreground">
+                  {thesis.bull}
+                </p>
+              </div>
+            )}
+            {thesis.bear && (
+              <div className="mt-3" data-testid="thesis-bear-case">
+                <h3 className="text-xs font-medium text-bear">Bear case</h3>
+                <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-foreground">
+                  {thesis.bear}
+                </p>
+              </div>
+            )}
+            {!thesis.summary && !thesis.bull && !thesis.bear && (
+              <p className="mt-3 text-sm leading-relaxed text-foreground">No thesis recorded.</p>
+            )}
           </Panel>
           <Panel>
             <h2 className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
@@ -206,7 +218,7 @@ export default function DecisionDetailPage() {
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-foreground">{lesson.text}</p>
             <p className="mt-3 text-xs text-muted-foreground">
-              Recorded {new Date(lesson.created_at).toLocaleDateString()}
+              Recorded {formatDateIST(lesson.created_at)}
             </p>
           </Panel>
         )}

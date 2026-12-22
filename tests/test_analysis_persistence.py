@@ -27,6 +27,7 @@ async def test_debate_claims_returned_twice_are_persisted_once() -> None:
     claim_repo = MagicMock()
     claim_repo.create_batch = AsyncMock(return_value=[MagicMock(id=uuid4())])
     claim_repo.link_evidence = AsyncMock()
+    claim_repo.existing_keys = AsyncMock(return_value=set())
     debate_repo = MagicMock(append_transcript=AsyncMock())
     persistence = AnalysisPersistence(
         claim_repo=claim_repo,
@@ -60,6 +61,7 @@ async def test_round_only_claims_are_still_persisted() -> None:
     claim_repo = MagicMock()
     claim_repo.create_batch = AsyncMock(return_value=[MagicMock(id=uuid4())])
     claim_repo.link_evidence = AsyncMock()
+    claim_repo.existing_keys = AsyncMock(return_value=set())
     persistence = AnalysisPersistence(
         claim_repo=claim_repo,
         step_repo=MagicMock(append_step=AsyncMock()),

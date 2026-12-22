@@ -42,6 +42,9 @@ class SourceFetchOutcome(BaseModel):
     vendor_cost_usd: float = 0.0
     # True for credentialed (customer-licensed) sources: their data is per-org.
     licensed: bool = False
+    # The vendor answered and has nothing for this symbol (``NoMarketDataError``),
+    # as opposed to never answering. Lets callers tell "declined" from "degraded".
+    no_data: bool = False
 
 
 class IngestionOrchestratorResult(BaseModel):
@@ -204,7 +207,9 @@ class ResilientIngestionOrchestrator:
                     error=f"no data for {exc.symbol!r}{queried}"
                     + (f": {exc.detail}" if exc.detail else ""),
                     attempts=attempt,
+                    vendor_cost_usd=exc.vendor_cost_usd,
                     licensed=licensed,
+                    no_data=True,
                 )
             except VendorAuthError:
                 # Rejected credentials: retrying only risks a vendor lockout. Fixed code,

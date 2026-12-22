@@ -15,7 +15,7 @@ export function isClerkFullyConfigured(): boolean {
  * playwright.config webServer env — never in a deployed environment.
  */
 export function isE2eClerkBypassEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_E2E_BYPASS_CLERK === "1";
+  return process.env.NEXT_PUBLIC_E2E_BYPASS_CLERK?.trim() === "1";
 }
 
 /**

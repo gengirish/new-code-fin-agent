@@ -180,6 +180,16 @@ export function ProvenanceDrawer({
         <div className="flex-1 overflow-y-auto p-5">
           <p className="text-sm leading-relaxed text-foreground">{claim.text}</p>
 
+          {claim.evidence_fallback && claim.evidence_ids.length > 0 && (
+            <p
+              data-testid="provenance-fallback-note"
+              className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-600 dark:text-amber-400"
+            >
+              Fallback reference: the model cited no valid evidence for this claim, so Quorum
+              attached the run&apos;s first evidence item. Treat it as a placeholder, not a citation.
+            </p>
+          )}
+
           <div className="mt-6 space-y-4">
             {claim.evidence_ids.length === 0 ? (
               <p className="text-sm text-muted-foreground">No evidence references linked.</p>

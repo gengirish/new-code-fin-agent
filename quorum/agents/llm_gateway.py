@@ -17,7 +17,6 @@ from pydantic import BaseModel
 
 from quorum.agents.llm_tiers import (
     MODEL_COSTS,
-    NIM_DEFAULT_MODEL,
     LLMTier,
     ResolvedModel,
     anthropic_api_keys,
@@ -359,7 +358,7 @@ def _build_chat_model(
             from langchain_openai import ChatOpenAI
 
             return ChatOpenAI(
-                model=model or NIM_DEFAULT_MODEL,
+                model=model,
                 temperature=temperature,
                 api_key=os.environ.get("NIM_API_KEY"),
                 base_url="https://integrate.api.nvidia.com/v1",

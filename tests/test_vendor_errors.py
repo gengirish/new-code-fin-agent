@@ -290,15 +290,14 @@ async def test_yahoo_fresh_bars_do_not_raise() -> None:
 
 
 @pytest.mark.asyncio
-async def test_yahoo_fetch_labels_the_stub_with_the_typed_reason(
+async def test_yahoo_fetch_raises_the_typed_error_instead_of_a_stub(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Behaviourally safe: still a labelled stub, now with an unambiguous cause."""
+    """D10: a live fetch never fabricates a quote; the typed cause propagates."""
     monkeypatch.delenv("QUORUM_INGESTION_STUB", raising=False)
     client = _client(response=_FakeResponse(status_code=429, json_data={}))
-    result = await YahooFinanceSource(client=client).fetch("AAPL")
-    assert result.stub is True
-    assert result.items[0].metadata["stub_reason"] == "vendor_rate_limited"
+    with pytest.raises(VendorRateLimitError):
+        await YahooFinanceSource(client=client).fetch("AAPL")
 
 
 # ---------------------------------------------------------------------------

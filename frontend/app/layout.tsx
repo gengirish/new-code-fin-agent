@@ -6,6 +6,7 @@ import { Providers } from "@/components/providers";
 import { themeInitScript } from "@/lib/theme";
 
 import "./globals.css";
+import { envUrl } from "@/lib/env";
 
 const display = Newsreader({
   subsets: ["latin"],
@@ -27,7 +28,7 @@ const mono = IBM_Plex_Mono({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://quorum.research";
+const siteUrl = envUrl(process.env.NEXT_PUBLIC_SITE_URL, "https://quorum.research");
 
 export const metadata: Metadata = {
   title: {

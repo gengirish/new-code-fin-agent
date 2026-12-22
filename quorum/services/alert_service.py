@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from uuid import UUID
 
 import httpx
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from quorum.config import get_settings
+from quorum.domain.approval import AUTOPILOT_SOURCE
 from quorum.domain.enums import AlertType
 from quorum.domain.models import AlertEvent, AnalysisRun
 from quorum.infra.db import set_org_context
@@ -20,6 +23,8 @@ from quorum.repositories.watchlist import WatchlistRepository
 logger = logging.getLogger(__name__)
 
 _CONVICTION_SHIFT_THRESHOLD = 0.15
+# Strong references so fire-and-forget webhook tasks are not garbage-collected mid-flight.
+_PENDING_NOTIFICATIONS: set[asyncio.Task] = set()
 _PM_AGENTS = frozenset({"portfolio_manager", "pm"})
 
 
@@ -121,6 +126,50 @@ class AlertService:
             alert_type=AlertType.THESIS_CHANGED,
             message=message,
         )
+
+    async def check_after_finalize(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        run: AnalysisRun,
+    ) -> AlertEvent | None:
+        """Thesis-change check for a run that has just been finalised (QA D9).
+
+        Only autopilot runs carry a watchlist item. The alert row is written in the
+        caller's transaction; the webhook fires only once that transaction commits.
+        """
+        if run.source != AUTOPILOT_SOURCE:
+            return None
+        raw_item_id = (run.config or {}).get("watchlist_item_id")
+        if not raw_item_id:
+            return None
+        try:
+            item_id = UUID(str(raw_item_id))
+        except ValueError:
+            logger.warning("run %s has a malformed watchlist_item_id", run.id)
+            return None
+        alert = await self.check_thesis_changed(
+            session, org_id, watchlist_item_id=item_id, new_run_id=run.id
+        )
+        if alert is not None:
+            logger.info(
+                "thesis_changed alert created",
+                extra={"org_id": str(org_id), "run_id": str(run.id), "alert_id": str(alert.id)},
+            )
+            self._notify_after_commit(session, alert)
+        return alert
+
+    def _notify_after_commit(self, session: AsyncSession, alert: AlertEvent) -> None:
+        """Deliver the webhook only if the alert row is actually committed."""
+        loop = asyncio.get_running_loop()
+        payload_alert = alert
+
+        def _fire(_sync_session) -> None:
+            task = loop.create_task(self.notify_thesis_changed(payload_alert))
+            _PENDING_NOTIFICATIONS.add(task)
+            task.add_done_callback(_PENDING_NOTIFICATIONS.discard)
+
+        event.listen(session.sync_session, "after_commit", _fire, once=True)
 
     async def notify_thesis_changed(self, alert_event: AlertEvent) -> None:
         """Deliver thesis_changed alert via webhook when configured; otherwise log only."""

@@ -17,6 +17,7 @@ from quorum.agents.state import (
     ClaimOutput,
     DebateRound,
     DecisionDraft,
+    evidence_fallback_flags,
     evidence_snippet,
     merge_cost,
     record_route,
@@ -34,7 +35,8 @@ def _drafts_to_claims(
     stub: bool,
     evidence_ids: list[str],
 ) -> list[ClaimOutput]:
-    drafts = sanitize_claim_evidence(state, drafts, evidence_ids, agent=agent)
+    clean = sanitize_claim_evidence(state, drafts, evidence_ids, agent=agent)
+    flags = evidence_fallback_flags(state, drafts, clean)
     return [
         ClaimOutput(
             text=d.text,
@@ -43,8 +45,9 @@ def _drafts_to_claims(
             evidence_ids=d.evidence_ids,
             agent=agent,
             stub=stub,
+            evidence_fallback=fallback,
         )
-        for d in drafts
+        for d, fallback in zip(clean, flags, strict=True)
     ]
 
 

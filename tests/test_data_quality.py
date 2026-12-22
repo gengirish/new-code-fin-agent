@@ -250,6 +250,20 @@ class TestReportBanner:
         assert "news, social" in banner
         assert "sec_edgar" not in banner
 
+    def test_degraded_run_lists_unreachable_sources_without_claiming_synthetic(self) -> None:
+        dq = {
+            "stub_evidence_count": 0,
+            "sources": {},
+            "declined_sources": {
+                "news": {"reason": "unavailable", "detail": "network down"},
+                "sec_edgar": {"reason": "no_data", "detail": "no CIK"},
+            },
+        }
+        banner = _data_quality_banner(self._run("degraded", dq))
+        assert "unreachable" in banner and "news" in banner
+        assert "sec_edgar" not in banner  # an honest "no data" is not degradation
+        assert "Synthetic" not in banner
+
 
 class TestBackfillClassification:
     def test_stub_return_is_recognized_exactly(self) -> None:

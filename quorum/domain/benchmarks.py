@@ -14,6 +14,8 @@ _SUFFIX_BENCHMARKS: dict[str, str] = {
     ".L": "^FTSE",  # London -> FTSE 100
     ".HK": "^HSI",  # Hong Kong -> Hang Seng
     ".DE": "^GDAXI",  # Frankfurt -> DAX
+    ".NS": "^NSEI",  # National Stock Exchange of India -> Nifty 50
+    ".BO": "^BSESN",  # Bombay Stock Exchange -> Sensex
 }
 
 DEFAULT_BENCHMARK = "SPY"

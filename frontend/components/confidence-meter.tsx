@@ -1,23 +1,10 @@
+import { convictionDisplay } from "@/lib/conviction";
 import { cn } from "@/lib/utils";
 
 interface ConfidenceMeterProps {
   conviction: number | null | undefined;
   confidenceBand?: string | null;
   className?: string;
-}
-
-function labelFor(conviction: number): string {
-  if (conviction >= 0.75) return "High conviction";
-  if (conviction >= 0.5) return "Moderate";
-  if (conviction >= 0.25) return "Low";
-  return "Uncertain";
-}
-
-function bandLabel(band: string): string {
-  if (band === "high") return "High confidence band";
-  if (band === "medium") return "Medium confidence band";
-  if (band === "low") return "Low confidence band";
-  return "Confidence band pending";
 }
 
 function bandColor(band: string): string {
@@ -32,9 +19,9 @@ export function ConfidenceMeter({
   confidenceBand,
   className,
 }: ConfidenceMeterProps) {
-  const value = conviction ?? 0;
-  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
-  const band = confidenceBand?.toLowerCase() ?? null;
+  // One mapping for both labels; nothing but "—" while the decision is pending (QA D14).
+  const display = convictionDisplay(conviction, confidenceBand);
+  const pct = display.pending ? 0 : Math.round(display.fraction * 100);
 
   return (
     <div
@@ -51,7 +38,7 @@ export function ConfidenceMeter({
           data-testid="run-conviction"
           className="font-display text-3xl font-medium tabular-nums text-foreground"
         >
-          {pct}%
+          {display.percent}
         </span>
       </div>
       <div className="relative h-2.5 overflow-hidden rounded-full bg-border/60">
@@ -60,15 +47,16 @@ export function ConfidenceMeter({
           style={{ width: `${pct}%` }}
         />
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">
-        {conviction == null ? "Awaiting portfolio manager decision…" : labelFor(value)}
+      <p className="mt-3 text-xs text-muted-foreground" data-testid="run-conviction-label">
+        {display.label}
       </p>
-      {band && (
+      {display.evidence && (
         <p
           data-testid="confidence-band"
-          className={cn("mt-2 text-xs font-medium", bandColor(band))}
+          title="From source credibility and contradictions between agents; describes the evidence, not the decision."
+          className={cn("mt-2 text-xs font-medium", bandColor(display.evidence.band))}
         >
-          {bandLabel(band)}
+          {display.evidence.label}
         </p>
       )}
     </div>
