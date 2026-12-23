@@ -216,23 +216,7 @@ async def test_lookup_works_under_forced_rls_without_org_context(
     org_a: Organization,
 ) -> None:
     """The pre-auth lookup must work for a role that does not bypass RLS."""
-    role = "quorum_apikey_probe"
-    async with session_factory() as session:
-        await session.execute(
-            text(
-                f"""
-                DO $$ BEGIN
-                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{role}') THEN
-                        CREATE ROLE {role} NOLOGIN NOSUPERUSER NOBYPASSRLS;
-                    END IF;
-                END $$
-                """
-            )
-        )
-        await session.execute(text(f"GRANT SELECT, UPDATE ON api_keys TO {role}"))
-        await session.execute(text(f"GRANT SELECT, INSERT ON usage_records TO {role}"))
-        await session.commit()
-
+    role = "quorum_app"  # the production role (migration 020)
     _, raw = await issue_key(session_factory, org_a, ["read"])
     from quorum.services.api_key_service import hash_api_key
 

@@ -6,7 +6,6 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
-import pytest_asyncio
 from httpx import AsyncClient
 from quorum.config import get_settings
 from quorum.domain.errors import PermissionDeniedError
@@ -28,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 pytestmark = pytest.mark.integration
 
-_PROBE_ROLE = "quorum_rls_probe"
+_PROBE_ROLE = "quorum_app"  # the production role (migration 020)
 BATCH = "2026-W50"
 UNIVERSE = "1.0.0"
 
@@ -82,26 +81,6 @@ async def _record(
         )
         await session.commit()
         return entry
-
-
-@pytest_asyncio.fixture
-async def probe_role(session_factory: async_sessionmaker[AsyncSession]) -> None:
-    async with session_factory() as session:
-        await session.execute(
-            text(
-                f"""
-                DO $$ BEGIN
-                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{_PROBE_ROLE}') THEN
-                        CREATE ROLE {_PROBE_ROLE} NOLOGIN NOSUPERUSER NOBYPASSRLS;
-                    END IF;
-                END $$
-                """
-            )
-        )
-        await session.execute(
-            text(f"GRANT SELECT ON track_record_entries, track_record_batches TO {_PROBE_ROLE}")
-        )
-        await session.commit()
 
 
 # --- decisions carry the forecast ------------------------------------------------------
@@ -160,7 +139,9 @@ async def test_database_rejects_mutation_of_the_record(
         await session.commit()
     async with session_factory() as session:
         await set_org_context(session, org_a.id)
-        with pytest.raises(DBAPIError, match="append-only"):
+        # The trigger refuses every role; as quorum_app (no TRUNCATE grant, migration
+        # 020) TRUNCATE is refused by privileges before the trigger is reached.
+        with pytest.raises(DBAPIError, match="append-only|permission denied"):
             await session.execute(text(statement))
 
 
@@ -236,7 +217,6 @@ async def test_track_record_tables_are_isolated_by_org(
     session_factory: async_sessionmaker[AsyncSession],
     org_a: Organization,
     org_b: Organization,
-    probe_role: None,
 ) -> None:
     service = TrackRecordService()
     run_a = await _make_decision(session_factory, org_a.id, ticker="AAPL")

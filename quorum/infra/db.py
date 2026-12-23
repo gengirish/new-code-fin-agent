@@ -41,7 +41,8 @@ def _apply_org_context(
     connection: Connection,
 ) -> None:
     # Without this, any write after a mid-flow commit runs with no org context and
-    # RLS's WITH CHECK rejects it in production, where the role does not bypass RLS.
+    # RLS's WITH CHECK rejects it wherever the app connects as ``quorum_app`` (migration
+    # 020), the role that does not bypass RLS.
     # Sessions that never called set_org_context (cross-org cron queries) are untouched.
     org_id = session.info.get(_ORG_CONTEXT_KEY)
     if org_id is not None:

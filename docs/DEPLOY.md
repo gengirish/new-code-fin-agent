@@ -16,7 +16,8 @@ Set on **both** `new-code-fin-api` and `quorum-worker` unless noted.
 
 | Variable | API | Worker | Notes |
 |----------|-----|--------|-------|
-| `DATABASE_URL` | yes | yes | `postgresql+asyncpg://…@…neon.tech/…?sslmode=require` |
+| `DATABASE_URL` | yes | yes | `postgresql+asyncpg://quorum_app:…@…neon.tech/…?sslmode=require` — the app role, never the owner (see "Database roles") |
+| `MIGRATION_DATABASE_URL` | yes | no | Owner-role URL (`neondb_owner`), read only by Alembic |
 | `REDIS_URL` | yes | yes | **Write token** — see format below |
 | `NIM_API_KEY` | yes | yes | **Required** — the `fast` tier (4 analyst nodes) routes here |
 | `ANTHROPIC_API_KEY` | yes | yes | **Required** — `standard` and `premium` tiers route here |
@@ -57,11 +58,20 @@ Run once per release **before** traffic, or via SSH after deploy:
 fly ssh console -a new-code-fin-api -C "alembic upgrade head"
 ```
 
+Alembic connects as `MIGRATION_DATABASE_URL` when it is set, else `DATABASE_URL`. The app
+role (`quorum_app`) cannot run DDL, so wherever the app connects as `quorum_app` the
+owner URL must be in `MIGRATION_DATABASE_URL`.
+
 Local against Neon:
 
 ```bash
-DATABASE_URL='postgresql+asyncpg://…' alembic upgrade head
+MIGRATION_DATABASE_URL='postgresql+asyncpg://neondb_owner:…' alembic upgrade head
 ```
+
+New tables pick up `quorum_app`'s SELECT/INSERT/UPDATE/DELETE grants from the default
+privileges migration 020 sets, as long as the migration runs as the same owner role. A
+table that must be append-only revokes UPDATE and DELETE in its own migration, as 020
+does for `audit_logs`.
 
 ## 3. Deploy API and worker
 
@@ -203,28 +213,52 @@ o = g.structured(PortfolioManagerOutput, build_messages('PM. Structured only.','
 print('OK', g.provider, g.model, o.rating, round(g.usage.cost_usd,5))\""
 ```
 
-### Verify the database role cannot bypass Row-Level Security
+### Database roles: the app must not bypass Row-Level Security
 
 **This is not checkable from the migrations, and the schema is inert if it is wrong.**
 PostgreSQL exempts superusers and `BYPASSRLS` roles from RLS entirely; `FORCE ROW LEVEL
-SECURITY` extends enforcement to the table *owner*, not to a superuser. So a correct
-`org_isolation` policy on every table still leaks across tenants if the app connects as a
-superuser.
+SECURITY` extends enforcement to the table *owner*, not to a superuser or a `BYPASSRLS`
+role. Neon's `neondb_owner` has `BYPASSRLS`, so an app connected as it sees every org.
+
+Two roles:
+
+| Role | Used by | Rights |
+|------|---------|--------|
+| `neondb_owner` (owner) | Alembic, via `MIGRATION_DATABASE_URL` | Owns the schema; bypasses RLS |
+| `quorum_app` | API and worker, via `DATABASE_URL` | DML on tenant tables under RLS; `audit_logs` SELECT/INSERT only; owns the LangGraph `checkpoint*` tables; CREATE on `public` (LangGraph's `setup()` needs it) |
+
+Migration 020 creates `quorum_app` with `NOLOGIN` and no password. Enable it once per
+environment, with a generated password that goes only into Fly secrets:
 
 ```bash
-psql "$DATABASE_URL" -c "SELECT current_user, usesuper, userepl FROM pg_user WHERE usename = current_user;"
+neonctl psql <branch> --project-id <project> --role-name neondb_owner -- \
+  -c "ALTER ROLE quorum_app LOGIN PASSWORD '<generated>'"
 ```
 
-`usesuper` must be `f`. Also confirm the role lacks `BYPASSRLS` (`rolbypassrls` in
-`pg_roles`). Note the local `docker compose` Postgres provisions its role **as a
-superuser**, which is why `tests/test_rls.py` cannot observe isolation locally — those
-failures are an environment artifact, not a policy defect.
+Create the role with SQL (migration 020), not from the Neon console or `neonctl roles
+create`: Neon makes those roles members of `neon_superuser`, which has `BYPASSRLS`, and a
+member can `SET ROLE` to it. Migration 020 refuses to run if a `quorum_app` already exists
+that has `SUPERUSER` or `BYPASSRLS`, or is a member of a role that does.
+
+Verify from the running app (the machine's `DATABASE_URL`):
+
+```sql
+SELECT current_user, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user;
+-- expect: quorum_app | f | f
+SELECT set_config('app.current_org_id', gen_random_uuid()::text, false);
+SELECT count(*) FROM analysis_runs;   -- expect 0: an unknown org sees nothing
+```
+
+CI runs the backend tests and the E2E journeys connected as `quorum_app` (migrations run as
+the superuser), so a query issued without org context returns nothing there and fails a
+test. Local `docker compose` connects as a superuser; set `DATABASE_URL` to `quorum_app`
+(after enabling its login as above) to reproduce CI.
 
 Manual checklist:
 
 1. `GET /api/v1/health` → ok
 2. Confirm live mode: no `QUORUM_LLM_STUB` secret; no `QUORUM_INGESTION_STUB` in fly env;
-   then run the two verification blocks above — health alone does not cover either
+   then run the verification blocks above — health alone does not cover either
 3. Worker running: `fly machine list -a quorum-worker`
 4. Create analysis run for `AAPL` → reaches **awaiting review** at PM (HITL), no stub banner
 5. **Generate report** → **Download** returns HTML (R2 optional; API serves when unconfigured)

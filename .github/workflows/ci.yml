@@ -47,7 +47,10 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      DATABASE_URL: postgresql+asyncpg://quorum:quorum@localhost:5432/quorum
+      # Migrate as the bootstrap superuser; run as quorum_app (migration 020), the
+      # production role, so RLS is enforced and a query without org context fails here.
+      DATABASE_URL: postgresql+asyncpg://quorum_app:quorum_app@localhost:5432/quorum
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://quorum:quorum@localhost:5432/quorum
       REDIS_URL: redis://localhost:6379/0
       APP_ENV: development
     steps:
@@ -73,6 +76,14 @@ jobs:
 
       - name: Run migrations
         run: alembic upgrade head
+
+      # Migration 020 creates quorum_app without LOGIN; each environment enables it.
+      - name: Let the app role log in
+        env:
+          PGPASSWORD: quorum
+        run: >-
+          psql -h localhost -U quorum -d quorum -v ON_ERROR_STOP=1
+          -c "ALTER ROLE quorum_app LOGIN PASSWORD 'quorum_app'"
 
       - name: Run tests
         run: pytest tests/ -v
@@ -108,7 +119,10 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      DATABASE_URL: postgresql+asyncpg://quorum:quorum@localhost:5432/quorum
+      # Migrate as the bootstrap superuser; run as quorum_app (migration 020), the
+      # production role, so RLS is enforced and a query without org context fails here.
+      DATABASE_URL: postgresql+asyncpg://quorum_app:quorum_app@localhost:5432/quorum
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://quorum:quorum@localhost:5432/quorum
       REDIS_URL: redis://localhost:6379/0
       APP_ENV: development
       QUORUM_LLM_STUB: "1"
@@ -128,6 +142,14 @@ jobs:
 
       - name: Run migrations
         run: alembic upgrade head
+
+      # Migration 020 creates quorum_app without LOGIN; each environment enables it.
+      - name: Let the app role log in
+        env:
+          PGPASSWORD: quorum
+        run: >-
+          psql -h localhost -U quorum -d quorum -v ON_ERROR_STOP=1
+          -c "ALTER ROLE quorum_app LOGIN PASSWORD 'quorum_app'"
 
       - name: Start API and worker
         run: |

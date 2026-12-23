@@ -6,7 +6,6 @@ import hashlib
 from uuid import uuid4
 
 import pytest
-import pytest_asyncio
 from quorum.domain.models import ApiKey, Organization
 from quorum.infra.db import set_org_context
 from sqlalchemy import select, text
@@ -14,33 +13,17 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 pytestmark = pytest.mark.integration
 
-_RLS_PROBE_ROLE = "quorum_rls_probe"
+# The role the app connects as in production (migration 020): no BYPASSRLS.
+_APP_ROLE = "quorum_app"
 
 
 async def _read_as_ordinary_role(session: AsyncSession) -> None:
-    """Drop superuser for this transaction: superusers bypass RLS, even FORCE RLS.
+    """Read as ``quorum_app`` for this transaction: superusers bypass RLS, even FORCE RLS.
 
-    CI and docker-compose connect as the bootstrap superuser, unlike production.
+    Local docker-compose connects as the bootstrap superuser; CI connects as
+    ``quorum_app`` already, where this is a no-op.
     """
-    await session.execute(text(f"SET LOCAL ROLE {_RLS_PROBE_ROLE}"))
-
-
-@pytest_asyncio.fixture
-async def rls_probe_role(session_factory: async_sessionmaker[AsyncSession]) -> None:
-    async with session_factory() as session:
-        await session.execute(
-            text(
-                f"""
-                DO $$ BEGIN
-                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{_RLS_PROBE_ROLE}') THEN
-                        CREATE ROLE {_RLS_PROBE_ROLE} NOLOGIN NOSUPERUSER NOBYPASSRLS;
-                    END IF;
-                END $$
-                """
-            )
-        )
-        await session.execute(text(f"GRANT SELECT ON api_keys TO {_RLS_PROBE_ROLE}"))
-        await session.commit()
+    await session.execute(text(f"SET LOCAL ROLE {_APP_ROLE}"))
 
 
 @pytest.mark.asyncio
@@ -83,7 +66,6 @@ async def test_org_a_context_sees_only_org_a_api_keys(
     session_factory: async_sessionmaker[AsyncSession],
     org_a: Organization,
     org_b: Organization,
-    rls_probe_role: None,
 ) -> None:
     key_a = await _insert_api_key(session_factory, org_a, label="org-a")
     await _insert_api_key(session_factory, org_b, label="org-b")
@@ -104,7 +86,6 @@ async def test_org_b_cannot_see_org_a_api_keys(
     session_factory: async_sessionmaker[AsyncSession],
     org_a: Organization,
     org_b: Organization,
-    rls_probe_role: None,
 ) -> None:
     key_a = await _insert_api_key(session_factory, org_a, label="org-a-hidden")
     await _insert_api_key(session_factory, org_b, label="org-b-visible")

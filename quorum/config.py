@@ -4,6 +4,13 @@ from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def connect_args_for(url: str) -> dict[str, bool]:
+    """asyncpg connect args for a database URL (Neon needs TLS)."""
+    if "neon.tech" in url:
+        return {"ssl": True}
+    return {}
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -14,6 +21,10 @@ class Settings(BaseSettings):
     app_env: str = "development"
     debug: bool = False
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/quorum"
+    # Owner-role URL used only by Alembic. The app connects as ``quorum_app`` (no
+    # BYPASSRLS), which cannot run DDL; migrations need the role that owns the schema.
+    # Unset: Alembic uses DATABASE_URL (local dev and single-role setups).
+    migration_database_url: str | None = None
     # Scale-to-zero Postgres billed by compute uptime (Neon). Auto-detected from the
     # URL; set DATABASE_SERVERLESS=false to keep a warm pool on a dedicated instance.
     database_serverless: bool | None = None
@@ -128,7 +139,7 @@ class Settings(BaseSettings):
             return int(value)
         return value
 
-    @field_validator("database_url", mode="before")
+    @field_validator("database_url", "migration_database_url", mode="before")
     @classmethod
     def normalize_database_url(cls, value: object) -> object:
         if not isinstance(value, str):
@@ -154,9 +165,11 @@ class Settings(BaseSettings):
 
     @property
     def database_connect_args(self) -> dict[str, bool]:
-        if "neon.tech" in self.database_url:
-            return {"ssl": True}
-        return {}
+        return connect_args_for(self.database_url)
+
+    @property
+    def alembic_database_url(self) -> str:
+        return self.migration_database_url or self.database_url
 
     @property
     def exa_news_domain_list(self) -> list[str]:
