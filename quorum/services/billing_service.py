@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from uuid import UUID
 
 import stripe
@@ -94,7 +95,7 @@ class BillingService:
 
         stripe.api_key = self._settings.stripe_secret_key
         try:
-            event = stripe.Webhook.construct_event(
+            stripe.Webhook.construct_event(
                 payload,
                 sig_header,
                 self._settings.stripe_webhook_secret,
@@ -102,6 +103,10 @@ class BillingService:
         except stripe.SignatureVerificationError as exc:
             raise ValueError("Invalid Stripe signature") from exc
 
+        # Read the verified payload as plain JSON. The StripeObject construct_event
+        # returns stopped being a dict in stripe-python 12, so ``.get`` on it raises
+        # AttributeError and every checkout event failed with a 500.
+        event = json.loads(payload)
         event_type = event["type"]
         if event_type == "checkout.session.completed":
             checkout_session = event["data"]["object"]
