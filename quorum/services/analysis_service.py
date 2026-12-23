@@ -27,6 +27,7 @@ from quorum.domain.data_quality import (
     derive_run_mode,
     market_data_missing,
     no_market_data_message,
+    stub_reasons_allowed,
     summarize_evidence_quality,
     summarize_source_declines,
 )
@@ -187,9 +188,14 @@ class AnalysisService:
         try:
             if market_data_missing(ingestion_stats):
                 raise InvalidInputError(no_market_data_message(run.ticker_symbol, ingestion_stats))
-            # A past-dated run sees only evidence published by its trade date.
+            # A past-dated run sees only evidence published by its trade date, and a
+            # live run none of the placeholder data sources wrote before D10.
             evidence_rows = await self._evidence_repo.list_for_ticker(
-                session, org_id, run.ticker_symbol, as_of=run_evidence_as_of(run)
+                session,
+                org_id,
+                run.ticker_symbol,
+                as_of=run_evidence_as_of(run),
+                stub_reasons=stub_reasons_allowed(ingestion_stub=ingestion_stub_enabled()),
             )
             mode = await self._record_data_quality(
                 session, run, evidence_rows, redis_client, ingestion_stats=ingestion_stats

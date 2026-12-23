@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
@@ -65,8 +66,13 @@ class EvidenceRepository:
         *,
         as_of: datetime | None = None,
         limit: int = 500,
+        stub_reasons: Sequence[str] | None = None,
     ) -> list[Evidence]:
         """Newest evidence for a ticker, restricted to what was known at ``as_of``.
+
+        ``stub_reasons`` None loads stub rows (``metadata.stub``) like any other;
+        otherwise only stub rows whose ``stub_reason`` is listed are loaded. The filter
+        runs before ``limit``, so dropped rows do not take the places of real ones.
 
         ``as_of`` None (a live run) applies no point-in-time filter. Otherwise a
         dated row must be published at or before ``as_of``; an undated row is
@@ -90,6 +96,16 @@ class EvidenceRepository:
             Evidence.org_id == org_id,
             or_(Evidence.run_id.in_(ingested), Evidence.document_id.in_(uploaded)),
         )
+        if stub_reasons is not None:
+            # Text, not a boolean cast: a cast raises on any row that stores the flag
+            # as a string, and would fail the whole query.
+            is_stub = func.coalesce(Evidence.metadata_["stub"].as_string(), "false") == "true"
+            stmt = stmt.where(
+                or_(
+                    ~is_stub,
+                    Evidence.metadata_["stub_reason"].as_string().in_(list(stub_reasons)),
+                )
+            )
         if as_of is not None:
             stmt = stmt.where(
                 or_(

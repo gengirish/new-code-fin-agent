@@ -21,6 +21,24 @@ RunMode = Literal["live", "degraded", "stub"]
 
 RUN_MODES: tuple[RunMode, ...] = ("live", "degraded", "stub")
 
+# Stub evidence a live run may still load: the labelled demo vendor, which is enabled
+# only outside production (``ENABLE_MOCK_VENDOR``) and degrades the run on purpose.
+LABELLED_DEMO_STUB_REASONS: tuple[str, ...] = ("mock_vendor_demo",)
+
+
+def stub_reasons_allowed(*, ingestion_stub: bool) -> tuple[str, ...] | None:
+    """Which stub evidence a run may load: ``None`` for all of it, else these reasons.
+
+    Live sources stopped fabricating data (D10), but the placeholder posts, filings and
+    headlines they wrote before that are still stored, and a run loads a ticker's newest
+    evidence whatever run ingested it. Loaded, they reached the agents' prompts -- a
+    "[STUB] $MSFT momentum looks strong" post became a bullish sentiment claim -- and
+    marked every later run for that ticker degraded. They stay stored for the audit
+    trail of the decisions that cited them; a live run does not load them. A run in
+    ingestion stub mode is built from stub evidence on purpose and loads all of it.
+    """
+    return None if ingestion_stub else LABELLED_DEMO_STUB_REASONS
+
 
 def _metadata(item: Any) -> Mapping[str, Any]:
     if isinstance(item, Mapping):
