@@ -31,14 +31,20 @@ class ReportRepository:
         await session.flush()
         return row
 
-    async def get_by_id(self, session: AsyncSession, report_id: UUID) -> Report | None:
-        result = await session.execute(select(Report).where(Report.id == report_id))
+    async def get_by_id(
+        self, session: AsyncSession, report_id: UUID, *, org_id: UUID
+    ) -> Report | None:
+        result = await session.execute(
+            select(Report).where(Report.id == report_id, Report.org_id == org_id)
+        )
         return result.scalar_one_or_none()
 
-    async def list_for_run(self, session: AsyncSession, analysis_run_id: UUID) -> list[Report]:
+    async def list_for_run(
+        self, session: AsyncSession, analysis_run_id: UUID, *, org_id: UUID
+    ) -> list[Report]:
         result = await session.execute(
             select(Report)
-            .where(Report.analysis_run_id == analysis_run_id)
+            .where(Report.analysis_run_id == analysis_run_id, Report.org_id == org_id)
             .order_by(Report.created_at.desc())
         )
         return list(result.scalars().all())

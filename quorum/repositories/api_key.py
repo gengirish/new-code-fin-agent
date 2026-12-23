@@ -52,10 +52,15 @@ class ApiKeyRepository:
         self,
         session: AsyncSession,
         *,
+        org_id: UUID,
         key_id: UUID,
         at: datetime,
     ) -> None:
-        await session.execute(update(ApiKey).where(ApiKey.id == key_id).values(last_used_at=at))
+        await session.execute(
+            update(ApiKey)
+            .where(ApiKey.id == key_id, ApiKey.org_id == org_id)
+            .values(last_used_at=at)
+        )
 
     async def list_by_org(self, session: AsyncSession, org_id: UUID) -> list[ApiKey]:
         result = await session.execute(

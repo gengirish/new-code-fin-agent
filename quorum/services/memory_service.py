@@ -83,7 +83,7 @@ class MemoryService:
         ticker: str,
     ) -> UUID | None:
         await set_org_context(session, org_id)
-        existing = await self._decision_repo.get_by_run_id(session, run_id)
+        existing = await self._decision_repo.get_by_run_id(session, run_id, org_id=org_id)
         if existing is not None:
             return existing.id
 
@@ -111,7 +111,7 @@ class MemoryService:
         decision_id: UUID,
     ) -> list[UUID]:
         await set_org_context(session, org_id)
-        decision = await self._decision_repo.get_by_id(session, decision_id)
+        decision = await self._decision_repo.get_by_id(session, decision_id, org_id=org_id)
         if decision is None or decision.org_id != org_id:
             msg = f"Decision {decision_id} not found for org {org_id}"
             raise ValueError(msg)
@@ -125,7 +125,7 @@ class MemoryService:
 
         for horizon, delta in HORIZON_DELTAS.items():
             existing = await self._outcome_repo.get_by_decision_and_horizon(
-                session, decision_id, horizon
+                session, decision_id, horizon, org_id=org_id
             )
             if existing is not None:
                 continue
@@ -224,7 +224,7 @@ class MemoryService:
                 if today < decided_date + delta:
                     continue
                 existing = await self._outcome_repo.get_by_decision_and_horizon(
-                    session, decision.id, horizon
+                    session, decision.id, horizon, org_id=org_id
                 )
                 if existing is None:
                     due.append(decision)
@@ -274,16 +274,16 @@ class MemoryService:
         decision_id: UUID,
     ) -> UUID | None:
         await set_org_context(session, org_id)
-        existing = await self._lesson_repo.get_by_decision(session, decision_id)
+        existing = await self._lesson_repo.get_by_decision(session, decision_id, org_id=org_id)
         if existing is not None:
             return existing.id
 
-        decision = await self._decision_repo.get_by_id(session, decision_id)
+        decision = await self._decision_repo.get_by_id(session, decision_id, org_id=org_id)
         if decision is None or decision.org_id != org_id:
             msg = f"Decision {decision_id} not found for org {org_id}"
             raise ValueError(msg)
 
-        outcomes = await self._outcome_repo.list_by_decision(session, decision_id)
+        outcomes = await self._outcome_repo.list_by_decision(session, decision_id, org_id=org_id)
         settings = self._settings or get_settings()
         benchmark_symbol = benchmark_for(decision.ticker, default=settings.DEFAULT_BENCHMARK)
         has_ticker_prices = await self._market_repo.has_price_data(session, org_id, decision.ticker)
@@ -390,8 +390,10 @@ class MemoryService:
 
         items: list[dict[str, Any]] = []
         for decision in decisions:
-            outcomes = await self._outcome_repo.list_by_decision(session, decision.id)
-            lesson = await self._lesson_repo.get_by_decision(session, decision.id)
+            outcomes = await self._outcome_repo.list_by_decision(
+                session, decision.id, org_id=org_id
+            )
+            lesson = await self._lesson_repo.get_by_decision(session, decision.id, org_id=org_id)
             items.append(
                 {
                     "decision": decision,
@@ -413,8 +415,8 @@ class MemoryService:
         decision = await self._decision_repo.mark_shipped(session, decision_id, org_id, destination)
         if decision is None:
             return None
-        outcomes = await self._outcome_repo.list_by_decision(session, decision_id)
-        lesson = await self._lesson_repo.get_by_decision(session, decision_id)
+        outcomes = await self._outcome_repo.list_by_decision(session, decision_id, org_id=org_id)
+        lesson = await self._lesson_repo.get_by_decision(session, decision_id, org_id=org_id)
         debate = await load_debate_cases(session, decision)
         return {
             "decision": decision,
@@ -431,11 +433,11 @@ class MemoryService:
         decision_id: UUID,
     ) -> dict[str, Any] | None:
         await set_org_context(session, org_id)
-        decision = await self._decision_repo.get_by_id(session, decision_id)
+        decision = await self._decision_repo.get_by_id(session, decision_id, org_id=org_id)
         if decision is None or decision.org_id != org_id:
             return None
-        outcomes = await self._outcome_repo.list_by_decision(session, decision_id)
-        lesson = await self._lesson_repo.get_by_decision(session, decision_id)
+        outcomes = await self._outcome_repo.list_by_decision(session, decision_id, org_id=org_id)
+        lesson = await self._lesson_repo.get_by_decision(session, decision_id, org_id=org_id)
         debate = await load_debate_cases(session, decision)
         return {
             "decision": decision,

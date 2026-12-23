@@ -49,7 +49,7 @@ class WatchlistService:
         watchlist_id: UUID,
     ) -> Watchlist | None:
         await set_org_context(session, org_id)
-        row = await self._repo.get_by_id(session, watchlist_id)
+        row = await self._repo.get_by_id(session, watchlist_id, org_id=org_id)
         if row is None or row.org_id != org_id:
             return None
         return row
@@ -61,10 +61,10 @@ class WatchlistService:
         watchlist_id: UUID,
     ) -> bool:
         await set_org_context(session, org_id)
-        row = await self._repo.get_by_id(session, watchlist_id)
+        row = await self._repo.get_by_id(session, watchlist_id, org_id=org_id)
         if row is None or row.org_id != org_id:
             return False
-        return await self._repo.delete(session, watchlist_id)
+        return await self._repo.delete(session, watchlist_id, org_id=org_id)
 
     async def list_items(
         self,
@@ -73,10 +73,10 @@ class WatchlistService:
         watchlist_id: UUID,
     ) -> list[WatchlistItem]:
         await set_org_context(session, org_id)
-        watchlist = await self._repo.get_by_id(session, watchlist_id)
+        watchlist = await self._repo.get_by_id(session, watchlist_id, org_id=org_id)
         if watchlist is None or watchlist.org_id != org_id:
             return []
-        return await self._repo.list_items_by_watchlist(session, watchlist_id)
+        return await self._repo.list_items_by_watchlist(session, watchlist_id, org_id=org_id)
 
     async def add_ticker(
         self,
@@ -86,7 +86,7 @@ class WatchlistService:
         ticker: str,
     ) -> WatchlistItem | None:
         await set_org_context(session, org_id)
-        watchlist = await self._repo.get_by_id(session, watchlist_id)
+        watchlist = await self._repo.get_by_id(session, watchlist_id, org_id=org_id)
         if watchlist is None or watchlist.org_id != org_id:
             return None
         return await self._repo.add_item(
@@ -104,10 +104,12 @@ class WatchlistService:
         item_id: UUID,
     ) -> bool:
         await set_org_context(session, org_id)
-        watchlist = await self._repo.get_by_id(session, watchlist_id)
+        watchlist = await self._repo.get_by_id(session, watchlist_id, org_id=org_id)
         if watchlist is None or watchlist.org_id != org_id:
             return False
-        return await self._repo.remove_item(session, watchlist_id=watchlist_id, item_id=item_id)
+        return await self._repo.remove_item(
+            session, watchlist_id=watchlist_id, item_id=item_id, org_id=org_id
+        )
 
     async def list_all_items_for_org(
         self,

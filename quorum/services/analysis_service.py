@@ -172,12 +172,12 @@ class AnalysisService:
         run with a "did you mean" message instead of debating an empty evidence set.
         """
         await set_org_context(session, org_id)
-        run = await self._run_repo.get_by_id(session, run_id)
+        run = await self._run_repo.get_by_id(session, run_id, org_id=org_id)
         if run is None or run.org_id != org_id:
             msg = f"Analysis run {run_id} not found for org {org_id}"
             raise ValueError(msg)
 
-        await self._run_repo.update_status(session, run_id, status="running")
+        await self._run_repo.update_status(session, run_id, status="running", org_id=org_id)
         # Commit, don't flush: under NullPool a transaction held across the graph's
         # LLM calls sits idle long enough for the server to drop its connection.
         await session.commit()
@@ -244,11 +244,10 @@ class AnalysisService:
                             "trust": extract_trust_payload(final_values),
                             "llm_routes": extract_llm_routes(final_values),
                         },
+                        org_id=org_id,
                     )
                     updated = await self._run_repo.update_status(
-                        session,
-                        run_id,
-                        status="awaiting_review",
+                        session, run_id, status="awaiting_review", org_id=org_id
                     )
                     record_run_output(
                         run_id,
@@ -287,10 +286,7 @@ class AnalysisService:
             try:
                 await session.rollback()
                 await self._run_repo.update_status(
-                    session,
-                    run_id,
-                    status="failed",
-                    error_message=str(exc),
+                    session, run_id, status="failed", error_message=str(exc), org_id=org_id
                 )
                 await session.commit()
             except Exception:
@@ -325,7 +321,9 @@ class AnalysisService:
             ingestion_stub=ingestion_stub_enabled(),
             data_quality=data_quality,
         )
-        await self._run_repo.set_data_quality(session, run.id, data_quality=data_quality, mode=mode)
+        await self._run_repo.set_data_quality(
+            session, run.id, org_id=run.org_id, data_quality=data_quality, mode=mode
+        )
         await session.commit()
         if mode == "degraded":
             degraded = {
@@ -357,7 +355,7 @@ class AnalysisService:
         run_id: UUID,
     ) -> AnalysisRun | None:
         await set_org_context(session, org_id)
-        run = await self._run_repo.get_by_id(session, run_id)
+        run = await self._run_repo.get_by_id(session, run_id, org_id=org_id)
         if run is None or run.org_id != org_id:
             return None
         return run
@@ -373,10 +371,7 @@ class AnalysisService:
         run = await self.get_run(session, org_id, run_id)
         if run is not None and run.status not in ("completed", "failed", "cancelled"):
             await self._run_repo.update_status(
-                session,
-                run_id,
-                status="failed",
-                error_message=error_message,
+                session, run_id, status="failed", error_message=error_message, org_id=org_id
             )
 
     async def list_runs(
@@ -417,14 +412,14 @@ class AnalysisService:
         run_id: UUID,
     ) -> AnalysisRun:
         await set_org_context(session, org_id)
-        run = await self._run_repo.get_by_id(session, run_id)
+        run = await self._run_repo.get_by_id(session, run_id, org_id=org_id)
         if run is None or run.org_id != org_id:
             msg = f"Analysis run {run_id} not found for org {org_id}"
             raise ValueError(msg)
         if run.status not in ("pending", "failed"):
             msg = f"Run {run_id} cannot be retried from status {run.status!r}"
             raise ValueError(msg)
-        reset = await self._run_repo.reset_for_retry(session, run_id)
+        reset = await self._run_repo.reset_for_retry(session, run_id, org_id=org_id)
         if reset is None:
             msg = f"Analysis run {run_id} not found for org {org_id}"
             raise ValueError(msg)
@@ -438,12 +433,12 @@ class AnalysisService:
     ) -> list[dict[str, Any]] | None:
         """Reconstruct War Room stream events from persisted agent steps and debates."""
         await set_org_context(session, org_id)
-        run = await self._run_repo.get_by_id(session, run_id)
+        run = await self._run_repo.get_by_id(session, run_id, org_id=org_id)
         if run is None or run.org_id != org_id:
             return None
 
-        steps = await self._step_repo.list_by_run(session, run_id)
-        debates = await self._debate_repo.list_by_run(session, run_id)
+        steps = await self._step_repo.list_by_run(session, run_id, org_id=org_id)
+        debates = await self._debate_repo.list_by_run(session, run_id, org_id=org_id)
         events: list[dict[str, Any]] = []
 
         for step in steps:
@@ -507,17 +502,19 @@ class AnalysisService:
         run_id: UUID,
     ) -> list[Claim]:
         await set_org_context(session, org_id)
-        run = await self._run_repo.get_by_id(session, run_id)
+        run = await self._run_repo.get_by_id(session, run_id, org_id=org_id)
         if run is None or run.org_id != org_id:
             return []
-        return await self._claim_repo.list_by_run(session, run_id)
+        return await self._claim_repo.list_by_run(session, run_id, org_id=org_id)
 
     async def evidence_ids_by_claim(
         self,
         session: AsyncSession,
         claim_ids: list[UUID],
+        *,
+        org_id: UUID,
     ) -> dict[UUID, list[UUID]]:
-        return await self._claim_repo.evidence_ids_by_claim(session, claim_ids)
+        return await self._claim_repo.evidence_ids_by_claim(session, claim_ids, org_id=org_id)
 
     async def get_interrupt_state(
         self,
@@ -526,7 +523,7 @@ class AnalysisService:
         run_id: UUID,
     ) -> InterruptStateSummary | None:
         await set_org_context(session, org_id)
-        run = await self._run_repo.get_by_id(session, run_id)
+        run = await self._run_repo.get_by_id(session, run_id, org_id=org_id)
         if run is None or run.org_id != org_id:
             return None
 
@@ -566,7 +563,7 @@ class AnalysisService:
         auto_approved: bool = False,
     ) -> AnalysisRun:
         await set_org_context(session, org_id)
-        run = await self._run_repo.get_by_id(session, run_id)
+        run = await self._run_repo.get_by_id(session, run_id, org_id=org_id)
         if run is None or run.org_id != org_id:
             msg = f"Analysis run {run_id} not found for org {org_id}"
             raise ValueError(msg)
@@ -592,7 +589,7 @@ class AnalysisService:
 
         redis_client = self._get_redis()
         interrupt_cache.invalidate(str(run_id))
-        await self._run_repo.update_status(session, run_id, status="running")
+        await self._run_repo.update_status(session, run_id, status="running", org_id=org_id)
         # Who approved the PM decision is part of the run's research record.
         await self._audit_service.record(
             session,
@@ -611,7 +608,9 @@ class AnalysisService:
             },
         )
         if not auto_approved:
-            await self._run_repo.merge_config(session, run_id, {"review": provenance})
+            await self._run_repo.merge_config(
+                session, run_id, {"review": provenance}, org_id=org_id
+            )
         # The PM node below is the longest LLM call in the graph; see execute_run.
         await session.commit()
 
@@ -622,7 +621,7 @@ class AnalysisService:
         if auto_approved:
             # Stub/dev auto-resume: no human looked at it, so say so (D9 memo, question 4).
             await self._run_repo.merge_config(
-                session, run_id, {"approval": stub_approval(datetime.now(UTC))}
+                session, run_id, {"approval": stub_approval(datetime.now(UTC))}, org_id=org_id
             )
 
         await graph.aupdate_state(
@@ -742,6 +741,7 @@ class AnalysisService:
                 "trust": extract_trust_payload(final_values),
                 "llm_routes": extract_llm_routes(final_values),
             },
+            org_id=org_id,
         )
         updated = await self._run_repo.update_status(
             session,
@@ -750,6 +750,7 @@ class AnalysisService:
             conviction=conviction,
             cost_usd=cost_usd,
             mode="stub" if final_values.get("stub_mode") else run.mode,
+            org_id=org_id,
         )
         final_decision = final_values.get("final_decision")
         rating = _decision_rating(final_decision) if final_decision is not None else None
@@ -763,7 +764,9 @@ class AnalysisService:
                 ticker=run.ticker_symbol,
             )
         if decision_id is not None:
-            await self._record_forecast(session, decision_id, final_decision, finalization_source)
+            await self._record_forecast(
+                session, decision_id, final_decision, finalization_source, org_id=org_id
+            )
             await self._audit_service.record(
                 session,
                 org_id,
@@ -814,6 +817,8 @@ class AnalysisService:
         decision_id: UUID,
         final_decision: object,
         finalization_source: str | None,
+        *,
+        org_id: UUID,
     ) -> None:
         """Copy the PM's validated ``p_outperform`` (and how it was finalized) to the row."""
         if isinstance(final_decision, dict):
@@ -825,6 +830,7 @@ class AnalysisService:
         await self._decision_repo.set_forecast(
             session,
             decision_id,
+            org_id=org_id,
             p_outperform=p,
             flags=flags,
             finalization_source=finalization_source,
@@ -851,7 +857,7 @@ class AnalysisService:
         """
         now = now or datetime.now(UTC)
         await set_org_context(session, org_id)
-        run = await self._run_repo.get_by_id(session, run_id)
+        run = await self._run_repo.get_by_id(session, run_id, org_id=org_id)
         check_auto_finalize_allowed(
             finalization_source,
             org_id=org_id,
@@ -867,7 +873,7 @@ class AnalysisService:
 
         redis_client = self._get_redis()
         if not await self._run_repo.claim_status(
-            session, run_id, from_status="awaiting_review", to_status="running"
+            session, run_id, from_status="awaiting_review", to_status="running", org_id=org_id
         ):
             msg = f"Run {run_id} was claimed by another reviewer or sweep"
             raise ConflictError(msg)
@@ -884,6 +890,7 @@ class AnalysisService:
                         now=now,
                     )
                 },
+                org_id=org_id,
             )
         await session.commit()
 

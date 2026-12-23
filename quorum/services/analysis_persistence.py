@@ -71,7 +71,7 @@ class AnalysisPersistence:
             claim for debate_round in debate_rounds for claim in debate_round.claims
         ]
         if candidates:
-            stored = await self._claim_repo.existing_keys(session, run_id)
+            stored = await self._claim_repo.existing_keys(session, run_id, org_id=org_id)
             for claim_output in candidates:
                 key = claim_key(claim_output.agent, claim_output.text, claim_output.stance)
                 if key in stored:

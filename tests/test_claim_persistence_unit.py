@@ -31,7 +31,7 @@ class _FakeClaimRepo:
     async def link_evidence(self, _session: Any, claim_id: UUID, ids: list[UUID]) -> None:
         self.links[claim_id] = list(ids)
 
-    async def existing_keys(self, _session: Any, _run_id: UUID) -> set[Any]:
+    async def existing_keys(self, _session: Any, _run_id: UUID, *, org_id: UUID) -> set[Any]:
         return {claim_key(r.agent, r.text, r.stance) for r in self.created}
 
 

@@ -40,8 +40,15 @@ class _FakeRunRepo:
         self._recorder = recorder
 
     async def update_status(
-        self, _session: object, run_uuid: object, *, status: str, error_message: str
+        self,
+        _session: object,
+        run_uuid: object,
+        *,
+        org_id: object,
+        status: str,
+        error_message: str,
     ) -> None:
+        self._recorder["org_id"] = org_id
         self._recorder["status"] = status
         self._recorder["error_message"] = error_message
         self._recorder["run_uuid"] = run_uuid
@@ -97,6 +104,7 @@ async def test_cancelled_run_is_marked_failed(cancel_env: dict) -> None:
     assert recorder["status"] == "failed"
     assert "cancelled" in recorder["error_message"]
     assert recorder["run_uuid"] == run_uuid
+    assert recorder["org_id"] == org_uuid
     assert recorder["committed"] == 1
     assert recorder["event"][1]["type"] == "run_failed"
 

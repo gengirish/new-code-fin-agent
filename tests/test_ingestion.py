@@ -86,7 +86,7 @@ async def test_post_ingestion_run_creates_run_and_evidence(
     async with session_factory() as session:
         await set_org_context(session, org_a.id)
         run_repo = IngestionRunRepository()
-        run = await run_repo.get_by_id(session, UUID(run_id))
+        run = await run_repo.get_by_id(session, UUID(run_id), org_id=org_a.id)
         assert run is not None
         assert run.ticker_symbol == "AAPL"
         assert run.status == "pending"

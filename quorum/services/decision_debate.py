@@ -40,7 +40,12 @@ async def load_debate_cases(
 ) -> DebateCases:
     repo = step_repo or AgentStepRepository()
     run_id = getattr(decision, "analysis_run_id", None)
-    outputs = await repo.latest_outputs(session, run_id, (_BULL, _BEAR)) if run_id else {}
+    org_id = getattr(decision, "org_id", None)
+    outputs = (
+        await repo.latest_outputs(session, run_id, (_BULL, _BEAR), org_id=org_id)
+        if run_id and org_id
+        else {}
+    )
     bull = _text(outputs.get(_BULL), "bull_thesis")
     bear = _text(outputs.get(_BEAR), "bear_thesis")
     if bull is None and bear is None:

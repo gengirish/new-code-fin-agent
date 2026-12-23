@@ -29,8 +29,12 @@ class AlertRepository:
         await session.flush()
         return row
 
-    async def get_by_id(self, session: AsyncSession, alert_id: UUID) -> AlertEvent | None:
-        result = await session.execute(select(AlertEvent).where(AlertEvent.id == alert_id))
+    async def get_by_id(
+        self, session: AsyncSession, alert_id: UUID, *, org_id: UUID
+    ) -> AlertEvent | None:
+        result = await session.execute(
+            select(AlertEvent).where(AlertEvent.id == alert_id, AlertEvent.org_id == org_id)
+        )
         return result.scalar_one_or_none()
 
     async def list_for_org(
@@ -47,8 +51,10 @@ class AlertRepository:
         result = await session.execute(query.order_by(AlertEvent.created_at.desc()).limit(limit))
         return list(result.scalars().all())
 
-    async def acknowledge(self, session: AsyncSession, alert_id: UUID) -> AlertEvent | None:
-        row = await self.get_by_id(session, alert_id)
+    async def acknowledge(
+        self, session: AsyncSession, alert_id: UUID, *, org_id: UUID
+    ) -> AlertEvent | None:
+        row = await self.get_by_id(session, alert_id, org_id=org_id)
         if row is None:
             return None
         row.acknowledged_at = datetime.now(UTC)

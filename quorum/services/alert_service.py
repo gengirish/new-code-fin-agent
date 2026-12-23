@@ -64,10 +64,10 @@ class AlertService:
         alert_id: UUID,
     ) -> AlertEvent | None:
         await set_org_context(session, org_id)
-        row = await self._alert_repo.get_by_id(session, alert_id)
+        row = await self._alert_repo.get_by_id(session, alert_id, org_id=org_id)
         if row is None or row.org_id != org_id:
             return None
-        return await self._alert_repo.acknowledge(session, alert_id)
+        return await self._alert_repo.acknowledge(session, alert_id, org_id=org_id)
 
     async def check_thesis_changed(
         self,
@@ -80,11 +80,11 @@ class AlertService:
         """Emit thesis_changed alert when conviction or PM stance shifts vs prior run."""
         await set_org_context(session, org_id)
 
-        item = await self._watchlist_repo.get_item_by_id(session, watchlist_item_id)
+        item = await self._watchlist_repo.get_item_by_id(session, watchlist_item_id, org_id=org_id)
         if item is None or item.org_id != org_id:
             return None
 
-        new_run = await self._run_repo.get_by_id(session, new_run_id)
+        new_run = await self._run_repo.get_by_id(session, new_run_id, org_id=org_id)
         if new_run is None or new_run.org_id != org_id or new_run.status != "completed":
             return None
 
@@ -105,8 +105,10 @@ class AlertService:
                 else "conviction changed"
             )
 
-        prior_stance = await self._dominant_pm_stance(session, prior_run.id)
-        new_stance = await self._dominant_pm_stance(session, new_run.id)
+        prior_stance = await self._dominant_pm_stance(
+            session, prior_run.id, org_id=prior_run.org_id
+        )
+        new_stance = await self._dominant_pm_stance(session, new_run.id, org_id=new_run.org_id)
         if prior_stance and new_stance and prior_stance != new_stance:
             changes.append(f"stance {prior_stance} → {new_stance}")
 
@@ -208,8 +210,10 @@ class AlertService:
             extra={"alert_id": str(alert_event.id), "org_id": str(alert_event.org_id)},
         )
 
-    async def _dominant_pm_stance(self, session: AsyncSession, run_id: UUID) -> str | None:
-        claims = await self._claim_repo.list_by_run(session, run_id)
+    async def _dominant_pm_stance(
+        self, session: AsyncSession, run_id: UUID, *, org_id: UUID
+    ) -> str | None:
+        claims = await self._claim_repo.list_by_run(session, run_id, org_id=org_id)
         pm_claims = [c for c in claims if c.agent.lower() in _PM_AGENTS]
         if not pm_claims:
             pm_claims = claims

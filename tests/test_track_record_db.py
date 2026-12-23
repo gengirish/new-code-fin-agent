@@ -66,6 +66,7 @@ async def _make_decision(
             p_outperform=p,
             flags=[] if p is not None else ["missing"],
             finalization_source=source,
+            org_id=org_id,
         )
         await session.commit()
         return run.id
@@ -92,12 +93,17 @@ async def test_forecast_is_persisted_and_write_once(
     async with session_factory() as session:
         await set_org_context(session, org_a.id)
         repo = DecisionRepository()
-        decision = await repo.get_by_run_id(session, run_id)
+        decision = await repo.get_by_run_id(session, run_id, org_id=org_a.id)
         assert decision is not None
         assert decision.p_outperform == pytest.approx(0.61)
         assert decision.finalization_source == FINALIZATION_SOURCE
         await repo.set_forecast(
-            session, decision.id, p_outperform=0.01, flags=["x"], finalization_source="other"
+            session,
+            decision.id,
+            p_outperform=0.01,
+            flags=["x"],
+            finalization_source="other",
+            org_id=org_a.id,
         )
         assert decision.p_outperform == pytest.approx(0.61)
         assert decision.finalization_source == FINALIZATION_SOURCE
@@ -263,7 +269,7 @@ async def test_nightly_snapshot_scores_only_live_price_series_outcomes(
         assert await _record(session_factory, org_a.id, run_id, batch=f"W-{ticker}")
         async with session_factory() as session:
             await set_org_context(session, org_a.id)
-            decision = await DecisionRepository().get_by_run_id(session, run_id)
+            decision = await DecisionRepository().get_by_run_id(session, run_id, org_id=org_a.id)
             assert decision is not None
             await outcomes.create(
                 session,
@@ -346,7 +352,7 @@ async def test_stub_run_auto_finalizes_with_labeled_forecast_and_stays_out_of_th
 
     async with session_factory() as session:
         await set_org_context(session, org_a.id)
-        decision = await DecisionRepository().get_by_run_id(session, run_id)
+        decision = await DecisionRepository().get_by_run_id(session, run_id, org_id=org_a.id)
     assert decision is not None
     assert decision.finalization_source == FINALIZATION_SOURCE
     assert decision.p_outperform is not None

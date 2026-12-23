@@ -61,10 +61,12 @@ class LessonRepository:
         lesson.embedding_source = source
         await session.flush()
 
-    async def get_by_decision(self, session: AsyncSession, decision_id: UUID) -> Lesson | None:
+    async def get_by_decision(
+        self, session: AsyncSession, decision_id: UUID, *, org_id: UUID
+    ) -> Lesson | None:
         result = await session.execute(
             select(Lesson)
-            .where(Lesson.decision_id == decision_id)
+            .where(Lesson.decision_id == decision_id, Lesson.org_id == org_id)
             .order_by(Lesson.created_at.desc())
             .limit(1)
         )

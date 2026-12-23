@@ -65,7 +65,7 @@ class ReportService:
         actor_user_id: UUID | None = None,
     ) -> Report:
         await set_org_context(session, org_id)
-        run = await self._run_repo.get_by_id(session, run_id)
+        run = await self._run_repo.get_by_id(session, run_id, org_id=org_id)
         if run is None or run.org_id != org_id:
             msg = f"Analysis run {run_id} not found"
             raise ValueError(msg)
@@ -76,8 +76,8 @@ class ReportService:
             )
             raise ValueError(msg)
 
-        claims_with_evidence = await self._load_claims_with_evidence(session, run_id)
-        debates = await self._debate_repo.list_by_run(session, run_id)
+        claims_with_evidence = await self._load_claims_with_evidence(session, run_id, org_id=org_id)
+        debates = await self._debate_repo.list_by_run(session, run_id, org_id=org_id)
         report_html = _render_html(run, claims_with_evidence, debates)
 
         if format == "pdf":
@@ -142,7 +142,7 @@ class ReportService:
     ) -> tuple[Report, str] | None:
         """Return report row and a download URL (presigned or API path when storage is stub)."""
         await set_org_context(session, org_id)
-        report = await self._report_repo.get_by_id(session, report_id)
+        report = await self._report_repo.get_by_id(session, report_id, org_id=org_id)
         if report is None or report.org_id != org_id:
             return None
         return report, self._download_url(report)
@@ -170,20 +170,22 @@ class ReportService:
     ) -> tuple[Report, bytes, str, str] | None:
         """Return report row, body bytes, media type, and download filename."""
         await set_org_context(session, org_id)
-        report = await self._report_repo.get_by_id(session, report_id)
+        report = await self._report_repo.get_by_id(session, report_id, org_id=org_id)
         if report is None or report.org_id != org_id:
             return None
         if report.expires_at < datetime.now(UTC):
             return None
 
-        run = await self._run_repo.get_by_id(session, report.analysis_run_id)
+        run = await self._run_repo.get_by_id(session, report.analysis_run_id, org_id=org_id)
         if run is None or run.org_id != org_id:
             return None
 
         claims_with_evidence = await self._load_claims_with_evidence(
-            session, report.analysis_run_id
+            session, report.analysis_run_id, org_id=org_id
         )
-        debates = await self._debate_repo.list_by_run(session, report.analysis_run_id)
+        debates = await self._debate_repo.list_by_run(
+            session, report.analysis_run_id, org_id=org_id
+        )
         report_html = _render_html(run, claims_with_evidence, debates)
         ticker = run.ticker_symbol.lower()
 
@@ -214,7 +216,7 @@ class ReportService:
         if content is None:
             return None
         report, body, media_type, filename = content
-        run = await self._run_repo.get_by_id(session, report.analysis_run_id)
+        run = await self._run_repo.get_by_id(session, report.analysis_run_id, org_id=org_id)
         if run is None:
             return None
 
@@ -257,13 +259,15 @@ class ReportService:
         self,
         session: AsyncSession,
         run_id: UUID,
+        *,
+        org_id: UUID,
     ) -> list[ClaimWithEvidence]:
-        claims = await self._claim_repo.list_by_run(session, run_id)
+        claims = await self._claim_repo.list_by_run(session, run_id, org_id=org_id)
         if not claims:
             return []
 
         evidence_ids_by_claim = await self._claim_repo.evidence_ids_by_claim(
-            session, [c.id for c in claims]
+            session, [c.id for c in claims], org_id=org_id
         )
         all_evidence_ids: set[UUID] = {
             eid for eids in evidence_ids_by_claim.values() for eid in eids
@@ -271,7 +275,7 @@ class ReportService:
 
         evidence_by_id: dict[UUID, Evidence] = {}
         for evidence_id in all_evidence_ids:
-            row = await self._evidence_repo.get_by_id(session, evidence_id)
+            row = await self._evidence_repo.get_by_id(session, evidence_id, org_id=org_id)
             if row is not None:
                 evidence_by_id[evidence_id] = row
 

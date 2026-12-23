@@ -39,8 +39,12 @@ class DecisionRepository:
         await session.flush()
         return row
 
-    async def get_by_id(self, session: AsyncSession, decision_id: UUID) -> Decision | None:
-        result = await session.execute(select(Decision).where(Decision.id == decision_id))
+    async def get_by_id(
+        self, session: AsyncSession, decision_id: UUID, *, org_id: UUID
+    ) -> Decision | None:
+        result = await session.execute(
+            select(Decision).where(Decision.id == decision_id, Decision.org_id == org_id)
+        )
         return result.scalar_one_or_none()
 
     async def mark_shipped(
@@ -50,8 +54,8 @@ class DecisionRepository:
         org_id: UUID,
         destination: str,
     ) -> Decision | None:
-        decision = await self.get_by_id(session, decision_id)
-        if decision is None or decision.org_id != org_id:
+        decision = await self.get_by_id(session, decision_id, org_id=org_id)
+        if decision is None:
             return None
         decision.shipped_to = destination
         decision.shipped_at = datetime.now(UTC)
@@ -63,6 +67,7 @@ class DecisionRepository:
         session: AsyncSession,
         decision_id: UUID,
         *,
+        org_id: UUID,
         p_outperform: float | None,
         flags: list[str],
         finalization_source: str | None,
@@ -72,7 +77,7 @@ class DecisionRepository:
         Write-once: a decision that already carries a forecast or finalization source is
         left untouched, so re-running finalization can never rewrite a recorded forecast.
         """
-        decision = await self.get_by_id(session, decision_id)
+        decision = await self.get_by_id(session, decision_id, org_id=org_id)
         if decision is None:
             return None
         if decision.p_outperform is None and not decision.p_outperform_flags:
@@ -83,9 +88,13 @@ class DecisionRepository:
         await session.flush()
         return decision
 
-    async def get_by_run_id(self, session: AsyncSession, analysis_run_id: UUID) -> Decision | None:
+    async def get_by_run_id(
+        self, session: AsyncSession, analysis_run_id: UUID, *, org_id: UUID
+    ) -> Decision | None:
         result = await session.execute(
-            select(Decision).where(Decision.analysis_run_id == analysis_run_id)
+            select(Decision).where(
+                Decision.analysis_run_id == analysis_run_id, Decision.org_id == org_id
+            )
         )
         return result.scalar_one_or_none()
 

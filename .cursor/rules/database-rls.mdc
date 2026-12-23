@@ -40,6 +40,8 @@ CREATE INDEX ON evidence USING ivfflat (embedding vector_cosine_ops);
 
 One repository per aggregate. Repos set no RLS — session context is set in deps/worker middleware.
 
+Repos still filter by `org_id` themselves, as a second guard behind RLS: every read or update of a tenant row by its own id, run id or decision id takes a required keyword-only `org_id` and adds `Model.org_id == org_id` (`tests/test_repository_org_filters.py`). Exempt: inserts of rows that carry their own `org_id`, updates of an object already loaded through such a query, and the pre-auth API-key lookup.
+
 ## Migrations checklist
 
 - [ ] `org_id` + index on every tenant table

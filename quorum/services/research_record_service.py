@@ -107,7 +107,7 @@ class ResearchRecordService:
         actor_user_id: UUID | None,
     ) -> dict[str, Any]:
         await set_org_context(session, org_id)
-        run = await self._run_repo.get_by_id(session, run_id)
+        run = await self._run_repo.get_by_id(session, run_id, org_id=org_id)
         if run is None or run.org_id != org_id:
             raise NotFoundError(f"Analysis run {run_id} not found")
         if run.status not in _EXPORTABLE_STATUSES:
@@ -115,14 +115,16 @@ class ResearchRecordService:
                 f"Run {run_id} is {run.status}; only completed runs can be exported as a record"
             )
 
-        claims = await self._claim_repo.list_by_run(session, run_id)
-        links = await self._claim_repo.evidence_ids_by_claim(session, [c.id for c in claims])
+        claims = await self._claim_repo.list_by_run(session, run_id, org_id=org_id)
+        links = await self._claim_repo.evidence_ids_by_claim(
+            session, [c.id for c in claims], org_id=org_id
+        )
         cited_ids = sorted({eid for ids in links.values() for eid in ids}, key=str)
         evidence = await self._evidence_repo.get_by_ids(session, org_id, cited_ids)
-        debates = await self._debate_repo.list_by_run(session, run_id)
-        decision = await self._decision_repo.get_by_run_id(session, run_id)
+        debates = await self._debate_repo.list_by_run(session, run_id, org_id=org_id)
+        decision = await self._decision_repo.get_by_run_id(session, run_id, org_id=org_id)
         reviews = await self._audit_repo.list_for_resource(
-            session, run_id, action=str(AuditAction.HITL_REVIEW_SUBMITTED)
+            session, run_id, action=str(AuditAction.HITL_REVIEW_SUBMITTED), org_id=org_id
         )
 
         record = {

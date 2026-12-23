@@ -33,11 +33,12 @@ class IngestionRunRepository:
         session: AsyncSession,
         run_id: UUID,
         *,
+        org_id: UUID,
         status: str,
         error_message: str | None = None,
         stats: dict | None = None,
     ) -> IngestionRun | None:
-        run = await self.get_by_id(session, run_id)
+        run = await self.get_by_id(session, run_id, org_id=org_id)
         if run is None:
             return None
         run.status = status
@@ -50,8 +51,12 @@ class IngestionRunRepository:
         await session.flush()
         return run
 
-    async def get_by_id(self, session: AsyncSession, run_id: UUID) -> IngestionRun | None:
-        result = await session.execute(select(IngestionRun).where(IngestionRun.id == run_id))
+    async def get_by_id(
+        self, session: AsyncSession, run_id: UUID, *, org_id: UUID
+    ) -> IngestionRun | None:
+        result = await session.execute(
+            select(IngestionRun).where(IngestionRun.id == run_id, IngestionRun.org_id == org_id)
+        )
         return result.scalar_one_or_none()
 
     async def list_for_org(

@@ -156,7 +156,7 @@ async def _seed_decision(
     decided_at = datetime.now(UTC) - timedelta(days=entry.days_ago)
     completed_at = decided_at + timedelta(minutes=4)
 
-    run = await run_repo.get_by_id(session, entry.run_id)
+    run = await run_repo.get_by_id(session, entry.run_id, org_id=org_id)
     if run is None:
         run = await run_repo.create(
             session,
@@ -177,7 +177,7 @@ async def _seed_decision(
     else:
         print(f"Run already exists: {entry.ticker} ({entry.run_id})")
 
-    decision = await decision_repo.get_by_id(session, entry.decision_id)
+    decision = await decision_repo.get_by_id(session, entry.decision_id, org_id=org_id)
     if decision is None:
         decision = await decision_repo.create(
             session,
@@ -200,7 +200,7 @@ async def _seed_decision(
 
     for outcome in entry.outcomes:
         existing = await outcome_repo.get_by_decision_and_horizon(
-            session, entry.decision_id, outcome.horizon
+            session, entry.decision_id, outcome.horizon, org_id=org_id
         )
         if existing is not None:
             continue

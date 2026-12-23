@@ -35,8 +35,12 @@ class AnalysisRunRepository:
         await session.flush()
         return run
 
-    async def get_by_id(self, session: AsyncSession, run_id: UUID) -> AnalysisRun | None:
-        result = await session.execute(select(AnalysisRun).where(AnalysisRun.id == run_id))
+    async def get_by_id(
+        self, session: AsyncSession, run_id: UUID, *, org_id: UUID
+    ) -> AnalysisRun | None:
+        result = await session.execute(
+            select(AnalysisRun).where(AnalysisRun.id == run_id, AnalysisRun.org_id == org_id)
+        )
         return result.scalar_one_or_none()
 
     async def update_status(
@@ -44,13 +48,14 @@ class AnalysisRunRepository:
         session: AsyncSession,
         run_id: UUID,
         *,
+        org_id: UUID,
         status: str,
         error_message: str | None = None,
         conviction: float | None = None,
         cost_usd: float | None = None,
         mode: str | None = None,
     ) -> AnalysisRun | None:
-        run = await self.get_by_id(session, run_id)
+        run = await self.get_by_id(session, run_id, org_id=org_id)
         if run is None:
             return None
         run.status = status
@@ -74,6 +79,7 @@ class AnalysisRunRepository:
         session: AsyncSession,
         run_id: UUID,
         *,
+        org_id: UUID,
         from_status: str,
         to_status: str,
     ) -> bool:
@@ -84,7 +90,11 @@ class AnalysisRunRepository:
         """
         result = await session.execute(
             update(AnalysisRun)
-            .where(AnalysisRun.id == run_id, AnalysisRun.status == from_status)
+            .where(
+                AnalysisRun.id == run_id,
+                AnalysisRun.org_id == org_id,
+                AnalysisRun.status == from_status,
+            )
             .values(status=to_status)
             .execution_options(synchronize_session="fetch")
         )
@@ -124,10 +134,11 @@ class AnalysisRunRepository:
         session: AsyncSession,
         run_id: UUID,
         *,
+        org_id: UUID,
         data_quality: dict[str, Any],
         mode: str,
     ) -> AnalysisRun | None:
-        run = await self.get_by_id(session, run_id)
+        run = await self.get_by_id(session, run_id, org_id=org_id)
         if run is None:
             return None
         run.data_quality = data_quality
@@ -135,8 +146,10 @@ class AnalysisRunRepository:
         await session.flush()
         return run
 
-    async def reset_for_retry(self, session: AsyncSession, run_id: UUID) -> AnalysisRun | None:
-        run = await self.get_by_id(session, run_id)
+    async def reset_for_retry(
+        self, session: AsyncSession, run_id: UUID, *, org_id: UUID
+    ) -> AnalysisRun | None:
+        run = await self.get_by_id(session, run_id, org_id=org_id)
         if run is None:
             return None
         run.status = "pending"
@@ -150,8 +163,10 @@ class AnalysisRunRepository:
         session: AsyncSession,
         run_id: UUID,
         patch: dict[str, Any],
+        *,
+        org_id: UUID,
     ) -> AnalysisRun | None:
-        run = await self.get_by_id(session, run_id)
+        run = await self.get_by_id(session, run_id, org_id=org_id)
         if run is None:
             return None
         merged = dict(run.config or {})
