@@ -155,6 +155,7 @@ async def test_resume_run_records_the_approver_before_resuming() -> None:
     assert order.index("session.commit") < order.index("graph.aupdate_state")
 
 
+@pytest.mark.unit
 async def test_resume_without_pending_interrupt_records_nothing() -> None:
     org_id, run_id = uuid4(), uuid4()
     run = SimpleNamespace(org_id=org_id, status="awaiting_review", ticker_symbol="AAPL")
