@@ -167,7 +167,7 @@ class TestRecordDataQuality:
         monkeypatch.setattr("quorum.services.analysis_service.record_degraded_run", recorded)
         run_repo = AsyncMock()
         service = _service_with_run_repo(run_repo)
-        run = SimpleNamespace(id=uuid4(), ticker_symbol="AAPL")
+        run = SimpleNamespace(id=uuid4(), org_id=uuid4(), ticker_symbol="AAPL")
 
         mode = await service._record_data_quality(
             AsyncMock(),
@@ -181,6 +181,7 @@ class TestRecordDataQuality:
 
         assert mode == "degraded"
         kwargs = run_repo.set_data_quality.await_args.kwargs
+        assert kwargs["org_id"] == run.org_id
         assert kwargs["mode"] == "degraded"
         assert kwargs["data_quality"]["llm"] == "live"
         assert kwargs["data_quality"]["stub_evidence_count"] == 1
@@ -198,7 +199,7 @@ class TestRecordDataQuality:
 
         mode = await service._record_data_quality(
             AsyncMock(),
-            SimpleNamespace(id=uuid4(), ticker_symbol="AAPL"),
+            SimpleNamespace(id=uuid4(), org_id=uuid4(), ticker_symbol="AAPL"),
             [_evidence_row("news", _LIVE)],
             redis_client=None,
         )
@@ -213,7 +214,7 @@ class TestRecordDataQuality:
 
         mode = await service._record_data_quality(
             AsyncMock(),
-            SimpleNamespace(id=uuid4(), ticker_symbol="AAPL"),
+            SimpleNamespace(id=uuid4(), org_id=uuid4(), ticker_symbol="AAPL"),
             [_evidence_row("news", {"stub": True})],
             redis_client=None,
         )
@@ -362,13 +363,15 @@ async def test_set_data_quality_persists_under_rls(
     async with session_factory() as session:
         await set_org_context(session, org_a.id)
         run = await repo.create(session, org_id=org_a.id, ticker_symbol="AAPL", config={})
-        await repo.set_data_quality(session, run.id, data_quality=dq, mode="degraded")
+        await repo.set_data_quality(
+            session, run.id, data_quality=dq, mode="degraded", org_id=org_a.id
+        )
         await session.commit()
         run_id = run.id
 
     async with session_factory() as session:
         await set_org_context(session, org_a.id)
-        stored = await repo.get_by_id(session, run_id)
+        stored = await repo.get_by_id(session, run_id, org_id=org_a.id)
     assert stored is not None
     assert stored.mode == "degraded"
     assert stored.data_quality["sources"]["news"]["reasons"] == ["no_headlines"]

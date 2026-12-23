@@ -64,7 +64,7 @@ async def _paused_run(
         await session.commit()
     async with factory() as session:
         await set_org_context(session, org_id)
-        run = await AnalysisRunRepository().get_by_id(session, run_id)
+        run = await AnalysisRunRepository().get_by_id(session, run_id, org_id=org_id)
         assert run is not None
         assert run.review_requested_at is not None
         run.review_requested_at = datetime.now(UTC) - timedelta(hours=waited_hours)
@@ -78,7 +78,7 @@ async def _paused_run(
 async def _run(factory: Factory, org_id: UUID, run_id: UUID):
     async with factory() as session:
         await set_org_context(session, org_id)
-        return await AnalysisRunRepository().get_by_id(session, run_id)
+        return await AnalysisRunRepository().get_by_id(session, run_id, org_id=org_id)
 
 
 @pytest.mark.asyncio
@@ -114,9 +114,9 @@ async def test_sweep_auto_approves_only_overdue_autopilot_runs(
 
     async with session_factory() as session:
         await set_org_context(session, org_a.id)
-        decision = await DecisionRepository().get_by_run_id(session, overdue)
+        decision = await DecisionRepository().get_by_run_id(session, overdue, org_id=org_a.id)
         reviews = await AuditLogRepository().list_for_resource(
-            session, overdue, action=str(AuditAction.HITL_REVIEW_SUBMITTED)
+            session, overdue, action=str(AuditAction.HITL_REVIEW_SUBMITTED), org_id=org_a.id
         )
     assert decision is not None
     assert decision.finalization_source == AUTOPILOT_AUTO_APPROVED
@@ -140,7 +140,7 @@ async def test_a_run_claimed_by_a_reviewer_is_left_alone(
     async with session_factory() as session:
         await set_org_context(session, org_a.id)
         assert await AnalysisRunRepository().claim_status(
-            session, run_id, from_status="awaiting_review", to_status="running"
+            session, run_id, from_status="awaiting_review", to_status="running", org_id=org_a.id
         )
         await session.commit()
 
@@ -162,7 +162,7 @@ async def test_a_failed_approval_marks_the_run_failed_not_stuck(
         run = await repo.create(
             session, org_id=org_a.id, ticker_symbol="MSFT", config={}, source=AUTOPILOT_SOURCE
         )
-        await repo.update_status(session, run.id, status="awaiting_review")
+        await repo.update_status(session, run.id, status="awaiting_review", org_id=org_a.id)
         run_id = run.id
         await session.commit()
 
@@ -193,7 +193,7 @@ async def test_finalising_an_autopilot_run_raises_the_thesis_alert(
             session, org_id=org_a.id, ticker_symbol="MSFT", config={}
         )
         await AnalysisRunRepository().update_status(
-            session, prior.id, status="completed", conviction=-0.9
+            session, prior.id, status="completed", conviction=-0.9, org_id=org_a.id
         )
         item_id = item.id
         await session.commit()
@@ -230,7 +230,7 @@ async def test_stub_auto_resume_is_labelled_machine_approved(
     assert run.config["approval"]["kind"] == STUB_AUTO_APPROVED
     async with session_factory() as session:
         await set_org_context(session, org_a.id)
-        decision = await DecisionRepository().get_by_run_id(session, run_id)
+        decision = await DecisionRepository().get_by_run_id(session, run_id, org_id=org_a.id)
     assert decision is not None
     assert decision.finalization_source == STUB_AUTO_APPROVED
     assert decision.dissent_summary.startswith(STUB_AUTO_APPROVED_DISSENT)
@@ -255,7 +255,12 @@ async def _decision_with_outcome(
             thesis_summary="t",
         )
         await repo.set_forecast(
-            session, decision.id, p_outperform=0.6, flags=[], finalization_source=source
+            session,
+            decision.id,
+            p_outperform=0.6,
+            flags=[],
+            finalization_source=source,
+            org_id=org_id,
         )
         await OutcomeRepository().create(
             session,

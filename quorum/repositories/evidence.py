@@ -17,14 +17,22 @@ class EvidenceRepository:
         await session.flush()
         return rows
 
-    async def list_by_run(self, session: AsyncSession, run_id: UUID) -> list[Evidence]:
+    async def list_by_run(
+        self, session: AsyncSession, run_id: UUID, *, org_id: UUID
+    ) -> list[Evidence]:
         result = await session.execute(
-            select(Evidence).where(Evidence.run_id == run_id).order_by(Evidence.retrieved_at.desc())
+            select(Evidence)
+            .where(Evidence.run_id == run_id, Evidence.org_id == org_id)
+            .order_by(Evidence.retrieved_at.desc())
         )
         return list(result.scalars().all())
 
-    async def get_by_id(self, session: AsyncSession, evidence_id: UUID) -> Evidence | None:
-        result = await session.execute(select(Evidence).where(Evidence.id == evidence_id))
+    async def get_by_id(
+        self, session: AsyncSession, evidence_id: UUID, *, org_id: UUID
+    ) -> Evidence | None:
+        result = await session.execute(
+            select(Evidence).where(Evidence.id == evidence_id, Evidence.org_id == org_id)
+        )
         return result.scalar_one_or_none()
 
     async def get_by_ids(

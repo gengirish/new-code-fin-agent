@@ -41,9 +41,13 @@ class OutcomeRepository:
         await session.flush()
         return row
 
-    async def list_by_decision(self, session: AsyncSession, decision_id: UUID) -> list[Outcome]:
+    async def list_by_decision(
+        self, session: AsyncSession, decision_id: UUID, *, org_id: UUID
+    ) -> list[Outcome]:
         """Outcomes in horizon duration order (1w, 1m, 3m) — not string order."""
-        result = await session.execute(select(Outcome).where(Outcome.decision_id == decision_id))
+        result = await session.execute(
+            select(Outcome).where(Outcome.decision_id == decision_id, Outcome.org_id == org_id)
+        )
         return sorted(result.scalars().all(), key=lambda o: horizon_sort_key(o.horizon))
 
     async def get_by_decision_and_horizon(
@@ -51,10 +55,13 @@ class OutcomeRepository:
         session: AsyncSession,
         decision_id: UUID,
         horizon: str,
+        *,
+        org_id: UUID,
     ) -> Outcome | None:
         result = await session.execute(
             select(Outcome).where(
                 Outcome.decision_id == decision_id,
+                Outcome.org_id == org_id,
                 Outcome.horizon == horizon,
             )
         )

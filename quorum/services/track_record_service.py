@@ -144,8 +144,8 @@ class TrackRecordService:
         track-record auto-finalization, or not a ``live`` run.
         """
         await set_org_context(session, org_id)
-        decision = await self._decision_repo.get_by_run_id(session, run_id)
-        run = await self._run_repo.get_by_id(session, run_id)
+        decision = await self._decision_repo.get_by_run_id(session, run_id, org_id=org_id)
+        run = await self._run_repo.get_by_id(session, run_id, org_id=org_id)
         if decision is None or run is None or decision.org_id != org_id:
             logger.warning("track record: run %s has no decision; not recorded", run_id)
             return None

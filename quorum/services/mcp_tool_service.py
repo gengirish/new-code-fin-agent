@@ -199,10 +199,12 @@ class McpToolService:
     ) -> dict[str, Any]:
         await self._begin(session, org, "get_thesis", RUNS_READ, resource_id=run_id)
         run = await self._require_run(session, org, run_id)
-        decision = await self._decision_repo.get_by_run_id(session, run_id)
-        debates = await self._debate_repo.list_by_run(session, run_id)
+        decision = await self._decision_repo.get_by_run_id(session, run_id, org_id=org.org_id)
+        debates = await self._debate_repo.list_by_run(session, run_id, org_id=org.org_id)
         claims = await self._analysis.list_claims(session, org.org_id, run_id)
-        links = await self._analysis.evidence_ids_by_claim(session, [c.id for c in claims])
+        links = await self._analysis.evidence_ids_by_claim(
+            session, [c.id for c in claims], org_id=org.org_id
+        )
         evidence_ids = sorted({e for ids in links.values() for e in ids}, key=str)
         by_id = {
             row.id: row

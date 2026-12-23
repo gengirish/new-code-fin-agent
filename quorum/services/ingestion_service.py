@@ -124,17 +124,16 @@ class IngestionService:
             ) + price_stats.get("inserted", 0)
             stats["price_history"] = price_stats
             status = self._resolve_status(result, stats)
-            await self._run_repo.update_status(session, run.id, status=status, stats=stats)
+            await self._run_repo.update_status(
+                session, run.id, status=status, stats=stats, org_id=org_id
+            )
             await session.refresh(run)
             return run
         except Exception as exc:
             await session.rollback()
             await set_org_context(session, org_id)
             await self._run_repo.update_status(
-                session,
-                run.id,
-                status="failed",
-                error_message=str(exc),
+                session, run.id, status="failed", error_message=str(exc), org_id=org_id
             )
             await session.commit()
             raise
@@ -159,16 +158,16 @@ class IngestionService:
     async def get_run(
         self, session: AsyncSession, org_id: UUID, run_id: UUID
     ) -> IngestionRun | None:
-        run = await self._run_repo.get_by_id(session, run_id)
+        run = await self._run_repo.get_by_id(session, run_id, org_id=org_id)
         if run is None or run.org_id != org_id:
             return None
         return run
 
     async def mark_run_failed(
-        self, session: AsyncSession, run_id: UUID, error_message: str
+        self, session: AsyncSession, run_id: UUID, error_message: str, *, org_id: UUID
     ) -> None:
         await self._run_repo.update_status(
-            session, run_id, status="failed", error_message=error_message
+            session, run_id, org_id=org_id, status="failed", error_message=error_message
         )
 
     async def run_queued_ingestion(
@@ -183,7 +182,7 @@ class IngestionService:
     ) -> None:
         """Worker entry: execute the run the API pre-created, or create it if absent."""
         symbol = ticker.upper().strip()
-        existing = await self._run_repo.get_by_id(session, run_id)
+        existing = await self._run_repo.get_by_id(session, run_id, org_id=org_id)
         if existing is None:
             await self.ingest_ticker(session, org_id, symbol, sources, run_id=run_id, as_of=as_of)
             return
@@ -209,15 +208,14 @@ class IngestionService:
             _attach_suggestions(stats, suggestions)
             await self._record_licensed_outcomes(session, org_id, result)
             status = self._resolve_status(result, stats)
-            await self._run_repo.update_status(session, run_id, status=status, stats=stats)
+            await self._run_repo.update_status(
+                session, run_id, status=status, stats=stats, org_id=org_id
+            )
         except Exception as exc:
             await session.rollback()
             await set_org_context(session, org_id)
             await self._run_repo.update_status(
-                session,
-                run_id,
-                status="failed",
-                error_message=str(exc),
+                session, run_id, status="failed", error_message=str(exc), org_id=org_id
             )
             await session.commit()
             raise

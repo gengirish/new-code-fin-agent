@@ -34,10 +34,13 @@ class AuditLogRepository:
         session: AsyncSession,
         resource_id: UUID,
         *,
+        org_id: UUID,
         action: str | None = None,
     ) -> list[AuditLog]:
         """Entries about one resource, oldest first."""
-        query = select(AuditLog).where(AuditLog.resource_id == resource_id)
+        query = select(AuditLog).where(
+            AuditLog.resource_id == resource_id, AuditLog.org_id == org_id
+        )
         if action:
             query = query.where(AuditLog.action == action)
         result = await session.execute(query.order_by(AuditLog.created_at, AuditLog.id))

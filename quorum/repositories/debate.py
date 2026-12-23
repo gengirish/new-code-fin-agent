@@ -30,10 +30,15 @@ class DebateRepository:
         await session.flush()
         return row
 
-    async def list_by_run(self, session: AsyncSession, run_id: UUID) -> list[DebateTranscript]:
+    async def list_by_run(
+        self, session: AsyncSession, run_id: UUID, *, org_id: UUID
+    ) -> list[DebateTranscript]:
         result = await session.execute(
             select(DebateTranscript)
-            .where(DebateTranscript.analysis_run_id == run_id)
+            .where(
+                DebateTranscript.analysis_run_id == run_id,
+                DebateTranscript.org_id == org_id,
+            )
             .order_by(DebateTranscript.round, DebateTranscript.speaker)
         )
         return list(result.scalars().all())

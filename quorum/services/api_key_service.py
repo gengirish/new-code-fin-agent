@@ -144,7 +144,9 @@ class ApiKeyService:
         # Clerk path sets, so writes below and everything downstream are org-scoped.
         await set_org_context(session, match.org_id)
         if match.last_used_at is None or now - match.last_used_at > _LAST_USED_RESOLUTION:
-            await self._api_key_repo.touch_last_used(session, key_id=match.id, at=now)
+            await self._api_key_repo.touch_last_used(
+                session, org_id=match.org_id, key_id=match.id, at=now
+            )
         await self._usage_repo.create(session, org_id=match.org_id, metric=API_CALL_METRIC)
 
         scopes = expand_scopes(match.scopes or [])

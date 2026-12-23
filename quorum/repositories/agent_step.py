@@ -34,10 +34,12 @@ class AgentStepRepository:
         await session.flush()
         return step
 
-    async def list_by_run(self, session: AsyncSession, run_id: UUID) -> list[AgentStep]:
+    async def list_by_run(
+        self, session: AsyncSession, run_id: UUID, *, org_id: UUID
+    ) -> list[AgentStep]:
         result = await session.execute(
             select(AgentStep)
-            .where(AgentStep.analysis_run_id == run_id)
+            .where(AgentStep.analysis_run_id == run_id, AgentStep.org_id == org_id)
             .order_by(AgentStep.step_order)
         )
         return list(result.scalars().all())
@@ -47,12 +49,15 @@ class AgentStepRepository:
         session: AsyncSession,
         run_id: UUID,
         agent_names: tuple[str, ...],
+        *,
+        org_id: UUID,
     ) -> dict[str, dict]:
         """Output of the last completed step for each named agent in a run."""
         result = await session.execute(
             select(AgentStep.agent_name, AgentStep.output)
             .where(
                 AgentStep.analysis_run_id == run_id,
+                AgentStep.org_id == org_id,
                 AgentStep.agent_name.in_(agent_names),
             )
             .order_by(AgentStep.step_order)

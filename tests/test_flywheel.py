@@ -87,7 +87,7 @@ async def test_analysis_run_creates_decision(
     async with session_factory() as session:
         await set_org_context(session, org_a.id)
         decision_repo = DecisionRepository()
-        decision = await decision_repo.get_by_run_id(session, UUID(run_id))
+        decision = await decision_repo.get_by_run_id(session, UUID(run_id), org_id=org_a.id)
         assert decision is not None
         assert decision.ticker == "AAPL"
         assert decision.action
@@ -262,7 +262,7 @@ async def test_ship_decision_persists_destination(
     async with session_factory() as session:
         await set_org_context(session, org_a.id)
         decision_repo = DecisionRepository()
-        stored = await decision_repo.get_by_id(session, decision_id)
+        stored = await decision_repo.get_by_id(session, decision_id, org_id=org_a.id)
         assert stored is not None
         assert stored.shipped_to == "ic"
         assert stored.shipped_at is not None

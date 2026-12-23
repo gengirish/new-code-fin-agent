@@ -10,11 +10,15 @@ class EvidenceService:
     def __init__(self, evidence_repo: EvidenceRepository | None = None) -> None:
         self._evidence_repo = evidence_repo or EvidenceRepository()
 
-    async def list_by_run(self, session: AsyncSession, run_id: UUID) -> list[Evidence]:
-        return await self._evidence_repo.list_by_run(session, run_id)
+    async def list_by_run(
+        self, session: AsyncSession, run_id: UUID, *, org_id: UUID
+    ) -> list[Evidence]:
+        return await self._evidence_repo.list_by_run(session, run_id, org_id=org_id)
 
-    async def get_by_id(self, session: AsyncSession, evidence_id: UUID) -> Evidence | None:
-        return await self._evidence_repo.get_by_id(session, evidence_id)
+    async def get_by_id(
+        self, session: AsyncSession, evidence_id: UUID, *, org_id: UUID
+    ) -> Evidence | None:
+        return await self._evidence_repo.get_by_id(session, evidence_id, org_id=org_id)
 
     async def get_by_ids(
         self,

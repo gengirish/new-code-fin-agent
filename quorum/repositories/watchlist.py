@@ -20,8 +20,12 @@ class WatchlistRepository:
         await session.flush()
         return row
 
-    async def get_by_id(self, session: AsyncSession, watchlist_id: UUID) -> Watchlist | None:
-        result = await session.execute(select(Watchlist).where(Watchlist.id == watchlist_id))
+    async def get_by_id(
+        self, session: AsyncSession, watchlist_id: UUID, *, org_id: UUID
+    ) -> Watchlist | None:
+        result = await session.execute(
+            select(Watchlist).where(Watchlist.id == watchlist_id, Watchlist.org_id == org_id)
+        )
         return result.scalar_one_or_none()
 
     async def list_for_org(
@@ -48,12 +52,8 @@ class WatchlistRepository:
         )
         return list(result.scalars().all())
 
-    async def list_distinct_org_ids(self, session: AsyncSession) -> list[UUID]:
-        result = await session.execute(select(Watchlist.org_id).distinct())
-        return list(result.scalars().all())
-
-    async def delete(self, session: AsyncSession, watchlist_id: UUID) -> bool:
-        row = await self.get_by_id(session, watchlist_id)
+    async def delete(self, session: AsyncSession, watchlist_id: UUID, *, org_id: UUID) -> bool:
+        row = await self.get_by_id(session, watchlist_id, org_id=org_id)
         if row is None:
             return False
         await session.delete(row)
@@ -81,12 +81,14 @@ class WatchlistRepository:
         self,
         session: AsyncSession,
         *,
+        org_id: UUID,
         watchlist_id: UUID,
         item_id: UUID,
     ) -> bool:
         result = await session.execute(
             select(WatchlistItem).where(
                 WatchlistItem.id == item_id,
+                WatchlistItem.org_id == org_id,
                 WatchlistItem.watchlist_id == watchlist_id,
             )
         )
@@ -97,8 +99,12 @@ class WatchlistRepository:
         await session.flush()
         return True
 
-    async def get_item_by_id(self, session: AsyncSession, item_id: UUID) -> WatchlistItem | None:
-        result = await session.execute(select(WatchlistItem).where(WatchlistItem.id == item_id))
+    async def get_item_by_id(
+        self, session: AsyncSession, item_id: UUID, *, org_id: UUID
+    ) -> WatchlistItem | None:
+        result = await session.execute(
+            select(WatchlistItem).where(WatchlistItem.id == item_id, WatchlistItem.org_id == org_id)
+        )
         return result.scalar_one_or_none()
 
     async def list_items_for_org(self, session: AsyncSession, org_id: UUID) -> list[WatchlistItem]:
@@ -110,11 +116,11 @@ class WatchlistRepository:
         return list(result.scalars().all())
 
     async def list_items_by_watchlist(
-        self, session: AsyncSession, watchlist_id: UUID
+        self, session: AsyncSession, watchlist_id: UUID, *, org_id: UUID
     ) -> list[WatchlistItem]:
         result = await session.execute(
             select(WatchlistItem)
-            .where(WatchlistItem.watchlist_id == watchlist_id)
+            .where(WatchlistItem.watchlist_id == watchlist_id, WatchlistItem.org_id == org_id)
             .order_by(WatchlistItem.ticker_symbol)
         )
         return list(result.scalars().all())

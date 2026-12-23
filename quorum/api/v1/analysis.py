@@ -272,7 +272,9 @@ async def list_analysis_run_claims(
     _cache_if_terminal(response, run.status)
 
     claims = await service.list_claims(db, org.org_id, run_id)
-    evidence_map = await service.evidence_ids_by_claim(db, [claim.id for claim in claims])
+    evidence_map = await service.evidence_ids_by_claim(
+        db, [claim.id for claim in claims], org_id=org.org_id
+    )
     return [
         ClaimResponse(
             id=claim.id,

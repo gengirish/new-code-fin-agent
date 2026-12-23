@@ -149,7 +149,9 @@ async def create_ingestion_run(
             sources=list(body.sources),
         )
     except Exception as exc:
-        await service.mark_run_failed(db, run.id, f"Failed to enqueue ingestion job: {exc}")
+        await service.mark_run_failed(
+            db, run.id, f"Failed to enqueue ingestion job: {exc}", org_id=org.org_id
+        )
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Ingestion queue unavailable",
@@ -181,7 +183,7 @@ async def list_ingestion_run_evidence(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ingestion run not found")
 
     evidence_service = _get_evidence_service()
-    rows = await evidence_service.list_by_run(db, run_id)
+    rows = await evidence_service.list_by_run(db, run_id, org_id=org.org_id)
     return [_evidence_response(row) for row in rows]
 
 
