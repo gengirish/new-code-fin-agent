@@ -126,6 +126,11 @@ def migrated_db(require_postgres: str) -> str:
 @pytest.fixture(autouse=True)
 def _dev_auth_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("APP_ENV", "development")
+    # Real keys in a local .env would send every test app's traces to that Langfuse
+    # project. Empty values beat .env and keep tracing off; tests that exercise
+    # tracing build their own client.
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()

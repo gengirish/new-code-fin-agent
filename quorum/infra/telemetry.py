@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import sys
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
@@ -149,14 +150,38 @@ def _init_langfuse(settings: Settings) -> Any:
     return client
 
 
-def shutdown_telemetry() -> None:
-    """Flush buffered traces. Call once, when the process stops."""
-    if _langfuse is None:
+_SHUTDOWN_TIMEOUT_S = 10.0
+
+
+def shutdown_telemetry(timeout_s: float = _SHUTDOWN_TIMEOUT_S) -> None:
+    """Flush buffered traces and stop Langfuse. Safe to call more than once.
+
+    The client is forgotten first. Langfuse keeps one resource manager per public key
+    for the whole process, and its shutdown leaves a stop marker in the score queue
+    that no thread will take out: a second shutdown of that client waits on
+    ``Queue.join()`` forever. Every app lifespan after the first in one process (each
+    TestClient in the test suite) hung there.
+
+    The flush runs in a daemon thread bounded by ``timeout_s``, so an unreachable
+    Langfuse cannot hold up an API or worker stop; traces not sent by then are lost.
+    A later ``init_telemetry`` in the same process leaves tracing off.
+    """
+    global _langfuse, _langfuse_public_key
+    client, _langfuse, _langfuse_public_key = _langfuse, None, None
+    if client is None:
         return
-    try:
-        _langfuse.shutdown()
-    except Exception:
-        logger.warning("Langfuse shutdown failed", exc_info=True)
+
+    def _shutdown() -> None:
+        try:
+            client.shutdown()
+        except Exception:
+            logger.warning("Langfuse shutdown failed", exc_info=True)
+
+    thread = threading.Thread(target=_shutdown, name="langfuse-shutdown", daemon=True)
+    thread.start()
+    thread.join(timeout_s)
+    if thread.is_alive():
+        logger.warning("Langfuse shutdown still running after %ss; traces may be lost", timeout_s)
 
 
 def _init_opentelemetry(settings: Settings) -> Any:
