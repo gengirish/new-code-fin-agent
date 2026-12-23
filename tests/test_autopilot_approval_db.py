@@ -205,6 +205,7 @@ async def test_finalising_an_autopilot_run_raises_the_thesis_alert(
         await session.commit()
 
     async with session_factory() as session:
+        await set_org_context(session, org_a.id)
         alerts = await AlertRepository().list_for_org(session, org_a.id)
     assert [a.analysis_run_id for a in alerts] == [run_id]
     assert alerts[0].watchlist_item_id == item_id

@@ -9,7 +9,6 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 import pytest
-import pytest_asyncio
 from httpx import AsyncClient
 from quorum.config import get_settings
 from quorum.domain.enums import Role
@@ -156,27 +155,6 @@ def test_non_redistributable_evidence_shows_citation_not_span_text() -> None:
 
 
 # ------------------------------------------------------------------- integration
-
-
-@pytest_asyncio.fixture
-async def rls_probe_role(session_factory: async_sessionmaker[AsyncSession]) -> None:
-    """Non-superuser role: the bootstrap superuser bypasses RLS even when it is FORCEd."""
-    async with session_factory() as session:
-        await session.execute(
-            text(
-                """
-                DO $$ BEGIN
-                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'quorum_rls_probe') THEN
-                        CREATE ROLE quorum_rls_probe NOLOGIN NOSUPERUSER NOBYPASSRLS;
-                    END IF;
-                END $$
-                """
-            )
-        )
-        await session.execute(
-            text("GRANT SELECT ON research_documents, evidence, ingestion_runs TO quorum_rls_probe")
-        )
-        await session.commit()
 
 
 @pytest.fixture
@@ -361,7 +339,6 @@ async def test_documents_and_evidence_are_isolated_between_orgs(
     org_a: Organization,
     org_b: Organization,
     enqueued: list[UUID],
-    rls_probe_role: None,
 ) -> None:
     body = (await _upload(async_client, _headers(org_a))).json()
     await _process(session_factory, org_a.id, body["id"])
@@ -377,7 +354,7 @@ async def test_documents_and_evidence_are_isolated_between_orgs(
 
     async with session_factory() as session:
         await set_org_context(session, org_b.id)
-        await session.execute(text("SET LOCAL ROLE quorum_rls_probe"))
+        await session.execute(text("SET LOCAL ROLE quorum_app"))
         assert (await session.execute(select(ResearchDocument))).scalars().all() == []
         assert (
             await session.execute(select(Evidence).where(Evidence.document_id == UUID(body["id"])))

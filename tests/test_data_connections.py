@@ -7,7 +7,6 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
-import pytest_asyncio
 from httpx import AsyncClient
 from quorum.config import Settings, get_settings
 from quorum.domain.enums import AuditAction, Role
@@ -35,7 +34,7 @@ pytestmark = pytest.mark.integration
 
 BASE = "/api/v1/data-connections"
 SECRET = "mock-valid-SECRETVALUE-abcd1234"
-_PROBE_ROLE = "quorum_rls_probe"
+_PROBE_ROLE = "quorum_app"  # the production role (migration 020)
 
 
 @pytest.fixture
@@ -201,30 +200,11 @@ def test_mock_vendor_never_registered_in_production(monkeypatch: pytest.MonkeyPa
 # --- RLS --------------------------------------------------------------------
 
 
-@pytest_asyncio.fixture
-async def probe_role(session_factory: async_sessionmaker[AsyncSession]) -> None:
-    async with session_factory() as session:
-        await session.execute(
-            text(
-                f"""
-                DO $$ BEGIN
-                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{_PROBE_ROLE}') THEN
-                        CREATE ROLE {_PROBE_ROLE} NOLOGIN NOSUPERUSER NOBYPASSRLS;
-                    END IF;
-                END $$
-                """
-            )
-        )
-        await session.execute(text(f"GRANT SELECT ON org_data_connections TO {_PROBE_ROLE}"))
-        await session.commit()
-
-
 @pytest.mark.asyncio
 async def test_connections_are_isolated_between_orgs(
     session_factory: async_sessionmaker[AsyncSession],
     org_a: Organization,
     org_b: Organization,
-    probe_role: None,
 ) -> None:
     for org in (org_a, org_b):
         async with session_factory() as session:
@@ -257,13 +237,11 @@ async def test_cannot_write_connection_for_another_org(
     session_factory: async_sessionmaker[AsyncSession],
     org_a: Organization,
     org_b: Organization,
-    probe_role: None,
 ) -> None:
     from sqlalchemy.exc import DBAPIError
 
     async with session_factory() as session:
         await set_org_context(session, org_a.id)
-        await session.execute(text(f"GRANT INSERT ON org_data_connections TO {_PROBE_ROLE}"))
         await session.execute(text(f"SET LOCAL ROLE {_PROBE_ROLE}"))
         session.add(
             OrgDataConnection(org_id=org_b.id, vendor="mock_vendor", encrypted_credential=b"x" * 80)
