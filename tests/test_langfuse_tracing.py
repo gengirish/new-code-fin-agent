@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from collections.abc import Iterator
 from typing import Any, TypedDict
 from uuid import uuid4
@@ -205,3 +206,45 @@ def test_init_turns_tracing_off_when_the_langchain_integration_is_missing(
     )
 
     assert telemetry._init_langfuse(settings) is None
+
+
+def test_shutdown_twice_returns_instead_of_hanging(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Langfuse keeps one resource manager per public key, and its shutdown leaves a
+    # stop marker in the score queue: a second flush of the same client never
+    # returned. Every app lifespan after the first in one process hung there.
+    public_key = f"pk-lf-test-{uuid4().hex[:8]}"
+    client = Langfuse(
+        public_key=public_key,
+        secret_key="sk-lf-test",
+        base_url=_UNREACHABLE,
+        tracer_provider=TracerProvider(),
+    )
+    monkeypatch.setattr(telemetry, "_langfuse", client)
+    monkeypatch.setattr(telemetry, "_langfuse_public_key", public_key)
+
+    telemetry.shutdown_telemetry(timeout_s=5)
+    assert telemetry._langfuse is None
+
+    # A second app in the process: the singleton hands back the shut-down manager.
+    monkeypatch.setattr(telemetry, "_langfuse", Langfuse(public_key=public_key))
+    telemetry.shutdown_telemetry(timeout_s=1)
+    telemetry.shutdown_telemetry(timeout_s=1)
+    assert telemetry._langfuse is None
+
+
+def test_shutdown_gives_up_after_the_timeout(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    class _StuckClient:
+        def shutdown(self) -> None:
+            time.sleep(30)
+
+    monkeypatch.setattr(telemetry, "_langfuse", _StuckClient())
+
+    started = time.monotonic()
+    with caplog.at_level("WARNING", logger=telemetry.__name__):
+        telemetry.shutdown_telemetry(timeout_s=0.2)
+
+    assert time.monotonic() - started < 5
+    assert "traces may be lost" in caplog.text
+    assert telemetry._langfuse is None
