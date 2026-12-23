@@ -7,8 +7,10 @@ import logging
 from typing import Any
 
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
 from quorum.agents.graph import compile_analysis_graph
+from quorum.agents.state import CHECKPOINT_TYPES
 from quorum.config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -16,6 +18,21 @@ logger = logging.getLogger(__name__)
 _init_lock = asyncio.Lock()
 _compiled_graph: Any = None
 _pool: Any = None
+
+
+def checkpoint_serializer() -> JsonPlusSerializer:
+    """Checkpoint serializer that deserializes only the types our graph state holds.
+
+    LangGraph's default lets any class named in a checkpoint be imported on load and
+    warns ("Deserializing unregistered type ...") that a later release will block them.
+    An explicit allowlist ends the warnings, keeps paused runs resumable after that
+    change, and refuses any other class a tampered checkpoint might name.
+    """
+    return JsonPlusSerializer(allowed_msgpack_modules=CHECKPOINT_TYPES)
+
+
+def _memory_saver() -> MemorySaver:
+    return MemorySaver(serde=checkpoint_serializer())
 
 
 def _normalize_psycopg_conninfo(url: str) -> str:
@@ -64,7 +81,7 @@ async def init_analysis_graph_runtime() -> None:
             logger.warning(
                 "langgraph_checkpointer_memory_fallback reason=database_url_empty",
             )
-            _compiled_graph = compile_analysis_graph(checkpointer=MemorySaver())
+            _compiled_graph = compile_analysis_graph(checkpointer=_memory_saver())
             return
 
         conninfo = _normalize_psycopg_conninfo(raw_url)
@@ -86,7 +103,7 @@ async def init_analysis_graph_runtime() -> None:
                 timeout=60.0,
             )
             await _pool.open()
-            checkpointer = AsyncPostgresSaver(_pool)
+            checkpointer = AsyncPostgresSaver(_pool, serde=checkpoint_serializer())
             await checkpointer.setup()
             _compiled_graph = compile_analysis_graph(checkpointer=checkpointer)
             logger.info("langgraph_checkpointer_ready backend=postgres")
@@ -98,7 +115,7 @@ async def init_analysis_graph_runtime() -> None:
             if _pool is not None:
                 await _pool.close()
                 _pool = None
-            _compiled_graph = compile_analysis_graph(checkpointer=MemorySaver())
+            _compiled_graph = compile_analysis_graph(checkpointer=_memory_saver())
 
 
 async def shutdown_analysis_graph_runtime() -> None:

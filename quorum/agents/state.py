@@ -96,6 +96,20 @@ def add_debate_rounds(
     return list(existing) + list(new)
 
 
+# Classes stored in LangGraph checkpoints (msgpack). The checkpointer deserializes only
+# these plus LangGraph's built-in safe types (datetime, UUID, langchain messages, ...):
+# anything else in a checkpoint is refused instead of imported. Add a model here when
+# AgentState starts carrying it, or paused runs stop resuming; tests/test_checkpoint_serde.py
+# fails until you do.
+CHECKPOINT_TYPES: tuple[type[BaseModel], ...] = (
+    ClaimOutput,
+    DebateRound,
+    EvidenceItem,
+    DecisionDraft,
+    FinalDecision,
+)
+
+
 class AgentState(TypedDict, total=False):
     """State carried through the multi-agent analysis graph."""
 
