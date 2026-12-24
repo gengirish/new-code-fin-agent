@@ -15,6 +15,7 @@ from quorum.ingestion.base import (
     SourceError,
     SourceItem,
     SourceResult,
+    VendorRateLimitError,
     deterministic_seed,
     ingestion_stub_enabled,
     normalize_ticker,
@@ -34,9 +35,27 @@ _STOCKTWITS_LIMIT = 20
 _EXCERPT_LEN = 240
 
 
+class SocialVendorsUnavailableError(SourceError):
+    """No social vendor could be reached: every request failed or was refused.
+
+    Distinct from ``NoMarketDataError`` ("the vendors answered and had no posts"),
+    so a blocked vendor shows up as an unavailable source and the run is marked
+    degraded instead of passing as live with nothing to say.
+    """
+
+
 def _excerpt(text: str, max_len: int = _EXCERPT_LEN) -> str:
     cleaned = (text or "").replace("\n", " ").strip()
     return cleaned[:max_len] + "..." if len(cleaned) > max_len else cleaned
+
+
+def _failure_detail(exc: BaseException) -> str:
+    """Short, stable reason for a failed vendor call (status code, or exception type)."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"HTTP {exc.response.status_code}"
+    if isinstance(exc, VendorRateLimitError):
+        return "rate limited"
+    return type(exc).__name__
 
 
 def _utc_from_unix(value: int | float | None) -> datetime | None:
@@ -79,6 +98,7 @@ async def _fetch_reddit_subreddit(
     ticker: str,
     subreddit: str,
     limit: int,
+    failures: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     params = {
         "q": ticker,
@@ -99,6 +119,8 @@ async def _fetch_reddit_subreddit(
     # contribute nothing and let the next subreddit run.
     except (httpx.HTTPError, httpx.TimeoutException, ValueError, SourceError) as exc:
         logger.warning("Reddit fetch failed for r/%s · %s: %s", subreddit, ticker, exc)
+        if failures is not None:
+            failures.append(f"Reddit r/{subreddit}: {_failure_detail(exc)}")
         return []
 
     children = (payload.get("data") or {}).get("children") or []
@@ -129,7 +151,9 @@ async def fetch_reddit_posts(
     ticker: str,
     *,
     limit: int = _REDDIT_LIMIT,
+    failures: list[str] | None = None,
 ) -> list[dict[str, Any]]:
+    """Recent posts about ``ticker``; a failed subreddit adds a line to ``failures``."""
     if not ticker:
         return []
 
@@ -140,7 +164,7 @@ async def fetch_reddit_posts(
             break
         if index > 0:
             await asyncio.sleep(0.4)
-        posts.extend(await _fetch_reddit_subreddit(client, ticker, subreddit, per_sub))
+        posts.extend(await _fetch_reddit_subreddit(client, ticker, subreddit, per_sub, failures))
     return posts[:limit]
 
 
@@ -149,7 +173,12 @@ async def fetch_stocktwits_messages(
     ticker: str,
     *,
     limit: int = _STOCKTWITS_LIMIT,
+    failures: list[str] | None = None,
 ) -> list[dict[str, Any]]:
+    """Recent messages about ``ticker``; a failed request adds a line to ``failures``.
+
+    An empty stream is an answer, not a failure.
+    """
     if not ticker:
         return []
 
@@ -166,6 +195,8 @@ async def fetch_stocktwits_messages(
     # other, so it degrades to no posts and Reddit still contributes.
     except (httpx.HTTPError, httpx.TimeoutException, ValueError, SourceError) as exc:
         logger.warning("StockTwits fetch failed for %s: %s", ticker, exc)
+        if failures is not None and not isinstance(exc, NoMarketDataError):
+            failures.append(f"StockTwits: {_failure_detail(exc)}")
         return []
 
     out: list[dict[str, Any]] = []
@@ -214,12 +245,17 @@ class SocialSource(Source):
             headers={"User-Agent": _USER_AGENT, "Accept": "application/json"},
         )
         try:
+            failures: list[str] = []
             reddit_posts, stocktwits_messages = await asyncio.gather(
-                fetch_reddit_posts(client, symbol),
-                fetch_stocktwits_messages(client, symbol),
+                fetch_reddit_posts(client, symbol, failures=failures),
+                fetch_stocktwits_messages(client, symbol, failures=failures),
             )
             items = self._normalize_posts(symbol, reddit_posts, since=since)
             items.extend(self._normalize_messages(symbol, stocktwits_messages, since=since))
+            if not items and len(failures) == len(_REDDIT_SUBREDDITS) + 1:
+                # Nobody answered: an outage, not a quiet ticker.
+                msg = f"social vendors unreachable for {symbol}: " + "; ".join(failures)
+                raise SocialVendorsUnavailableError(msg)
             if not items:
                 # No posts is common (most NSE names): decline, never synthesise posts.
                 raise NoMarketDataError(ticker, symbol, "no social posts")

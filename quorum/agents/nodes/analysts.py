@@ -32,6 +32,10 @@ _ROLES = {
     "technical_analyst": ("Technical Analyst", "technical", ("yahoo_finance",)),
 }
 
+# Roles whose subject *is* their source: without it there is nothing to assess, so
+# they must not borrow other evidence (filings are not sentiment).
+_OWN_EVIDENCE_ONLY = frozenset({"sentiment_analyst"})
+
 _SUMMARY_KEYS = {
     "fundamentals_analyst": "fundamentals_summary",
     "sentiment_analyst": "sentiment_summary",
@@ -73,6 +77,8 @@ def _run_analyst(
     lessons = "; ".join(state.get("lessons_context") or []) or "(none)"
 
     evidence_ids = state_evidence_ids(state, *source_types)
+    if not evidence_ids and node_name in _OWN_EVIDENCE_ONLY:
+        return _not_assessed(node_name, ticker, role_lower, source_types)
     if not evidence_ids:
         evidence_ids = [
             str(item.id if hasattr(item, "id") else item.get("id"))
@@ -116,6 +122,18 @@ def _run_analyst(
         **merge_cost(state, gateway.usage.cost_usd),
         **record_route(gateway, node_name),
     }
+
+
+def _not_assessed(
+    node_name: str, ticker: str, role_lower: str, source_types: tuple[str, ...]
+) -> dict[str, Any]:
+    """No claims and a plain note: the run says it has no signal instead of inventing one."""
+    sources = ", ".join(source_types)
+    summary = (
+        f"Not assessed: no {sources} evidence was ingested for {ticker}, "
+        f"so this run has no {role_lower} signal."
+    )
+    return {_SUMMARY_KEYS[node_name]: summary, "claims": [], "current_agent": node_name}
 
 
 def fundamentals_analyst_node(state: AgentState) -> dict[str, Any]:
