@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -11,6 +11,7 @@ import pytest
 from quorum.ingestion.base import NoMarketDataError
 from quorum.ingestion.social import (
     SocialSource,
+    SocialVendorsUnavailableError,
     fetch_reddit_posts,
     fetch_stocktwits_messages,
 )
@@ -184,14 +185,119 @@ async def test_social_source_stub_env(ingestion_stub_env: None) -> None:
 
 
 @pytest.mark.asyncio
-async def test_social_source_network_failure_declines_without_synthetic_posts(
+async def test_social_source_network_failure_is_unavailable_without_synthetic_posts(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """D10: live mode never invents "Synthetic Reddit post" evidence."""
+    """D10: live mode never invents posts; an outage is not reported as "no posts"."""
     monkeypatch.delenv("QUORUM_INGESTION_STUB", raising=False)
 
     client = AsyncMock(spec=httpx.AsyncClient)
     client.get = AsyncMock(side_effect=httpx.ConnectError("network down"))
 
-    with pytest.raises(NoMarketDataError, match="no social posts"):
+    with (
+        patch("quorum.ingestion.social.asyncio.sleep", new=AsyncMock()),
+        pytest.raises(SocialVendorsUnavailableError, match="unreachable") as raised,
+    ):
         await SocialSource(client=client).fetch("AAPL")
+    assert not isinstance(raised.value, NoMarketDataError)
+
+
+@pytest.mark.asyncio
+async def test_social_source_all_vendors_refuse_names_each_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Production 2026-12: Reddit 403 "Blocked" and a StockTwits Cloudflare 403."""
+    monkeypatch.delenv("QUORUM_INGESTION_STUB", raising=False)
+
+    client = AsyncMock(spec=httpx.AsyncClient)
+    client.get = AsyncMock(return_value=_FakeResponse({}, status_code=403))
+
+    with (
+        patch("quorum.ingestion.social.asyncio.sleep", new=AsyncMock()),
+        pytest.raises(SocialVendorsUnavailableError) as raised,
+    ):
+        await SocialSource(client=client).fetch("AAPL")
+    message = str(raised.value)
+    for vendor in ("Reddit r/wallstreetbets", "Reddit r/stocks", "Reddit r/investing"):
+        assert f"{vendor}: HTTP 403" in message
+    assert "StockTwits: HTTP 403" in message
+
+
+@pytest.mark.asyncio
+async def test_social_source_vendors_answer_empty_is_no_data(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Vendors that answer with nothing mean a quiet ticker, not an outage."""
+    monkeypatch.delenv("QUORUM_INGESTION_STUB", raising=False)
+
+    client = AsyncMock(spec=httpx.AsyncClient)
+    client.get = AsyncMock(
+        side_effect=[
+            _FakeResponse({"data": {"children": []}}),
+            _FakeResponse({"data": {"children": []}}),
+            _FakeResponse({"data": {"children": []}}),
+            _FakeResponse({"messages": []}),
+        ]
+    )
+
+    with (
+        patch("quorum.ingestion.social.asyncio.sleep", new=AsyncMock()),
+        pytest.raises(NoMarketDataError, match="no social posts"),
+    ):
+        await SocialSource(client=client).fetch("AAPL")
+
+
+@pytest.mark.asyncio
+async def test_social_source_one_vendor_answering_is_not_an_outage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Reddit blocked but StockTwits up: posts come back, no error."""
+    monkeypatch.delenv("QUORUM_INGESTION_STUB", raising=False)
+
+    client = AsyncMock(spec=httpx.AsyncClient)
+    client.get = AsyncMock(
+        side_effect=[
+            _FakeResponse({}, status_code=403),
+            _FakeResponse({}, status_code=403),
+            _FakeResponse({}, status_code=403),
+            _FakeResponse(_STOCKTWITS_PAYLOAD),
+        ]
+    )
+
+    with patch("quorum.ingestion.social.asyncio.sleep", new=AsyncMock()):
+        result = await SocialSource(client=client).fetch("AAPL")
+    assert {item.metadata["platform"] for item in result.items} == {"stocktwits"}
+
+
+@pytest.mark.asyncio
+async def test_blocked_social_vendors_degrade_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Through the orchestrator: an outage is "unavailable", so the run is degraded."""
+    from types import SimpleNamespace
+
+    from quorum.domain.data_quality import derive_run_mode, summarize_source_declines
+    from quorum.ingestion import orchestrator as orch_mod
+    from quorum.ingestion.orchestrator import ResilientIngestionOrchestrator
+
+    monkeypatch.delenv("QUORUM_INGESTION_STUB", raising=False)
+    monkeypatch.setattr(orch_mod, "get_cached", AsyncMock(return_value=None))
+    monkeypatch.setattr(orch_mod, "set_cached", AsyncMock())
+    monkeypatch.setattr(orch_mod, "acquire", AsyncMock(return_value=True))
+    monkeypatch.setattr(orch_mod.asyncio, "sleep", AsyncMock())
+    client = AsyncMock(spec=httpx.AsyncClient)
+    client.get = AsyncMock(return_value=_FakeResponse({}, status_code=403))
+    orch = ResilientIngestionOrchestrator(
+        sources={"social": SocialSource(client=client)},
+        settings=cast(Any, SimpleNamespace()),
+        max_attempts=1,
+    )
+
+    outcome = (await orch.fetch_ticker("AAPL", ["social"])).by_source["social"]
+    stats = {
+        "sources": {"social": {"items": 0, "error": outcome.error, "no_data": outcome.no_data}}
+    }
+    declines = summarize_source_declines(stats)
+
+    assert outcome.no_data is False
+    assert declines["social"]["reason"] == "unavailable"
+    data_quality = {"stub_evidence_count": 0, "declined_sources": declines}
+    assert derive_run_mode(llm_stub=False, data_quality=data_quality) == "degraded"
